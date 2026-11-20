@@ -41,6 +41,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.distributed as dist
+import torch.nn.functional as F
 from torch import nn
 
 from baselines.device import training_device
@@ -151,9 +152,13 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--activation-checkpointing", action="store_true",
                         help="Recompute temporal-transformer activations in backward: less memory, more compute")
     parser.add_argument("--eval-every", type=int, default=1, help="Validate every this many epochs")
-    parser.add_argument("--selection", choices=("macro", "pooled", "closedloop"), default="macro",
-                        help="Forecast selection: mean of per-dataset agent ADE (macro) or over all agents, or "
-                             "(with --rft-eval-steps) mean of per-dataset closed-loop ADE")
+    parser.add_argument("--selection", choices=("macro", "pooled", "closedloop", "macro_mean"), default="macro",
+                        help="Forecast selection: mean of per-dataset agent ADE (macro; best of --samples) or over all "
+                             "agents, macro_mean = mean of per-dataset single-sample ADE (mean over the --samples "
+                             "draws), or (with --rft-eval-steps) mean of per-dataset closed-loop ADE")
+    parser.add_argument("--train-fraction", type=float,
+                        help="Bagging: train on a random subset of this fraction of the training windows")
+    parser.add_argument("--subset-seed", type=int, default=0, help="Seed of the --train-fraction subset")
     graph = parser.add_argument_group("graph")
     graph.add_argument("--knn", type=int, default=16, help="Sources kept per destination (default 16)")
     graph.add_argument("--radius", type=float, default=10.0, help="Neighbourhood radius in metres (default 10)")
@@ -177,8 +182,13 @@ def _parser() -> argparse.ArgumentParser:
     forecast.add_argument("--encoder-mode", choices=("frozen", "finetune", "scratch"), default="frozen")
     forecast.add_argument("--decoder-hidden-dim", type=int)
     forecast.add_argument("--decoder-dropout", type=float)
-    forecast.add_argument("--decoder", choices=("deterministic", "cvae", "diffusion", "joint_diffusion"),
-                          default="deterministic")
+    forecast.add_argument("--decoder", choices=("deterministic", "cvae", "diffusion", "joint_diffusion", "multihyp",
+                                                "linear"), default="deterministic",
+                          help="multihyp: --modes trajectories + mode probabilities (relaxed WTA + CE); linear: "
+                               "STARS's linear probe head")
+    forecast.add_argument("--modes", type=int, default=6, help="multihyp: number of hypotheses")
+    forecast.add_argument("--wta-epsilon", type=float, default=DECODER_RECIPE["wta_epsilon"])
+    forecast.add_argument("--mode-ce-weight", type=float, default=DECODER_RECIPE["mode_ce_weight"])
     forecast.add_argument("--diffusion-social-layers", type=int, default=2,
                           help="joint_diffusion: social layers inside the denoiser")
     forecast.add_argument("--diffusion-steps", type=int, default=DECODER_RECIPE["diffusion_steps"],
@@ -464,7 +474,26 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
     if "denoise" in out:  # diffusion decoder: the forecast loss is the denoising (epsilon) MSE
         zero = out["denoise"].new_zeros(())
         return {"forecast": out["denoise"], "kl": zero, "rollout": zero, "loss": out["denoise"]}
-    losses = {"forecast": _masked_distance(out["prediction"], future_local, valid)}
+    mode_ce = None
+    if "mode_predictions" in out:
+        # Multi-hypothesis head: relaxed winner-takes-all over the modes (weight 1 - eps on each agent's best mode
+        # by ADE, eps / (M - 1) on each other mode, so no mode goes dead) + cross-entropy of the mode logits to the
+        # best mode. Normalised per supervised (agent, step) like _masked_distance.
+        recipe = model.decoder_recipe
+        modes, eps = out["mode_predictions"].shape[0], float(recipe.get("wta_epsilon", 0.05))
+        error = torch.linalg.norm(out["mode_predictions"].float() - torch.nan_to_num(future_local)[None], dim=-1)
+        ade = (error * valid[None]).sum(-1) / valid.sum(-1).clamp(min=1)[None]               # [M, N]
+        best = ade.detach().argmin(0)
+        weight = torch.full_like(ade, eps / max(1, modes - 1))
+        weight.scatter_(0, best[None], 1.0 - eps if modes > 1 else 1.0)
+        out["prediction"] = out["mode_predictions"].gather(
+            0, best[None, :, None, None].expand(1, *out["mode_predictions"].shape[1:]))[0]
+        has = batch.future_valid.any(-1)
+        forecast = ((error * valid[None]).sum(-1) * weight).sum() / valid.sum().clamp(min=1)
+        mode_ce = (F.cross_entropy(out["mode_logits"], best, reduction="none") * has).sum() / has.sum().clamp(min=1)
+        losses = {"forecast": forecast, "mode_ce": mode_ce}
+    else:
+        losses = {"forecast": _masked_distance(out["prediction"], future_local, valid)}
     losses["kl"] = out["kl"].float().sum() / batch.future_valid.any(dim=-1).sum().clamp(min=1) \
         if out["kl"] is not None else losses["forecast"].new_zeros(())
     losses["rollout"] = losses["forecast"].new_zeros(())
@@ -504,6 +533,8 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
                       + getattr(args, "rft_weight", 1.0) * losses["rft"] + args.rollout_weight * losses["rollout"]
                       + getattr(args, "collision_weight", 0.0) * losses["collision"]
                       + getattr(args, "bom_weight", 0.0) * losses["bom"])
+    if mode_ce is not None:
+        losses["loss"] = losses["loss"] + float(model.decoder_recipe.get("mode_ce_weight", 1.0)) * mode_ce
     return losses
 
 
@@ -627,14 +658,17 @@ def evaluate_ssl(model, store, batches, args, beta) -> dict[str, float]:
 def selection_name(args, samples: int) -> str:
     if args.selection == "closedloop":
         return f"val_closedloop{args.rft_eval_steps}_ADE_macro"
+    if args.selection == "macro_mean":
+        return f"val_mean{samples}_agent_ADE_macro"
     return f"val_top{samples}_agent_ADE_{args.selection}"
 
 
 def selection_metric(metrics: dict[str, float], names: list[str], how: str) -> float:
     if how == "closedloop":
         return float(np.mean([metrics[f"cl_{name}/ade"] for name in names if f"cl_{name}/ade" in metrics]))
-    if how == "macro":
-        values = [metrics[f"{name}/agent_ade"] for name in names if f"{name}/agent_ade" in metrics]
+    if how in ("macro", "macro_mean"):
+        key = "agent_mean_ade" if how == "macro_mean" else "agent_ade"
+        values = [metrics[f"{name}/{key}"] for name in names if f"{name}/{key}" in metrics]
         if values:
             return float(np.mean(values))
     return metrics["agent_ade"]
@@ -778,6 +812,10 @@ def train(args) -> None:
         "representation": args.representation,
         "goal": args.goal,
         "refine": args.refine,
+        "modes": args.modes if args.decoder == "multihyp" else 0,
+        "wta_epsilon": args.wta_epsilon,
+        "mode_ce_weight": args.mode_ce_weight,
+        "head": "linear" if args.decoder == "linear" else "gru",
         **({"hidden_dim": args.decoder_hidden_dim} if args.decoder_hidden_dim else {}),
         **({"dropout": args.decoder_dropout} if args.decoder_dropout is not None else {}),
     }
@@ -838,6 +876,10 @@ def train(args) -> None:
         device = args.device_realized
         train_store = load_stores(args.train_entries, "train", args, forecasting).to(device)
         val_store = load_stores(args.val_entries, "val", args, forecasting).to(device)
+        if args.train_fraction:   # bagging: a seeded random subset of the training windows (without replacement)
+            keep = np.random.default_rng(args.subset_seed).permutation(len(train_store))[:int(args.train_fraction * len(train_store))]
+            train_store = train_store.select(torch.as_tensor(np.sort(keep), device=train_store.device))
+            run.log("bagging subset", fraction=args.train_fraction, subset_seed=args.subset_seed, windows=len(train_store))
         if args.target_slot:  # STARS's single-target graphs: one seeded target per window, robot slot
             train_store = per_target_store(train_store, targets="one", max_graph_nodes=args.max_graph_nodes,
                                            seed=args.data_seed)[0].to(device)

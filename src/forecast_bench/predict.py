@@ -76,15 +76,18 @@ def to_store(windows: dict, device):
 
 @torch.no_grad()
 def stars(windows: dict, checkpoint: Path, device: str, samples: int, max_nodes: int, seed: int = 0,
-          mode: bool = False, oversample: int = 1) -> np.ndarray:
+          mode: bool = False, oversample: int = 1, loaded: tuple | None = None) -> np.ndarray:
+    """K samples per scored agent; ``loaded`` = (model, payload) instead of ``checkpoint`` (e.g. a
+    ``forecast_bench.diversity.MixtureForecaster``)."""
     from baselines.stars_ma_batch import _ranges, build_batch, node_budget_batches
     from baselines.stars_ma_graph import to_scene
     from baselines.train_stars_ma import load_forecaster
     from data import CANONICAL_DT
 
     torch.manual_seed(seed)
-    model, payload = load_forecaster(checkpoint, torch.device(device))
+    model, payload = loaded or load_forecaster(checkpoint, torch.device(device))
     model.eval()
+    mixture = loaded is not None and hasattr(model, "members")
     if oversample > 1:
         model.decoder_recipe["oversample"] = oversample
     graph = payload["graph"]
@@ -95,7 +98,9 @@ def stars(windows: dict, checkpoint: Path, device: str, samples: int, max_nodes:
         batch_windows = batch_windows.to(store.device)
         batch = build_batch(store, batch_windows, dt=CANONICAL_DT, knn=graph["knn"], radius=graph["radius"])
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.startswith("cuda")):
-            if mode:    # prior-mean latent: one deterministic prediction
+            if mixture:
+                local = model.predict(batch, samples=k, mode=mode)
+            elif mode:    # prior-mean latent (multi-hypothesis: most probable mode): one deterministic prediction
                 encoded = model.encode(batch)
                 local = model.decode(batch, encoded, model.sample_latent(encoded["context"], 1, mean=True))
             else:
@@ -172,6 +177,11 @@ def main() -> None:
             checkpoint = args.root / "ablation" / "loso" / run / name.removeprefix("ethucy_") / "best.pt"
             pred = stars(windows, checkpoint, args.device, args.samples, args.max_nodes, mode=suffix == "_mode",
                          oversample=4 if suffix == "_os4" else 1)
+        elif args.method.startswith(("div_", "mix_")):   # branch stars-diversity
+            from forecast_bench.diversity import method_predictor
+            loaded, mode, oversample = method_predictor(args.method, name.removeprefix("ethucy_"), args.root, args.device)
+            pred = stars(windows, None, args.device, args.samples, args.max_nodes, mode=mode, oversample=oversample,
+                         loaded=loaded)
         elif args.method.startswith("ep_"):
             checkpoint, mode, oversample = protocol_checkpoint(args.method, name.removeprefix("ethucy_"), args.root)
             pred = stars(windows, checkpoint, args.device, args.samples, args.max_nodes, mode=mode,
