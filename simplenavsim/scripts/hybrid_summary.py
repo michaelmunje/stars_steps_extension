@@ -26,6 +26,11 @@ KIND = {"sfm": "intent + SFM", "orca": "intent + ORCA", "sfmf": "SFM filter", "o
 PRIV = {"sfm", "orca", "goal_straight"}            # read the oracle goal (†)
 
 
+FIGURE_ROWS = ["cv", "sfm", "orca", "sfm_cvgoal", "orca_cvgoal", "stars_ep_zs", "stars_ep_zs_os1", "stars_ep_zs_mode",
+               "stars_ep_zs_rft", "stars_ep_loso_rft", "hyb_sfm_ep_zs", "hyb_orca_ep_zs", "hyb_sfmf_ep_zs",
+               "hyb_orcaf_ep_zs", "hyb_blend_ep_zs", "hyb_orca_ep_zs_mode"]
+
+
 def label(m: str) -> str:
     fixed = {"ground_truth": "Ground truth (real)", "cv": "Constant velocity", "sfm": "SFM (calibrated) †",
              "orca": "ORCA (calibrated) †", "sfm_cvgoal": "SFM, CV goal", "orca_cvgoal": "ORCA, CV goal"}
@@ -223,6 +228,49 @@ def open_loop_tables(out: Path) -> str:
     return "\n".join(lines)
 
 
+FAMILY = {"stars": ("#2a78d6", "STARS (learned)"), "hyb": ("#eb6834", "Hybrid (STARS + physics / CV)"),
+          "phys": ("#1baf7a", "Physics (SFM / ORCA)"), "cv": ("#52514e", "Constant velocity")}
+
+
+def figure(out: Path, cl: pd.DataFrame, seed: int = 1, show=None) -> None:
+    """Closed-loop ADE at 8 s vs non-group contact rate (< 0.2 m) at 8 s, one pretraining seed, 95% CIs."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    f = cl[cl.seed == seed].set_index("method")
+    real = f.loc["ground_truth", "contact20@8"] * 100
+    rows = [m for m in f.index if m != "ground_truth" and (show is None or m in show)]
+    fig, ax = plt.subplots(figsize=(8.6, 5.6))
+    ax.axvline(real, color="#8a8984", lw=1.2, ls="--", zorder=1)
+    ax.text(real, 1.0, f" real contact rate ({real:.1f}%)", transform=ax.get_xaxis_transform(), va="top", ha="left",
+            fontsize=8.5, color="#52514e")
+    for m in rows:
+        r = f.loc[m]
+        fam = "hyb" if m.startswith("hyb_") else "stars" if m.startswith("stars_") else "cv" if m == "cv" else "phys"
+        color = FAMILY[fam][0]
+        x, y = 100 * r["contact20@8"], r["ade@8"]
+        priv = m in PRIV
+        ax.errorbar(x, y, yerr=[[y - r["ade@8_lo"]], [r["ade@8_hi"] - y]],
+                    xerr=[[x - 100 * r["contact20@8_lo"]], [100 * r["contact20@8_hi"] - x]],
+                    fmt="o", ms=8, mfc="white" if priv else color, mec=color, mew=2, ecolor=color, elinewidth=1,
+                    alpha=0.9, zorder=3)
+        ax.annotate(label(m), (x, y), xytext=(6, 4), textcoords="offset points", fontsize=7.5, color="#0b0b0b")
+    for fam, (color, name) in FAMILY.items():
+        ax.plot([], [], "o", ms=8, color=color, label=name)
+    ax.plot([], [], "o", ms=8, mfc="white", mec="#1baf7a", mew=2, label="† uses the oracle goal (privileged)")
+    ax.set_xlabel("agents with a non-group contact < 0.2 m within 8 s (%)")
+    ax.set_ylabel("closed-loop ADE at 8 s (m)")
+    ax.set_title(f"ETH/UCY closed loop: accuracy vs contacts (pretraining seed {seed}, 95% CI)", fontsize=10.5)
+    ax.grid(alpha=0.25, lw=0.6)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.legend(fontsize=8, frameon=False, loc="upper right")
+    fig.tight_layout()
+    (out / "figures").mkdir(exist_ok=True)
+    fig.savefig(out / "figures" / "ade_vs_contacts.png", dpi=170)
+    plt.close(fig)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True)
@@ -231,6 +279,8 @@ def main() -> None:
     cl.to_csv(args.out / "closed_loop_summary.csv", index=False)
     text = tables(args.out, cl, pr) + "\n\n" + open_loop_tables(args.out) + "\n"
     (args.out / "tables.md").write_text(text)
+    if (cl.seed == 1).any():
+        figure(args.out, cl, show=FIGURE_ROWS)
     print(text)
 
 
