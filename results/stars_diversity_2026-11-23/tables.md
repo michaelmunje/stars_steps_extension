@@ -11,6 +11,7 @@
 | Bagged ensemble M=5 (65%) | 1 | 0.461 | 0.961 | 0.449 | 11.26 | 0.045 | 0.138 | 0.379 |
 | Mixture of experts (4 datasets) | 3 | 0.467 ± 0.002 | 0.983 ± 0.005 | 0.467 ± 0.001 | 13.41 ± 0.66 | 0.046 ± 0.001 | 0.115 ± 0.009 | 0.401 ± 0.005 |
 | Linear head (STARS probe), fine-tuned encoder | 3 | 0.469 ± 0.005 | 0.976 ± 0.010 | 0.469 ± 0.005 | – | 0.047 ± 0.005 | 0.000 ± 0.000 | 0.469 ± 0.005 |
+| No node features (E3nf) | 3 | 0.480 ± 0.002 | 1.003 ± 0.009 | 0.480 ± 0.002 | – | 0.049 ± 0.003 | 0.000 ± 0.000 | 0.480 ± 0.002 |
 | Deep ensemble, no oversampling | 3 | 0.462 ± 0.001 | 0.971 ± 0.003 | 0.450 ± 0.002 | 10.68 ± 0.22 | 0.051 ± 0.002 | 0.150 ± 0.004 | 0.375 ± 0.003 |
 | Deep ensemble, one member per scene | 3 | 0.462 ± 0.001 | 0.970 ± 0.005 | 0.450 ± 0.002 | 13.44 ± 0.15 | 0.041 ± 0.001 | 0.100 ± 0.002 | 0.397 ± 0.004 |
 | Deep ensemble M=3 | 3 | 0.464 ± 0.002 | 0.976 ± 0.006 | – | 13.57 ± 0.10 | 0.043 ± 0.002 | 0.125 ± 0.003 | 0.396 ± 0.005 |
@@ -36,6 +37,7 @@
 | Bagged ensemble M=5 (65%) | 0.111 / 0.168 | 0.211 / 0.388 | 0.329 / 0.657 | 0.461 / 0.961 |
 | Mixture of experts (4 datasets) | 0.110 ± 0.001 / 0.167 ± 0.001 | 0.211 ± 0.001 / 0.391 ± 0.002 | 0.331 ± 0.002 / 0.667 ± 0.003 | 0.467 ± 0.002 / 0.983 ± 0.005 |
 | Linear head (STARS probe), fine-tuned encoder | 0.111 ± 0.000 / 0.172 ± 0.000 | 0.215 ± 0.001 / 0.397 ± 0.004 | 0.335 ± 0.003 / 0.668 ± 0.008 | 0.469 ± 0.005 / 0.976 ± 0.010 |
+| No node features (E3nf) | 0.116 ± 0.001 / 0.176 ± 0.002 | 0.221 ± 0.001 / 0.405 ± 0.002 | 0.343 ± 0.001 / 0.682 ± 0.003 | 0.480 ± 0.002 / 1.003 ± 0.009 |
 | Deep ensemble, no oversampling | 0.109 ± 0.000 / 0.166 ± 0.000 | 0.209 ± 0.000 / 0.387 ± 0.001 | 0.328 ± 0.001 / 0.659 ± 0.002 | 0.462 ± 0.001 / 0.971 ± 0.003 |
 | Deep ensemble, one member per scene | 0.109 ± 0.000 / 0.166 ± 0.001 | 0.210 ± 0.000 / 0.387 ± 0.000 | 0.328 ± 0.000 / 0.659 ± 0.002 | 0.462 ± 0.001 / 0.970 ± 0.005 |
 | Deep ensemble M=3 | 0.109 ± 0.000 / 0.166 ± 0.001 | 0.209 ± 0.001 / 0.388 ± 0.002 | 0.329 ± 0.002 / 0.662 ± 0.004 | 0.464 ± 0.002 / 0.976 ± 0.006 |
@@ -61,6 +63,7 @@
 | Bagged ensemble M=5 (65%) | 6.57 / 9.07 / 10.41 / 11.26 | 0.005 / 0.018 / 0.033 / 0.045 |
 | Mixture of experts (4 datasets) | 9.75 / 11.78 / 12.77 / 13.41 | 0.005 / 0.017 / 0.032 / 0.046 |
 | Linear head (STARS probe), fine-tuned encoder | – / – / – / – | 0.007 / 0.019 / 0.034 / 0.047 |
+| No node features (E3nf) | – / – / – / – | 0.005 / 0.018 / 0.033 / 0.049 |
 | Deep ensemble, no oversampling | 6.24 / 8.67 / 9.90 / 10.68 | 0.005 / 0.018 / 0.035 / 0.051 |
 | Deep ensemble, one member per scene | 9.60 / 11.70 / 12.78 / 13.44 | 0.005 / 0.016 / 0.030 / 0.041 |
 | Deep ensemble M=3 | 9.53 / 11.69 / 12.84 / 13.57 | 0.005 / 0.017 / 0.031 / 0.043 |
@@ -86,6 +89,7 @@
 | Bagged ensemble M=5 (65%) | 0.876; 14.91; 0.22 | 0.245; 11.67; 0.06 | 0.507; 11.22; 0.19 | 0.387; 12.31; 0.13 | 0.287; 6.21; 0.08 |
 | Mixture of experts (4 datasets) | 0.883; 16.95; 0.16 | 0.257; 12.68; 0.06 | 0.519; 13.52; 0.18 | 0.388; 15.13; 0.10 | 0.289; 8.78; 0.06 |
 | Linear head (STARS probe), fine-tuned encoder | 0.925 | 0.251 | 0.496 | 0.384 | 0.287 |
+| No node features (E3nf) | 0.909 | 0.273 | 0.513 | 0.400 | 0.307 |
 | Deep ensemble, no oversampling | 0.880; 14.56; 0.25 | 0.246; 10.60; 0.06 | 0.509; 10.67; 0.22 | 0.386; 12.05; 0.14 | 0.290; 5.53; 0.08 |
 | Deep ensemble, one member per scene | 0.883; 16.72; 0.16 | 0.245; 12.13; 0.05 | 0.506; 16.95; 0.11 | 0.386; 13.22; 0.13 | 0.289; 8.20; 0.05 |
 | Deep ensemble M=3 | 0.888; 16.46; 0.21 | 0.245; 13.39; 0.05 | 0.509; 13.80; 0.19 | 0.386; 14.97; 0.12 | 0.289; 9.23; 0.06 |
@@ -230,6 +234,22 @@
 | Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ml_fde@12 | +0.001 | [-0.014, +0.014] | -0.019 +0.018 +0.006 |
 | Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | min_ade@12 | +0.006 | [-0.000, +0.011] | -0.003 +0.014 +0.007 |
 | Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | spread_mean@12 | +0.000 | [+0.000, +0.000] | +0.000 +0.000 +0.000 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_ade@3 | +0.007 * | [+0.005, +0.009] | +0.006 +0.009 +0.006 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_fde@3 | +0.011 * | [+0.008, +0.014] | +0.009 +0.014 +0.010 |
+| No node features (E3nf) | Deterministic GRU (base) | col@3 | +0.001 * | [+0.000, +0.001] | +0.001 +0.001 +0.001 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_ade@6 | +0.012 * | [+0.008, +0.016] | +0.010 +0.015 +0.011 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_fde@6 | +0.018 * | [+0.010, +0.026] | +0.014 +0.023 +0.018 |
+| No node features (E3nf) | Deterministic GRU (base) | col@6 | +0.001 | [-0.000, +0.003] | +0.000 +0.002 +0.001 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_ade@9 | +0.015 * | [+0.009, +0.020] | +0.012 +0.019 +0.014 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_fde@9 | +0.022 * | [+0.013, +0.031] | +0.017 +0.027 +0.021 |
+| No node features (E3nf) | Deterministic GRU (base) | col@9 | -0.003 | [-0.008, +0.003] | +0.001 -0.006 -0.006 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_ade@12 | +0.018 * | [+0.011, +0.024] | +0.014 +0.021 +0.017 |
+| No node features (E3nf) | Deterministic GRU (base) | ss_fde@12 | +0.028 * | [+0.018, +0.040] | +0.025 +0.029 +0.031 |
+| No node features (E3nf) | Deterministic GRU (base) | col@12 | -0.001 | [-0.005, +0.004] | +0.002 -0.000 -0.005 |
+| No node features (E3nf) | Deterministic GRU (base) | ml_ade@12 | +0.018 * | [+0.011, +0.024] | +0.014 +0.021 +0.017 |
+| No node features (E3nf) | Deterministic GRU (base) | ml_fde@12 | +0.028 * | [+0.018, +0.040] | +0.025 +0.029 +0.031 |
+| No node features (E3nf) | Deterministic GRU (base) | min_ade@12 | +0.018 * | [+0.011, +0.024] | +0.014 +0.021 +0.017 |
+| No node features (E3nf) | Deterministic GRU (base) | spread_mean@12 | +0.000 | [+0.000, +0.000] | +0.000 +0.000 +0.000 |
 | Deep ensemble, no oversampling | Deterministic GRU (base) | ss_ade@3 | +0.000 | [-0.000, +0.001] | +0.001 +0.002 -0.001 |
 | Deep ensemble, no oversampling | Deterministic GRU (base) | ss_fde@3 | +0.001 | [-0.001, +0.002] | +0.001 +0.003 -0.002 |
 | Deep ensemble, no oversampling | Deterministic GRU (base) | col@3 | +0.000 | [-0.000, +0.001] | -0.002 +0.000 +0.002 |

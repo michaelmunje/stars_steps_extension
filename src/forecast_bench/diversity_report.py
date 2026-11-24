@@ -60,9 +60,13 @@ MAIN = ["Deterministic GRU (base)", "CVAE KL 0.08 (B', 60 ep)", "CVAE KL 0.08 (2
         "Multi-hypothesis K=6", "Deep ensemble M=5", "Bagged ensemble M=5 (65%)", "Mixture of experts (4 datasets)"]
 BASE_ROWS = ["Deterministic GRU (base)", "Linear head (STARS probe), fine-tuned encoder", "No node features (E3nf)"]
 BASE, CVAE = "Deterministic GRU (base)", "CVAE KL 0.08 (B', 60 ep)"
-SHORT = {BASE: "deterministic", CVAE: "CVAE 0.08", "CVAE KL 0.08 (20 ep)": "CVAE 0.08, 20 ep", "CVAE KL 0.03": "CVAE 0.03",
+OFFSET = {("spread@12", "Deep ensemble M=5"): (-8, 8), ("spread@12", "Bagged ensemble M=5 (65%)"): (-8, -12),
+          ("spread@12", "Mixture of experts (4 datasets)"): (8, -6), ("spread@12", CVAE): (-8, 8),
+          ("spread@12", "CVAE KL 0.08 (20 ep)"): (8, -12), ("nll@12", CVAE): (7, -13),
+          ("nll@12", "Bagged ensemble M=5 (65%)"): (8, 4), ("nll@12", "Deep ensemble M=5"): (8, -10)}
+SHORT = {BASE: "deterministic", CVAE: "CVAE 0.08", "CVAE KL 0.08 (20 ep)": "CVAE 0.08, 20 ep (1 seed)", "CVAE KL 0.03": "CVAE 0.03",
          "Multi-hypothesis K=6": "multi-hypothesis", "Deep ensemble M=5": "deep ensemble",
-         "Bagged ensemble M=5 (65%)": "bagged", "Mixture of experts (4 datasets)": "MoE"}
+         "Bagged ensemble M=5 (65%)": "bagged (1 realisation)", "Mixture of experts (4 datasets)": "MoE"}
 
 
 def path(method: str, fold: str, root: Path) -> Path:
@@ -253,8 +257,11 @@ def figure(summary: pd.DataFrame, out: Path) -> None:
                 continue
             ax.errorbar(x, y, xerr=0 if np.isnan(xe) else xe, yerr=0 if np.isnan(ye) else ye, fmt="o", color=c,
                         ms=9, capsize=3, elinewidth=1.5, mec="white", mew=1, label=r, zorder=3)
-            ax.annotate(SHORT.get(r, r), (x, y), xytext=(7, -13) if r == CVAE else (7, 4), textcoords="offset points", fontsize=8, color="#3a3a3a")
+            ax.annotate(SHORT.get(r, r), (x, y), xytext=OFFSET.get((key, r), (7, 4)), textcoords="offset points",
+                        fontsize=8, color="#3a3a3a", ha="right" if OFFSET.get((key, r), (7, 4))[0] < 0 else "left")
         ax.set_xlabel("single-sample ADE at 4.8 s (m, lower is better)")
+        lo, hi = ax.get_xlim()
+        ax.set_xlim(lo - 0.25 * (hi - lo), hi + 0.08 * (hi - lo))   # room for the direct labels
         ax.set_ylabel(label)
         ax.grid(alpha=0.25, lw=0.6)
         ax.spines[["top", "right"]].set_visible(False)
