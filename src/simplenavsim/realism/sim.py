@@ -52,8 +52,18 @@ CHECKPOINTS["stars_ep_zs_rft"] = REPO / "experiments/stars_ma/runs/ep_rft_zs_s{s
 _FOLDS = ("eth", "hotel", "univ", "zara1", "zara2")
 PER_DATASET = {"stars_ep_loso": {f: _EP / "ep_loso_s{seed}" / f / "best.pt" for f in _FOLDS},
                "stars_ep_loso_rft": {f: _EP / "ep_loso_rft_s{seed}" / f / "best.pt" for f in _FOLDS}}
+# Diversity study (branch stars-diversity): per-fold LOSO + RFT checkpoints of model seed m = 1, 2, 3; the deep
+# ensemble of realisation m = members detrft_s{5m-4..5m} as a "mix:" spec (forecast_bench.diversity).
+_DIV = REPO / "experiments/forecast_bench/diversity/loso"
+DIVERSITY = []
+for _m in (1, 2, 3):
+    for _kind, _run in (("det", "detrft"), ("mh", "mhrft"), ("cvae03", "cvae03rft")):
+        PER_DATASET[f"stars_div_{_kind}_m{_m}"] = {f: _DIV / f"{_run}_s{_m}" / f / "best.pt" for f in _FOLDS}
+    PER_DATASET[f"stars_div_ens_m{_m}"] = {f: "mix:" + ",".join(str(_DIV / f"detrft_s{i}" / f / "best.pt")
+                                                               for i in range(5 * _m - 4, 5 * _m + 1)) for f in _FOLDS}
+    DIVERSITY += [f"stars_div_{k}_m{_m}" for k in ("det", "ens", "mh", "cvae03")]
 EP_SEED = __import__("os").environ.get("EP_SEED", "42")   # pretraining seed used in the closed loop (env EP_SEED)
-OVERSAMPLE = {"stars_improved": 4, "stars_ep_zs": 4, "stars_ep_loso": 4, "stars_ep_zs_rft": 4, "stars_ep_loso_rft": 4}   # closed-loop rollouts per window; the least-colliding one is kept
+OVERSAMPLE = {**{name: 4 for name in DIVERSITY}, "stars_improved": 4, "stars_ep_zs": 4, "stars_ep_loso": 4, "stars_ep_zs_rft": 4, "stars_ep_loso_rft": 4}   # closed-loop rollouts per window; the least-colliding one is kept
 RADIUS = 0.2              # pedestrian body radius (m) used by SFM / ORCA
 ARRIVAL = 0.3             # goal-directed models stop within this distance of the goal (m)
 DEFAULT_SPEED = 1.0       # desired speed of an agent with a single observed position (context agents only)

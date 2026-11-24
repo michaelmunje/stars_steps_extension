@@ -52,6 +52,7 @@ STARS = ["stars_steps", "stars_pooled", "stars_pooled_mode", "stars_steps_goal",
          "stars_steps_diffusion", "stars_steps_joint_diffusion",
          "stars_ep_zs", "stars_ep_zs_mode", "stars_ep_loso", "stars_ep_loso_mode",
          "stars_rft", "stars_rft_os4", "stars_rft_social", "stars_ep_zs_rft", "stars_ep_loso_rft"]
+STARS += S.DIVERSITY   # diversity study rows (stars_div_<det|ens|mh|cvae03>_m<model seed>)
 BASELINES = ["cv", "goal_straight", "sfm", "orca", "sfm_default", "orca_default"]
 METHODS = ["ground_truth", *STARS, *BASELINES]
 STUDY_MODELS = ["ground_truth", "stars_pooled", "stars_improved", "stars_improved_social", "cv", "sfm", "orca"]   # preference export (schema v1.0)
@@ -76,6 +77,9 @@ LABEL = {"ground_truth": "Ground truth", "stars_steps": "STARS (STEPS-only, zero
          "cv": "Constant velocity", "goal_straight": "Straight to goal †",
          "sfm": "Social force (calibrated) †", "orca": "ORCA (calibrated) †", "sfm_default": "Social force (defaults) †",
          "orca_default": "ORCA (published defaults) †"}
+LABEL.update({f"stars_div_{k}_m{m}": f"STARS diversity: {name} + RFT, model seed {m} (4x oversampling)"
+              for m in (1, 2, 3) for k, name in (("det", "deterministic GRU"), ("ens", "deep ensemble M=5"),
+                                                  ("mh", "multi-hypothesis K=6"), ("cvae03", "CVAE KL 0.03"))})
 CAL_HORIZON = 20                       # calibrate on ADE at 8 s
 GRIDS = {"sfm": {"ped_strength": [1.0, 2.1, 4.0], "ped_range": [0.2, 0.3, 0.5], "tau": [0.5, 1.0]},
          "orca": {"time_horizon": [1.0, 2.0, 5.0], "neighbor_dist": [3.0, 5.0, 10.0], "radius": [0.2, 0.3]},
