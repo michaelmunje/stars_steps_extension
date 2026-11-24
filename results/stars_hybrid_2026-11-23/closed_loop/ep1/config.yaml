@@ -1,0 +1,115 @@
+stage: run
+run: results/stars_hybrid_2026-11-23/closed_loop/ep1
+device: cpu
+scenes:
+  eth:
+  - seq_eth
+  hotel:
+  - seq_hotel
+  univ:
+  - students001
+  - students003
+  zara1:
+  - crowds_zara01
+  zara2:
+  - crowds_zara02
+methods:
+- ground_truth
+- cv
+- sfm
+- orca
+- sfm_cvgoal
+- orca_cvgoal
+- stars_ep_zs
+- stars_ep_zs_os1
+- stars_ep_zs_mode
+- stars_ep_loso
+- stars_ep_loso_os1
+- hyb_sfm_ep_zs
+- hyb_sfm_ep_loso
+- hyb_orca_ep_zs
+- hyb_orca_ep_loso
+- hyb_sfmf_ep_zs
+- hyb_sfmf_ep_loso
+- hyb_orcaf_ep_zs
+- hyb_orcaf_ep_loso
+- hyb_blend_ep_zs
+- hyb_blend_ep_loso
+- hyb_sfm_ep_zs_mode
+- hyb_orca_ep_zs_mode
+- stars_ep_zs_rft
+- stars_ep_zs_rft_os1
+- stars_ep_loso_rft
+- stars_ep_loso_rft_os1
+- hyb_sfm_ep_zs_rft
+- hyb_sfm_ep_loso_rft
+- hyb_orca_ep_zs_rft
+- hyb_orca_ep_loso_rft
+- hyb_sfmf_ep_zs_rft
+- hyb_sfmf_ep_loso_rft
+- hyb_orcaf_ep_zs_rft
+- hyb_orcaf_ep_loso_rft
+- hyb_blend_ep_zs_rft
+- hyb_blend_ep_loso_rft
+seeds: 5
+stride: 10
+max_windows: 0
+max_grid: 0
+scenarios: 10
+case_studies: 3
+media_seed: 2026
+reuse: true
+append: false
+horizons_s:
+- 2.0
+- 4.0
+- 4.8
+- 8.0
+- 12.0
+obs_steps: 8
+dt: 0.4
+max_steps: 30
+calibration_recordings:
+- crowds_zara03
+- arxiepiskopi1
+- uni_examples
+collision_radius_m: 0.2
+nonlinear_threshold_m: 0.2
+goal_reached_m: 0.5
+bootstrap:
+  block_steps: 50
+  reps: 2000
+calibration_grids:
+  sfm:
+    ped_strength:
+    - 1.0
+    - 2.1
+    - 4.0
+    ped_range:
+    - 0.2
+    - 0.3
+    - 0.5
+    tau:
+    - 0.5
+    - 1.0
+  orca:
+    time_horizon:
+    - 1.0
+    - 2.0
+    - 5.0
+    neighbor_dist:
+    - 3.0
+    - 5.0
+    - 10.0
+    radius:
+    - 0.2
+    - 0.3
+  goal_weight:
+  - 0.1
+  - 0.2
+  - 0.3
+  - 0.5
+  - 0.7
+sim_radius_m: 0.2
+arrival_m: 0.3
+substeps: 4

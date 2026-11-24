@@ -217,8 +217,7 @@ def open_loop_tables(out: Path) -> str:
         lines += ["", "### Open loop paired differences (a - b, 5-fold mean, 95% block-bootstrap CI)", "",
                   "| comparison | ADE 1.2 s | ADE 4.8 s | FDE 4.8 s | mode ADE 4.8 s | NLL 4.8 s | collisions 4.8 s (pts) |",
                   "|---|---|---|---|---|---|---|"]
-        for r in d.itertuples(index=False):
-            r = r._asdict()
+        for _, r in d.iterrows():
             if "(seed" in r["comparison"]:
                 continue
             cell = lambda k, sc=1: (f"{sc * r[k + '_diff']:+.3f} [{sc * r[k + '_lo']:+.3f}, {sc * r[k + '_hi']:+.3f}]"
@@ -232,39 +231,45 @@ FAMILY = {"stars": ("#2a78d6", "STARS (learned)"), "hyb": ("#eb6834", "Hybrid (S
           "phys": ("#1baf7a", "Physics (SFM / ORCA)"), "cv": ("#52514e", "Constant velocity")}
 
 
+OFFSET = {"orca": (8, -12), "hyb_orca_ep_zs_mode": (8, 6), "stars_ep_zs_rft": (8, -12), "stars_ep_zs_mode": (8, 5),
+          "hyb_sfmf_ep_zs": (8, -12), "hyb_sfm_ep_zs": (8, 5), "sfm": (8, -4), "orca_cvgoal": (8, -4)}
+
+
 def figure(out: Path, cl: pd.DataFrame, seed: int = 1, show=None) -> None:
-    """Closed-loop ADE at 8 s vs non-group contact rate (< 0.2 m) at 8 s, one pretraining seed, 95% CIs."""
+    """Closed-loop ADE at 8 s vs the share of agents with a non-group contact (< 0.2 m and < 0.4 m) within 8 s,
+    one pretraining seed; vertical bars are 95% block-bootstrap CIs of the ADE."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     f = cl[cl.seed == seed].set_index("method")
-    real = f.loc["ground_truth", "contact20@8"] * 100
     rows = [m for m in f.index if m != "ground_truth" and (show is None or m in show)]
-    fig, ax = plt.subplots(figsize=(8.6, 5.6))
-    ax.axvline(real, color="#8a8984", lw=1.2, ls="--", zorder=1)
-    ax.text(real, 1.0, f" real contact rate ({real:.1f}%)", transform=ax.get_xaxis_transform(), va="top", ha="left",
-            fontsize=8.5, color="#52514e")
-    for m in rows:
-        r = f.loc[m]
-        fam = "hyb" if m.startswith("hyb_") else "stars" if m.startswith("stars_") else "cv" if m == "cv" else "phys"
-        color = FAMILY[fam][0]
-        x, y = 100 * r["contact20@8"], r["ade@8"]
-        priv = m in PRIV
-        ax.errorbar(x, y, yerr=[[y - r["ade@8_lo"]], [r["ade@8_hi"] - y]],
-                    xerr=[[x - 100 * r["contact20@8_lo"]], [100 * r["contact20@8_hi"] - x]],
-                    fmt="o", ms=8, mfc="white" if priv else color, mec=color, mew=2, ecolor=color, elinewidth=1,
-                    alpha=0.9, zorder=3)
-        ax.annotate(label(m), (x, y), xytext=(6, 4), textcoords="offset points", fontsize=7.5, color="#0b0b0b")
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.8), sharey=True)
+    for ax, key, thr in ((axes[0], "contact20@8", "0.2"), (axes[1], "contact40@8", "0.4")):
+        real = f.loc["ground_truth", key] * 100
+        ax.axvline(real, color="#8a8984", lw=1.2, ls="--", zorder=1)
+        ax.text(real, 1.0, f" real ({real:.1f}%)", transform=ax.get_xaxis_transform(), va="top", ha="left",
+                fontsize=8.5, color="#52514e")
+        for m in rows:
+            r = f.loc[m]
+            fam = "hyb" if m.startswith("hyb_") else "stars" if m.startswith("stars_") else "cv" if m == "cv" else "phys"
+            color = FAMILY[fam][0]
+            x, y = 100 * r[key], r["ade@8"]
+            ax.errorbar(x, y, yerr=[[y - r["ade@8_lo"]], [r["ade@8_hi"] - y]], fmt="o", ms=8,
+                        mfc="white" if m in PRIV else color, mec=color, mew=2, ecolor=color, elinewidth=0.8,
+                        alpha=0.9, capsize=0, zorder=3)
+            ax.annotate(label(m), (x, y), xytext=OFFSET.get(m, (8, -4)), textcoords="offset points", fontsize=7.5,
+                        color="#0b0b0b")
+        ax.set_xlabel(f"agents with a non-group contact < {thr} m within 8 s (%)")
+        ax.grid(alpha=0.25, lw=0.6)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    axes[0].set_ylabel("closed-loop ADE at 8 s (m), 95% CI")
     for fam, (color, name) in FAMILY.items():
-        ax.plot([], [], "o", ms=8, color=color, label=name)
-    ax.plot([], [], "o", ms=8, mfc="white", mec="#1baf7a", mew=2, label="† uses the oracle goal (privileged)")
-    ax.set_xlabel("agents with a non-group contact < 0.2 m within 8 s (%)")
-    ax.set_ylabel("closed-loop ADE at 8 s (m)")
-    ax.set_title(f"ETH/UCY closed loop: accuracy vs contacts (pretraining seed {seed}, 95% CI)", fontsize=10.5)
-    ax.grid(alpha=0.25, lw=0.6)
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    ax.legend(fontsize=8, frameon=False, loc="upper right")
+        axes[0].plot([], [], "o", ms=8, color=color, label=name)
+    axes[0].plot([], [], "o", ms=8, mfc="white", mec="#1baf7a", mew=2, label="† uses the oracle goal (privileged)")
+    axes[0].legend(fontsize=8, frameon=False, loc="upper right")
+    fig.suptitle(f"ETH/UCY closed loop, 549 windows: accuracy vs close contacts (STARS pretraining seed {seed}, 5 rollouts)",
+                 fontsize=11)
     fig.tight_layout()
     (out / "figures").mkdir(exist_ok=True)
     fig.savefig(out / "figures" / "ade_vs_contacts.png", dpi=170)
