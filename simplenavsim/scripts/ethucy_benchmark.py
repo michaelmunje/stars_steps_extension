@@ -101,7 +101,8 @@ def simulators(cal: dict, device: str) -> dict:
             "orca": lambda x, n, **k: S.orca(x, n, params=orca_p, radius=orca_r)}
     for name, paths in S.PER_DATASET.items():
         paths = {k: Path(str(v).format(seed=S.EP_SEED)) for k, v in paths.items()}
-        if all(p.exists() for p in paths.values()):
+        # a "mix:<member>,...[|<gate>]" spec (forecast_bench.diversity mixture) exists when all its files do
+        if all(all(Path(f).exists() for f in str(p).removeprefix("mix:").replace("|", ",").split(",")) for p in paths.values()):
             sims[name] = S.PerDataset({k: S.Stars(p, device=device) for k, p in paths.items()})
             if name in S.OVERSAMPLE:
                 sims[name] = sims[name].with_oversample(S.OVERSAMPLE[name])

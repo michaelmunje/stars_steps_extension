@@ -10,6 +10,8 @@ cd /scratch/09865/mmunje/stars-diversity
 run=experiments/stars_diversity/runs/$1; seed=$2; ssl=$3; shift 3
 enc=${ENC:-/scratch/09865/mmunje/stars-ablation/experiments/stars_ablation/ssl/E3_s${ssl}_long/checkpoints/best.pt}
 [ -f $run/DONE ] && exit 0
+# A run killed before its first latest.pt cannot resume and train_stars_ma refuses to overwrite it: move it aside.
+[ -d $run ] && [ ! -f $run/checkpoints/latest.pt ] && mv $run $run.stale_$(date +%m%d%H%M%S)
 resume=""; [ -f $run/checkpoints/latest.pt ] && resume=--resume
 python -m baselines.train_stars_ma --phase forecast --config configs/stars_ma/four_no_ethucy.yaml \
   --encoder-checkpoint $enc --encoder-mode finetune --decoder-hidden-dim 512 --decoder-dropout 0.0633 --dropout 0.0905 \

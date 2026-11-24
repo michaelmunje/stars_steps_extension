@@ -7,6 +7,8 @@ cd /scratch/09865/mmunje/stars-diversity
 ds=$1; seed=$2; ep=$3
 run=experiments/stars_diversity/runs/${PREFIX:-moe}${ds//_/}_s$seed
 [ -f $run/DONE ] && exit 0
+# A run killed before its first latest.pt cannot resume and train_stars_ma refuses to overwrite it: move it aside.
+[ -d $run ] && [ ! -f $run/checkpoints/latest.pt ] && mv $run $run.stale_$(date +%m%d%H%M%S)
 resume=""; [ -f $run/checkpoints/latest.pt ] && resume=--resume
 python -m baselines.train_stars_ma --phase forecast --config configs/stars_ma/four_no_ethucy.yaml --datasets $ds --val-datasets $ds \
   --init-checkpoint experiments/stars_diversity/runs/${BASE:-det}_s$seed/checkpoints/best.pt --encoder-mode scratch \

@@ -60,6 +60,9 @@ MAIN = ["Deterministic GRU (base)", "CVAE KL 0.08 (B', 60 ep)", "CVAE KL 0.08 (2
         "Multi-hypothesis K=6", "Deep ensemble M=5", "Bagged ensemble M=5 (65%)", "Mixture of experts (4 datasets)"]
 BASE_ROWS = ["Deterministic GRU (base)", "Linear head (STARS probe), fine-tuned encoder", "No node features (E3nf)"]
 BASE, CVAE = "Deterministic GRU (base)", "CVAE KL 0.08 (B', 60 ep)"
+SHORT = {BASE: "deterministic", CVAE: "CVAE 0.08", "CVAE KL 0.08 (20 ep)": "CVAE 0.08, 20 ep", "CVAE KL 0.03": "CVAE 0.03",
+         "Multi-hypothesis K=6": "multi-hypothesis", "Deep ensemble M=5": "deep ensemble",
+         "Bagged ensemble M=5 (65%)": "bagged", "Mixture of experts (4 datasets)": "MoE"}
 
 
 def path(method: str, fold: str, root: Path) -> Path:
@@ -239,9 +242,9 @@ def figure(summary: pd.DataFrame, out: Path) -> None:
     import matplotlib.pyplot as plt
 
     rows = [r for r in MAIN if r in summary.index]
-    colors = ["#4a4a4a", "#2f6db5", "#7fa8d9", "#5aa469", "#d1495b", "#edae49", "#a05195", "#00798c"]
+    colors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]   # fixed slot order
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), constrained_layout=True)
-    for ax, key, label in ((axes[0], "spread@12", "sample spread at 4.8 s (m, median RMS to the sample mean)"),
+    for ax, key, label in ((axes[0], "spread@12", "sample spread at 4.8 s (m)"),
                            (axes[1], "nll@12", "KDE NLL at 4.8 s (nats, lower is better)")):
         for r, c in zip(rows, colors):
             x, xe = summary.loc[r, "ss_ade@12_mean"], summary.loc[r, "ss_ade@12_std"]
@@ -249,10 +252,11 @@ def figure(summary: pd.DataFrame, out: Path) -> None:
             if np.isnan(y):
                 continue
             ax.errorbar(x, y, xerr=0 if np.isnan(xe) else xe, yerr=0 if np.isnan(ye) else ye, fmt="o", color=c,
-                        ms=7, capsize=3, label=r)
+                        ms=9, capsize=3, elinewidth=1.5, mec="white", mew=1, label=r, zorder=3)
+            ax.annotate(SHORT.get(r, r), (x, y), xytext=(7, -13) if r == CVAE else (7, 4), textcoords="offset points", fontsize=8, color="#3a3a3a")
         ax.set_xlabel("single-sample ADE at 4.8 s (m, lower is better)")
         ax.set_ylabel(label)
-        ax.grid(alpha=0.3)
+        ax.grid(alpha=0.25, lw=0.6)
         ax.spines[["top", "right"]].set_visible(False)
     axes[0].set_title("Diversity vs accuracy")
     axes[1].set_title("Calibration vs accuracy")

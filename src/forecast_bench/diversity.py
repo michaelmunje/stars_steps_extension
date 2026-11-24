@@ -144,18 +144,22 @@ def mixture_members(name: str, r: int, fold: str, root: Path) -> tuple[list[Path
     * ``bag``: bagged ensemble ``bag_s{5r-4..5r}`` (each on its own 65% subset of the training windows).
     * ``moe``: per-dataset experts ``moe<dataset>_s<r>`` with the gate trained on the 4 datasets' val splits
       (``gates/moe_s<r>.pt``); ``moefit``: gate refit on the fold's val split; ``moeuni``: uniform over the experts.
-    Suffix ``scene`` (e.g. ``ens_scene``): one member per scene and draw instead of per agent.
+    Suffix ``rft`` (e.g. ``ensrft``): the members after closed-loop rollout fine-tuning; suffix ``scene`` (e.g.
+    ``ens_scene``): one member per scene and draw instead of per agent.
     """
     loso = root / "diversity" / "loso"
     assign = "agent"
     if name.endswith("_scene"):
         name, assign = name.removesuffix("_scene"), "scene"
+    rft = ""
+    if name.endswith("rft"):   # members after closed-loop rollout fine-tuning (runs/stars_diversity/rft.sh)
+        name, rft = name.removesuffix("rft"), "rft"
     if name in ("ens", "ens3", "bag"):
         kind = "det" if name.startswith("ens") else "bag"
-        members = [loso / f"{kind}_s{i}" / fold / "best.pt" for i in range(ENSEMBLE * (r - 1) + 1, ENSEMBLE * r + 1)]
+        members = [loso / f"{kind}{rft}_s{i}" / fold / "best.pt" for i in range(ENSEMBLE * (r - 1) + 1, ENSEMBLE * r + 1)]
         return members[:3] if name == "ens3" else members, None, assign
     if name in ("moe", "moefit", "moeuni"):
-        members = [loso / f"moe{e.replace('_', '')}_s{r}" / fold / "best.pt" for e in EXPERTS]
+        members = [loso / f"moe{e.replace('_', '')}{rft}_s{r}" / fold / "best.pt" for e in EXPERTS]
         gate = {"moe": root / "diversity" / "gates" / f"moe_s{r}.pt",
                 "moefit": root / "diversity" / "gates" / f"moe_s{r}_{fold}.pt", "moeuni": None}[name]
         return members, gate, assign
