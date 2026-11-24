@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-#SBATCH --partition=debug
+#SBATCH --partition=gpu
+#SBATCH --exclusive
 #SBATCH --account=CDA26011
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -7,7 +8,7 @@
 #SBATCH --signal=B:USR1@150
 #SBATCH --job-name=stars_div
 #SBATCH --output=runs/stars_diversity/logs/node-%j.out
-# Eight workers (two per GPU) on the shared queue runs/stars_diversity/queue. 2.5 min before the limit,
+# Four workers (one per GPU; two per GPU gave no throughput gain and ran out of memory with RFT) on the shared queue runs/stars_diversity/queue. 2.5 min before the limit,
 # unfinished requests go back to the queue (every trainer resumes from its latest.pt). Workers exit after
 # 90 s without a runnable request, so the node never idles.
 set -uo pipefail
@@ -23,6 +24,6 @@ requeue() {
 }
 trap requeue USR1
 echo "node $(hostname) job $SLURM_JOB_ID $(date)"; nvidia-smi -L
-for w in 0 1 2 3 4 5 6 7; do CUDA_VISIBLE_DEVICES=$((w % 4)) bash $S/worker.sh $S/queue & done
+for w in 0 1 2 3; do CUDA_VISIBLE_DEVICES=$w bash $S/worker.sh $S/queue & done
 wait
 echo "workers done $(date)"

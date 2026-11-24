@@ -219,8 +219,8 @@ def run(args) -> None:
     for method in args.methods:
         seeds = range(args.seeds) if method in STARS and method not in MODES else [0]
         saved = sorted(int(m[1]) for p in tdir.glob(f"{method}_s*.npz") if (m := re.fullmatch(rf"{method}_s(\d+)", p.stem)))
-        if args.reuse and saved:
-            seeds = saved
+        if args.reuse and saved:   # saved seeds are rescored; missing ones up to --seeds are simulated
+            seeds = sorted(set(saved) | (set(seeds) if method in STARS and method not in MODES else set()))
         for seed in seeds:
             path = tdir / f"{method}_s{seed}.npz"
             if method == "ground_truth":

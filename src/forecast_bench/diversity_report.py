@@ -42,7 +42,7 @@ ROWS = {
     "Bagged ensemble M=5 (65%)": ("mix_bag_s{s}_os4", "mix_bag_s{s}_mode", (1,)),
     "Mixture of experts (4 datasets)": ("mix_moe_s{s}_os4", "mix_moe_s{s}_mode", (1, 2, 3)),
     "Linear head (STARS probe), fine-tuned encoder": ("div_lin_s{s}", None, (1, 2, 3)),
-    "No node features (E3nf)": ("div_nf_s{s}", None, (1,)),
+    "No node features (E3nf)": ("div_nf_s{s}", None, (1, 2, 3)),
     # sensitivity
     "Deep ensemble, no oversampling": ("mix_ens_s{s}", "mix_ens_s{s}_mode", (1, 2, 3)),
     "Deep ensemble, one member per scene": ("mix_ens_scene_s{s}_os4", "mix_ens_s{s}_mode", (1, 2, 3)),

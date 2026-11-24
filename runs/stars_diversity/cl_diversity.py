@@ -1,5 +1,5 @@
 """Rollout diversity in closed loop: per window and simulated agent, the mean pairwise distance between the positions of
-the 5 rollouts (rollout seeds 0-4) at 4.8 / 8 / 12 s (steps 12 / 20 / 30); mean over agents (all simulated agents),
+the 5 rollouts (rollout seeds 0-4) at 4.8 / 8 / 12 s (steps 12 / 20 / 30; windows that long only); mean over agents (all simulated agents),
 then mean +- std over the model seeds of a family (stars_div_<family>_m<seed>). Markdown table on stdout.
 
     python runs/stars_diversity/cl_diversity.py results/stars_diversity_2026-11-23/closed_loop
@@ -21,6 +21,8 @@ for m in methods:
     for label, t in steps.items():
         d = []
         for key in files[0].files:
+            if files[0][key].shape[1] < t:   # window shorter than this horizon (end of recording)
+                continue
             x = np.stack([f[key][:, t - 1] for f in files])                      # [5, N, 2]
             pair = [np.linalg.norm(x[a] - x[b], axis=-1) for a, b in itertools.combinations(range(5), 2)]
             d.append(np.nanmean(pair, 0))

@@ -8,18 +8,19 @@
 | CVAE KL 0.03 | 3 | 0.620 ± 0.004 | 1.313 ± 0.013 | 0.480 ± 0.002 | 1.83 ± 0.44 | 0.052 ± 0.002 | 0.846 ± 0.029 | 0.242 ± 0.005 |
 | Multi-hypothesis K=6 | 3 | 0.517 ± 0.002 | 1.092 ± 0.007 | 0.486 ± 0.006 | 6.43 ± 0.21 | 0.043 ± 0.001 | 0.396 ± 0.021 | 0.297 ± 0.003 |
 | Deep ensemble M=5 | 3 | 0.461 ± 0.001 | 0.969 ± 0.004 | 0.450 ± 0.002 | 10.75 ± 0.22 | 0.044 ± 0.001 | 0.147 ± 0.004 | 0.375 ± 0.003 |
-| Mixture of experts (4 datasets) | 1 | 0.469 | 0.985 | 0.466 | 12.89 | 0.045 | 0.125 | 0.396 |
-| Linear head (STARS probe), fine-tuned encoder | 1 | 0.463 | 0.964 | 0.463 | – | 0.042 | 0.000 | 0.463 |
+| Bagged ensemble M=5 (65%) | 1 | 0.461 | 0.961 | 0.449 | 11.26 | 0.045 | 0.138 | 0.379 |
+| Mixture of experts (4 datasets) | 3 | 0.467 ± 0.002 | 0.983 ± 0.005 | 0.467 ± 0.001 | 13.41 ± 0.66 | 0.046 ± 0.001 | 0.115 ± 0.009 | 0.401 ± 0.005 |
+| Linear head (STARS probe), fine-tuned encoder | 3 | 0.469 ± 0.005 | 0.976 ± 0.010 | 0.469 ± 0.005 | – | 0.047 ± 0.005 | 0.000 ± 0.000 | 0.469 ± 0.005 |
 | Deep ensemble, no oversampling | 3 | 0.462 ± 0.001 | 0.971 ± 0.003 | 0.450 ± 0.002 | 10.68 ± 0.22 | 0.051 ± 0.002 | 0.150 ± 0.004 | 0.375 ± 0.003 |
 | Deep ensemble, one member per scene | 3 | 0.462 ± 0.001 | 0.970 ± 0.005 | 0.450 ± 0.002 | 13.44 ± 0.15 | 0.041 ± 0.001 | 0.100 ± 0.002 | 0.397 ± 0.004 |
 | Deep ensemble M=3 | 3 | 0.464 ± 0.002 | 0.976 ± 0.006 | – | 13.57 ± 0.10 | 0.043 ± 0.002 | 0.125 ± 0.003 | 0.396 ± 0.005 |
 | Multi-hypothesis, no oversampling | 3 | 0.518 ± 0.002 | 1.094 ± 0.007 | 0.486 ± 0.006 | 6.32 ± 0.21 | 0.055 ± 0.001 | 0.406 ± 0.021 | 0.292 ± 0.002 |
 | CVAE KL 0.08 (B'), no oversampling | 3 | 0.580 ± 0.007 | 1.234 ± 0.016 | 0.462 ± 0.005 | 3.39 ± 0.32 | 0.055 ± 0.001 | 0.757 ± 0.033 | 0.239 ± 0.002 |
 | CVAE KL 0.03, no oversampling | 3 | 0.623 ± 0.004 | 1.319 ± 0.013 | 0.480 ± 0.002 | 1.82 ± 0.43 | 0.073 ± 0.002 | 0.856 ± 0.026 | 0.243 ± 0.005 |
-| MoE, no oversampling | 1 | 0.469 | 0.985 | 0.466 | 12.80 | 0.049 | 0.128 | 0.396 |
-| MoE, gate refit on the fold's val split | 1 | 0.473 | 0.996 | 0.473 | 18.50 | 0.055 | 0.000 | 0.460 |
-| MoE, uniform over experts | 1 | 0.469 | 0.985 | – | 12.50 | 0.044 | 0.135 | 0.395 |
-| MoE, one expert per scene | 1 | 0.470 | 0.988 | 0.466 | 14.76 | 0.046 | 0.077 | 0.417 |
+| MoE, no oversampling | 3 | 0.468 ± 0.002 | 0.984 ± 0.004 | 0.467 ± 0.001 | 13.34 ± 0.67 | 0.050 ± 0.001 | 0.117 ± 0.009 | 0.401 ± 0.005 |
+| MoE, gate refit on the fold's val split | 3 | 0.471 ± 0.005 | 0.992 ± 0.012 | 0.471 ± 0.004 | 18.34 ± 0.15 | 0.052 ± 0.003 | 0.000 ± 0.000 | 0.458 ± 0.005 |
+| MoE, uniform over experts | 3 | 0.468 ± 0.003 | 0.985 ± 0.007 | – | 13.13 ± 0.73 | 0.045 ± 0.001 | 0.122 ± 0.011 | 0.401 ± 0.005 |
+| MoE, one expert per scene | 3 | 0.468 ± 0.004 | 0.983 ± 0.008 | 0.467 ± 0.001 | 15.18 ± 0.52 | 0.045 ± 0.001 | 0.066 ± 0.010 | 0.421 ± 0.004 |
 | Constant velocity | 1 | 0.534 | 1.148 | 0.534 | – | 0.069 | 0.000 | 0.534 |
 
 ### Single-sample ADE / FDE per horizon (m)
@@ -32,18 +33,19 @@
 | CVAE KL 0.03 | 0.127 ± 0.002 / 0.204 ± 0.003 | 0.266 ± 0.003 / 0.518 ± 0.003 | 0.435 ± 0.002 / 0.904 ± 0.008 | 0.620 ± 0.004 / 1.313 ± 0.013 |
 | Multi-hypothesis K=6 | 0.116 ± 0.000 / 0.180 ± 0.001 | 0.230 ± 0.000 / 0.432 ± 0.001 | 0.365 ± 0.001 / 0.743 ± 0.003 | 0.517 ± 0.002 / 1.092 ± 0.007 |
 | Deep ensemble M=5 | 0.109 ± 0.000 / 0.166 ± 0.001 | 0.209 ± 0.001 / 0.387 ± 0.001 | 0.328 ± 0.001 / 0.658 ± 0.002 | 0.461 ± 0.001 / 0.969 ± 0.004 |
-| Mixture of experts (4 datasets) | 0.111 / 0.169 | 0.212 / 0.392 | 0.333 / 0.669 | 0.469 / 0.985 |
-| Linear head (STARS probe), fine-tuned encoder | 0.111 / 0.172 | 0.214 / 0.392 | 0.331 / 0.659 | 0.463 / 0.964 |
+| Bagged ensemble M=5 (65%) | 0.111 / 0.168 | 0.211 / 0.388 | 0.329 / 0.657 | 0.461 / 0.961 |
+| Mixture of experts (4 datasets) | 0.110 ± 0.001 / 0.167 ± 0.001 | 0.211 ± 0.001 / 0.391 ± 0.002 | 0.331 ± 0.002 / 0.667 ± 0.003 | 0.467 ± 0.002 / 0.983 ± 0.005 |
+| Linear head (STARS probe), fine-tuned encoder | 0.111 ± 0.000 / 0.172 ± 0.000 | 0.215 ± 0.001 / 0.397 ± 0.004 | 0.335 ± 0.003 / 0.668 ± 0.008 | 0.469 ± 0.005 / 0.976 ± 0.010 |
 | Deep ensemble, no oversampling | 0.109 ± 0.000 / 0.166 ± 0.000 | 0.209 ± 0.000 / 0.387 ± 0.001 | 0.328 ± 0.001 / 0.659 ± 0.002 | 0.462 ± 0.001 / 0.971 ± 0.003 |
 | Deep ensemble, one member per scene | 0.109 ± 0.000 / 0.166 ± 0.001 | 0.210 ± 0.000 / 0.387 ± 0.000 | 0.328 ± 0.000 / 0.659 ± 0.002 | 0.462 ± 0.001 / 0.970 ± 0.005 |
 | Deep ensemble M=3 | 0.109 ± 0.000 / 0.166 ± 0.001 | 0.209 ± 0.001 / 0.388 ± 0.002 | 0.329 ± 0.002 / 0.662 ± 0.004 | 0.464 ± 0.002 / 0.976 ± 0.006 |
 | Multi-hypothesis, no oversampling | 0.116 ± 0.000 / 0.180 ± 0.001 | 0.230 ± 0.000 / 0.433 ± 0.001 | 0.365 ± 0.001 / 0.744 ± 0.003 | 0.518 ± 0.002 / 1.094 ± 0.007 |
 | CVAE KL 0.08 (B'), no oversampling | 0.118 ± 0.001 / 0.188 ± 0.002 | 0.248 ± 0.002 / 0.482 ± 0.006 | 0.406 ± 0.005 / 0.846 ± 0.011 | 0.580 ± 0.007 / 1.234 ± 0.016 |
 | CVAE KL 0.03, no oversampling | 0.127 ± 0.003 / 0.204 ± 0.004 | 0.268 ± 0.003 / 0.520 ± 0.004 | 0.437 ± 0.003 / 0.908 ± 0.008 | 0.623 ± 0.004 / 1.319 ± 0.013 |
-| MoE, no oversampling | 0.111 / 0.169 | 0.212 / 0.392 | 0.333 / 0.669 | 0.469 / 0.985 |
-| MoE, gate refit on the fold's val split | 0.111 / 0.169 | 0.213 / 0.395 | 0.335 / 0.676 | 0.473 / 0.996 |
-| MoE, uniform over experts | 0.112 / 0.169 | 0.213 / 0.393 | 0.333 / 0.669 | 0.469 / 0.985 |
-| MoE, one expert per scene | 0.112 / 0.169 | 0.213 / 0.393 | 0.334 / 0.671 | 0.470 / 0.988 |
+| MoE, no oversampling | 0.110 ± 0.001 / 0.167 ± 0.001 | 0.211 ± 0.001 / 0.391 ± 0.002 | 0.332 ± 0.001 / 0.668 ± 0.003 | 0.468 ± 0.002 / 0.984 ± 0.004 |
+| MoE, gate refit on the fold's val split | 0.110 ± 0.001 / 0.168 ± 0.001 | 0.212 ± 0.001 / 0.394 ± 0.003 | 0.333 ± 0.003 / 0.673 ± 0.007 | 0.471 ± 0.005 / 0.992 ± 0.012 |
+| MoE, uniform over experts | 0.110 ± 0.001 / 0.168 ± 0.002 | 0.212 ± 0.001 / 0.392 ± 0.002 | 0.332 ± 0.002 / 0.669 ± 0.005 | 0.468 ± 0.003 / 0.985 ± 0.007 |
+| MoE, one expert per scene | 0.110 ± 0.001 / 0.168 ± 0.001 | 0.212 ± 0.001 / 0.392 ± 0.003 | 0.332 ± 0.003 / 0.668 ± 0.006 | 0.468 ± 0.004 / 0.983 ± 0.008 |
 | Constant velocity | 0.111 / 0.178 | 0.230 / 0.442 | 0.372 / 0.770 | 0.534 / 1.148 |
 
 ### KDE NLL and collisions @0.2 m per horizon
@@ -56,18 +58,19 @@
 | CVAE KL 0.03 | 0.81 / 1.01 / 1.40 / 1.83 | 0.007 / 0.027 / 0.043 / 0.052 |
 | Multi-hypothesis K=6 | 6.01 / 6.06 / 6.19 / 6.43 | 0.005 / 0.018 / 0.031 / 0.043 |
 | Deep ensemble M=5 | 6.33 / 8.76 / 9.98 / 10.75 | 0.005 / 0.017 / 0.032 / 0.044 |
-| Mixture of experts (4 datasets) | 9.25 / 11.24 / 12.25 / 12.89 | 0.004 / 0.017 / 0.032 / 0.045 |
-| Linear head (STARS probe), fine-tuned encoder | – / – / – / – | 0.006 / 0.017 / 0.032 / 0.042 |
+| Bagged ensemble M=5 (65%) | 6.57 / 9.07 / 10.41 / 11.26 | 0.005 / 0.018 / 0.033 / 0.045 |
+| Mixture of experts (4 datasets) | 9.75 / 11.78 / 12.77 / 13.41 | 0.005 / 0.017 / 0.032 / 0.046 |
+| Linear head (STARS probe), fine-tuned encoder | – / – / – / – | 0.007 / 0.019 / 0.034 / 0.047 |
 | Deep ensemble, no oversampling | 6.24 / 8.67 / 9.90 / 10.68 | 0.005 / 0.018 / 0.035 / 0.051 |
 | Deep ensemble, one member per scene | 9.60 / 11.70 / 12.78 / 13.44 | 0.005 / 0.016 / 0.030 / 0.041 |
 | Deep ensemble M=3 | 9.53 / 11.69 / 12.84 / 13.57 | 0.005 / 0.017 / 0.031 / 0.043 |
 | Multi-hypothesis, no oversampling | 5.90 / 5.95 / 6.09 / 6.32 | 0.006 / 0.020 / 0.038 / 0.055 |
 | CVAE KL 0.08 (B'), no oversampling | 2.93 / 2.83 / 3.01 / 3.39 | 0.006 / 0.022 / 0.041 / 0.055 |
 | CVAE KL 0.03, no oversampling | 0.79 / 0.99 / 1.39 / 1.82 | 0.008 / 0.034 / 0.057 / 0.073 |
-| MoE, no oversampling | 9.14 / 11.15 / 12.16 / 12.80 | 0.004 / 0.016 / 0.034 / 0.049 |
-| MoE, gate refit on the fold's val split | 16.36 / 17.56 / 18.16 / 18.50 | 0.006 / 0.018 / 0.039 / 0.055 |
-| MoE, uniform over experts | 8.85 / 10.83 / 11.85 / 12.50 | 0.005 / 0.017 / 0.032 / 0.044 |
-| MoE, one expert per scene | 11.55 / 13.31 / 14.20 / 14.76 | 0.004 / 0.015 / 0.034 / 0.046 |
+| MoE, no oversampling | 9.68 / 11.71 / 12.70 / 13.34 | 0.005 / 0.017 / 0.034 / 0.050 |
+| MoE, gate refit on the fold's val split | 16.03 / 17.31 / 17.95 / 18.34 | 0.006 / 0.017 / 0.036 / 0.052 |
+| MoE, uniform over experts | 9.44 / 11.48 / 12.47 / 13.13 | 0.005 / 0.017 / 0.032 / 0.045 |
+| MoE, one expert per scene | 11.94 / 13.74 / 14.61 / 15.18 | 0.005 / 0.016 / 0.032 / 0.045 |
 | Constant velocity | – / – / – / – | 0.009 / 0.028 / 0.050 / 0.069 |
 
 ### Per held-out scene at 4.8 s (single-sample ADE; KDE NLL; spread), mean over seeds
@@ -80,18 +83,19 @@
 | CVAE KL 0.03 | 1.154; 5.30; 1.39 | 0.374; 2.74; 0.59 | 0.655; 1.59; 0.94 | 0.526; 0.83; 0.73 | 0.392; -1.32; 0.58 |
 | Multi-hypothesis K=6 | 1.009; 9.81; 0.76 | 0.297; 7.40; 0.27 | 0.536; 6.87; 0.39 | 0.423; 5.56; 0.31 | 0.321; 2.54; 0.25 |
 | Deep ensemble M=5 | 0.879; 14.62; 0.24 | 0.245; 10.66; 0.06 | 0.508; 10.75; 0.22 | 0.386; 12.14; 0.14 | 0.289; 5.59; 0.08 |
-| Mixture of experts (4 datasets) | 0.871; 16.44; 0.19 | 0.266; 11.09; 0.09 | 0.521; 13.92; 0.17 | 0.394; 14.40; 0.11 | 0.290; 8.62; 0.06 |
-| Linear head (STARS probe), fine-tuned encoder | 0.900 | 0.236 | 0.503 | 0.389 | 0.288 |
+| Bagged ensemble M=5 (65%) | 0.876; 14.91; 0.22 | 0.245; 11.67; 0.06 | 0.507; 11.22; 0.19 | 0.387; 12.31; 0.13 | 0.287; 6.21; 0.08 |
+| Mixture of experts (4 datasets) | 0.883; 16.95; 0.16 | 0.257; 12.68; 0.06 | 0.519; 13.52; 0.18 | 0.388; 15.13; 0.10 | 0.289; 8.78; 0.06 |
+| Linear head (STARS probe), fine-tuned encoder | 0.925 | 0.251 | 0.496 | 0.384 | 0.287 |
 | Deep ensemble, no oversampling | 0.880; 14.56; 0.25 | 0.246; 10.60; 0.06 | 0.509; 10.67; 0.22 | 0.386; 12.05; 0.14 | 0.290; 5.53; 0.08 |
 | Deep ensemble, one member per scene | 0.883; 16.72; 0.16 | 0.245; 12.13; 0.05 | 0.506; 16.95; 0.11 | 0.386; 13.22; 0.13 | 0.289; 8.20; 0.05 |
 | Deep ensemble M=3 | 0.888; 16.46; 0.21 | 0.245; 13.39; 0.05 | 0.509; 13.80; 0.19 | 0.386; 14.97; 0.12 | 0.289; 9.23; 0.06 |
 | Multi-hypothesis, no oversampling | 1.003; 9.61; 0.79 | 0.300; 7.30; 0.27 | 0.538; 6.82; 0.39 | 0.425; 5.46; 0.31 | 0.323; 2.43; 0.26 |
 | CVAE KL 0.08 (B'), no oversampling | 1.093; 6.51; 1.33 | 0.340; 5.57; 0.48 | 0.617; 1.80; 0.87 | 0.484; 2.03; 0.61 | 0.367; 1.03; 0.48 |
 | CVAE KL 0.03, no oversampling | 1.154; 5.29; 1.41 | 0.379; 2.70; 0.60 | 0.660; 1.58; 0.96 | 0.529; 0.82; 0.74 | 0.394; -1.30; 0.58 |
-| MoE, no oversampling | 0.870; 16.31; 0.20 | 0.267; 11.04; 0.10 | 0.522; 13.84; 0.17 | 0.394; 14.30; 0.11 | 0.290; 8.54; 0.06 |
-| MoE, gate refit on the fold's val split | 0.889; 19.34; 0.00 | 0.268; 18.47; 0.00 | 0.524; 18.90; 0.00 | 0.395; 19.45; 0.00 | 0.288; 16.35; 0.00 |
-| MoE, uniform over experts | 0.869; 15.97; 0.22 | 0.270; 10.65; 0.10 | 0.522; 13.55; 0.18 | 0.394; 14.05; 0.12 | 0.290; 8.29; 0.06 |
-| MoE, one expert per scene | 0.877; 17.38; 0.12 | 0.270; 12.69; 0.07 | 0.521; 18.09; 0.05 | 0.394; 15.10; 0.10 | 0.289; 10.53; 0.04 |
+| MoE, no oversampling | 0.884; 16.88; 0.17 | 0.258; 12.64; 0.06 | 0.520; 13.44; 0.19 | 0.388; 15.05; 0.11 | 0.289; 8.69; 0.06 |
+| MoE, gate refit on the fold's val split | 0.896; 19.24; 0.00 | 0.259; 18.26; 0.00 | 0.521; 18.91; 0.00 | 0.389; 19.36; 0.00 | 0.288; 15.91; 0.00 |
+| MoE, uniform over experts | 0.885; 16.69; 0.18 | 0.259; 12.42; 0.06 | 0.519; 13.28; 0.19 | 0.388; 14.80; 0.11 | 0.289; 8.44; 0.06 |
+| MoE, one expert per scene | 0.886; 17.80; 0.11 | 0.259; 13.77; 0.05 | 0.517; 18.01; 0.04 | 0.388; 15.70; 0.10 | 0.289; 10.63; 0.03 |
 | Constant velocity | 1.075 | 0.319 | 0.524 | 0.427 | 0.324 |
 
 ### Paired differences (a − b), 95% block-bootstrap CI; per-seed differences of the 5-scene means
@@ -178,6 +182,54 @@
 | Deep ensemble M=5 | Deterministic GRU (base) | ml_fde@12 | -0.029 * | [-0.035, -0.023] | -0.038 -0.024 -0.025 |
 | Deep ensemble M=5 | Deterministic GRU (base) | min_ade@12 | -0.088 * | [-0.098, -0.077] | -0.090 -0.085 -0.088 |
 | Deep ensemble M=5 | Deterministic GRU (base) | spread_mean@12 | +0.211 * | [+0.176, +0.243] | +0.205 +0.219 +0.208 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_ade@3 | +0.002 * | [+0.000, +0.003] | +0.002 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_fde@3 | +0.002 * | [+0.000, +0.004] | +0.003 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | col@3 | +0.000 | [-0.001, +0.001] | -0.002 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_ade@6 | +0.002 | [-0.001, +0.005] | +0.001 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_fde@6 | +0.002 | [-0.004, +0.008] | -0.001 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | col@6 | +0.002 * | [+0.001, +0.003] | -0.001 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_ade@9 | +0.001 | [-0.004, +0.005] | -0.002 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_fde@9 | -0.004 | [-0.012, +0.002] | -0.011 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | col@9 | -0.004 | [-0.008, +0.002] | -0.001 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_ade@12 | -0.002 | [-0.007, +0.002] | -0.006 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ss_fde@12 | -0.014 * | [-0.022, -0.007] | -0.023 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | col@12 | -0.005 * | [-0.009, -0.000] | -0.005 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ml_ade@12 | -0.013 * | [-0.016, -0.010] | -0.017 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | ml_fde@12 | -0.033 * | [-0.042, -0.023] | -0.043 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | min_ade@12 | -0.084 * | [-0.093, -0.073] | -0.088 |
+| Bagged ensemble M=5 (65%) | Deterministic GRU (base) | spread_mean@12 | +0.195 * | [+0.162, +0.227] | +0.195 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_ade@3 | +0.001 * | [+0.001, +0.001] | +0.001 +0.002 +0.001 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_fde@3 | +0.002 * | [+0.001, +0.002] | +0.001 +0.003 +0.001 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | col@3 | -0.000 | [-0.001, +0.000] | -0.002 +0.000 +0.000 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_ade@6 | +0.002 * | [+0.001, +0.003] | +0.001 +0.004 +0.002 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_fde@6 | +0.004 * | [+0.002, +0.006] | +0.002 +0.008 +0.003 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | col@6 | +0.001 | [-0.000, +0.001] | -0.001 +0.001 +0.001 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_ade@9 | +0.004 * | [+0.001, +0.005] | +0.002 +0.006 +0.003 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_fde@9 | +0.007 * | [+0.002, +0.011] | +0.002 +0.012 +0.005 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | col@9 | -0.004 * | [-0.007, -0.000] | -0.002 -0.004 -0.005 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_ade@12 | +0.005 * | [+0.001, +0.007] | +0.002 +0.008 +0.004 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ss_fde@12 | +0.009 * | [+0.001, +0.015] | +0.003 +0.015 +0.008 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | col@12 | -0.004 * | [-0.007, -0.002] | -0.004 -0.004 -0.005 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ml_ade@12 | +0.004 * | [+0.001, +0.007] | +0.001 +0.011 +0.000 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | ml_fde@12 | +0.008 | [-0.001, +0.016] | +0.002 +0.019 +0.004 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | min_ade@12 | -0.061 * | [-0.067, -0.054] | -0.061 -0.054 -0.069 |
+| Mixture of experts (4 datasets) | Deterministic GRU (base) | spread_mean@12 | +0.164 * | [+0.146, +0.180] | +0.160 +0.154 +0.179 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_ade@3 | +0.002 | [-0.000, +0.004] | +0.002 +0.003 +0.000 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_fde@3 | +0.007 * | [+0.003, +0.010] | +0.007 +0.008 +0.005 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | col@3 | +0.002 | [-0.000, +0.004] | -0.000 +0.003 +0.003 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_ade@6 | +0.006 * | [+0.003, +0.009] | +0.004 +0.009 +0.005 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_fde@6 | +0.010 * | [+0.005, +0.015] | +0.003 +0.016 +0.011 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | col@6 | +0.002 | [-0.001, +0.005] | -0.002 +0.003 +0.006 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_ade@9 | +0.007 * | [+0.003, +0.011] | +0.001 +0.012 +0.007 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_fde@9 | +0.007 | [-0.002, +0.015] | -0.009 +0.020 +0.010 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | col@9 | -0.002 | [-0.006, +0.000] | -0.003 -0.006 +0.001 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_ade@12 | +0.006 | [-0.000, +0.011] | -0.003 +0.014 +0.007 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ss_fde@12 | +0.001 | [-0.014, +0.014] | -0.019 +0.018 +0.006 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | col@12 | -0.003 | [-0.008, +0.001] | -0.007 -0.005 +0.003 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ml_ade@12 | +0.006 | [-0.000, +0.011] | -0.003 +0.014 +0.007 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | ml_fde@12 | +0.001 | [-0.014, +0.014] | -0.019 +0.018 +0.006 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | min_ade@12 | +0.006 | [-0.000, +0.011] | -0.003 +0.014 +0.007 |
+| Linear head (STARS probe), fine-tuned encoder | Deterministic GRU (base) | spread_mean@12 | +0.000 | [+0.000, +0.000] | +0.000 +0.000 +0.000 |
 | Deep ensemble, no oversampling | Deterministic GRU (base) | ss_ade@3 | +0.000 | [-0.000, +0.001] | +0.001 +0.002 -0.001 |
 | Deep ensemble, no oversampling | Deterministic GRU (base) | ss_fde@3 | +0.001 | [-0.001, +0.002] | +0.001 +0.003 -0.002 |
 | Deep ensemble, no oversampling | Deterministic GRU (base) | col@3 | +0.000 | [-0.000, +0.001] | -0.002 +0.000 +0.002 |
@@ -272,6 +324,68 @@
 | CVAE KL 0.03, no oversampling | Deterministic GRU (base) | ml_fde@12 | +0.034 * | [+0.020, +0.049] | +0.025 +0.047 +0.031 |
 | CVAE KL 0.03, no oversampling | Deterministic GRU (base) | min_ade@12 | -0.220 * | [-0.246, -0.201] | -0.220 -0.212 -0.227 |
 | CVAE KL 0.03, no oversampling | Deterministic GRU (base) | spread_mean@12 | +0.924 * | [+0.876, +0.976] | +0.904 +0.913 +0.955 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_ade@3 | +0.001 * | [+0.001, +0.001] | +0.001 +0.002 +0.001 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_fde@3 | +0.002 * | [+0.001, +0.002] | +0.001 +0.003 +0.001 |
+| MoE, no oversampling | Deterministic GRU (base) | col@3 | -0.000 | [-0.001, +0.000] | -0.001 +0.000 +0.000 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_ade@6 | +0.002 * | [+0.001, +0.003] | +0.002 +0.004 +0.001 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_fde@6 | +0.005 * | [+0.002, +0.007] | +0.003 +0.008 +0.003 |
+| MoE, no oversampling | Deterministic GRU (base) | col@6 | +0.000 * | [+0.000, +0.001] | -0.001 +0.001 +0.001 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_ade@9 | +0.004 * | [+0.002, +0.005] | +0.002 +0.007 +0.002 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_fde@9 | +0.008 * | [+0.002, +0.012] | +0.004 +0.014 +0.005 |
+| MoE, no oversampling | Deterministic GRU (base) | col@9 | -0.002 | [-0.005, +0.001] | -0.000 -0.003 -0.004 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_ade@12 | +0.005 * | [+0.002, +0.008] | +0.003 +0.009 +0.004 |
+| MoE, no oversampling | Deterministic GRU (base) | ss_fde@12 | +0.010 * | [+0.001, +0.017] | +0.004 +0.017 +0.009 |
+| MoE, no oversampling | Deterministic GRU (base) | col@12 | +0.000 | [-0.001, +0.002] | +0.002 +0.000 -0.001 |
+| MoE, no oversampling | Deterministic GRU (base) | ml_ade@12 | +0.004 * | [+0.001, +0.007] | +0.001 +0.011 +0.000 |
+| MoE, no oversampling | Deterministic GRU (base) | ml_fde@12 | +0.008 | [-0.001, +0.016] | +0.002 +0.019 +0.004 |
+| MoE, no oversampling | Deterministic GRU (base) | min_ade@12 | -0.062 * | [-0.068, -0.055] | -0.061 -0.054 -0.069 |
+| MoE, no oversampling | Deterministic GRU (base) | spread_mean@12 | +0.167 * | [+0.149, +0.183] | +0.163 +0.156 +0.183 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_ade@3 | +0.001 * | [+0.001, +0.002] | +0.001 +0.002 +0.001 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_fde@3 | +0.002 * | [+0.001, +0.003] | +0.002 +0.004 +0.001 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | col@3 | +0.001 | [-0.000, +0.002] | -0.000 +0.002 +0.002 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_ade@6 | +0.003 * | [+0.002, +0.004] | +0.003 +0.005 +0.002 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_fde@6 | +0.007 * | [+0.004, +0.010] | +0.006 +0.009 +0.006 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | col@6 | +0.001 | [-0.001, +0.002] | -0.002 +0.002 +0.003 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_ade@9 | +0.006 * | [+0.003, +0.008] | +0.005 +0.007 +0.005 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_fde@9 | +0.012 * | [+0.007, +0.017] | +0.011 +0.013 +0.012 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | col@9 | -0.000 | [-0.003, +0.002] | -0.002 -0.000 +0.002 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_ade@12 | +0.008 * | [+0.004, +0.012] | +0.008 +0.009 +0.008 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ss_fde@12 | +0.018 * | [+0.008, +0.028] | +0.018 +0.015 +0.020 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | col@12 | +0.002 | [-0.001, +0.004] | -0.001 +0.002 +0.005 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ml_ade@12 | +0.008 * | [+0.004, +0.012] | +0.007 +0.009 +0.008 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | ml_fde@12 | +0.017 * | [+0.007, +0.028] | +0.017 +0.016 +0.020 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | min_ade@12 | -0.005 * | [-0.008, -0.002] | -0.005 -0.004 -0.005 |
+| MoE, gate refit on the fold's val split | Deterministic GRU (base) | spread_mean@12 | +0.030 * | [+0.026, +0.033] | +0.029 +0.031 +0.029 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_ade@3 | +0.001 * | [+0.001, +0.002] | +0.001 +0.002 +0.001 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_fde@3 | +0.002 * | [+0.001, +0.003] | +0.002 +0.003 +0.002 |
+| MoE, uniform over experts | Deterministic GRU (base) | col@3 | +0.000 | [-0.000, +0.000] | -0.001 +0.001 +0.001 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_ade@6 | +0.003 * | [+0.002, +0.004] | +0.002 +0.004 +0.002 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_fde@6 | +0.005 * | [+0.002, +0.007] | +0.004 +0.008 +0.003 |
+| MoE, uniform over experts | Deterministic GRU (base) | col@6 | +0.001 * | [+0.000, +0.001] | -0.001 +0.001 +0.001 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_ade@9 | +0.004 * | [+0.002, +0.006] | +0.003 +0.007 +0.003 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_fde@9 | +0.008 * | [+0.002, +0.012] | +0.005 +0.013 +0.006 |
+| MoE, uniform over experts | Deterministic GRU (base) | col@9 | -0.004 * | [-0.007, -0.000] | -0.002 -0.004 -0.006 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_ade@12 | +0.006 * | [+0.002, +0.008] | +0.004 +0.009 +0.004 |
+| MoE, uniform over experts | Deterministic GRU (base) | ss_fde@12 | +0.010 * | [+0.001, +0.017] | +0.008 +0.015 +0.009 |
+| MoE, uniform over experts | Deterministic GRU (base) | col@12 | -0.005 * | [-0.008, -0.002] | -0.004 -0.004 -0.006 |
+| MoE, uniform over experts | Deterministic GRU (base) | min_ade@12 | -0.062 * | [-0.068, -0.055] | -0.062 -0.054 -0.070 |
+| MoE, uniform over experts | Deterministic GRU (base) | spread_mean@12 | +0.169 * | [+0.149, +0.186] | +0.164 +0.157 +0.187 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_ade@3 | +0.001 * | [+0.001, +0.002] | +0.001 +0.002 +0.001 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_fde@3 | +0.002 * | [+0.002, +0.003] | +0.002 +0.003 +0.001 |
+| MoE, one expert per scene | Deterministic GRU (base) | col@3 | -0.000 | [-0.000, +0.000] | -0.000 -0.000 +0.000 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_ade@6 | +0.003 * | [+0.002, +0.004] | +0.002 +0.004 +0.002 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_fde@6 | +0.005 * | [+0.003, +0.007] | +0.004 +0.007 +0.004 |
+| MoE, one expert per scene | Deterministic GRU (base) | col@6 | -0.001 * | [-0.001, -0.000] | -0.001 -0.001 -0.000 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_ade@9 | +0.004 * | [+0.003, +0.005] | +0.003 +0.006 +0.004 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_fde@9 | +0.008 * | [+0.004, +0.011] | +0.005 +0.010 +0.008 |
+| MoE, one expert per scene | Deterministic GRU (base) | col@9 | -0.004 * | [-0.007, -0.001] | -0.004 -0.006 -0.003 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_ade@12 | +0.005 * | [+0.003, +0.007] | +0.003 +0.007 +0.005 |
+| MoE, one expert per scene | Deterministic GRU (base) | ss_fde@12 | +0.009 * | [+0.001, +0.014] | +0.003 +0.011 +0.011 |
+| MoE, one expert per scene | Deterministic GRU (base) | col@12 | -0.005 * | [-0.007, -0.001] | -0.005 -0.005 -0.004 |
+| MoE, one expert per scene | Deterministic GRU (base) | ml_ade@12 | +0.004 * | [+0.001, +0.007] | +0.001 +0.011 +0.000 |
+| MoE, one expert per scene | Deterministic GRU (base) | ml_fde@12 | +0.008 | [-0.001, +0.016] | +0.002 +0.019 +0.004 |
+| MoE, one expert per scene | Deterministic GRU (base) | min_ade@12 | -0.042 * | [-0.047, -0.038] | -0.041 -0.036 -0.048 |
+| MoE, one expert per scene | Deterministic GRU (base) | spread_mean@12 | +0.121 * | [+0.112, +0.130] | +0.116 +0.111 +0.137 |
 | CVAE KL 0.08 (20 ep) | CVAE KL 0.08 (B', 60 ep) | ss_ade@3 | +0.006 * | [+0.004, +0.007] | +0.005 |
 | CVAE KL 0.08 (20 ep) | CVAE KL 0.08 (B', 60 ep) | ss_fde@3 | +0.009 * | [+0.007, +0.011] | +0.007 |
 | CVAE KL 0.08 (20 ep) | CVAE KL 0.08 (B', 60 ep) | nll@3 | +0.170 | [-0.032, +0.413] | -0.287 |
@@ -352,6 +466,66 @@
 | Deep ensemble M=5 | CVAE KL 0.08 (B', 60 ep) | ml_fde@12 | -0.029 * | [-0.045, -0.012] | -0.038 -0.030 -0.017 |
 | Deep ensemble M=5 | CVAE KL 0.08 (B', 60 ep) | min_ade@12 | +0.136 * | [+0.122, +0.157] | +0.134 +0.133 +0.142 |
 | Deep ensemble M=5 | CVAE KL 0.08 (B', 60 ep) | spread_mean@12 | -0.612 * | [-0.674, -0.564] | -0.631 -0.575 -0.631 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_ade@3 | -0.007 * | [-0.009, -0.005] | -0.008 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_fde@3 | -0.020 * | [-0.024, -0.016] | -0.021 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | nll@3 | +3.580 * | [+3.298, +3.883] | +3.123 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | col@3 | -0.000 | [-0.002, +0.001] | -0.001 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_ade@6 | -0.036 * | [-0.041, -0.030] | -0.038 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_fde@6 | -0.090 * | [-0.103, -0.079] | -0.096 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | nll@6 | +6.198 * | [+5.780, +6.616] | +5.660 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | col@6 | +0.001 | [-0.002, +0.003] | -0.000 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_ade@9 | -0.074 * | [-0.083, -0.066] | -0.079 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_fde@9 | -0.183 * | [-0.200, -0.168] | -0.193 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | nll@9 | +7.351 * | [+6.877, +7.807] | +6.919 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | col@9 | +0.004 * | [+0.000, +0.008] | +0.003 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_ade@12 | -0.116 * | [-0.126, -0.106] | -0.122 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ss_fde@12 | -0.264 * | [-0.283, -0.247] | -0.279 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | nll@12 | +7.828 * | [+7.324, +8.298] | +7.516 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | col@12 | +0.008 * | [+0.004, +0.012] | +0.007 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ml_ade@12 | -0.013 * | [-0.021, -0.005] | -0.018 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | ml_fde@12 | -0.033 * | [-0.047, -0.019] | -0.044 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | min_ade@12 | +0.140 * | [+0.126, +0.162] | +0.137 |
+| Bagged ensemble M=5 (65%) | CVAE KL 0.08 (B', 60 ep) | spread_mean@12 | -0.628 * | [-0.691, -0.578] | -0.641 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_ade@3 | -0.008 * | [-0.009, -0.006] | -0.009 -0.008 -0.006 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_fde@3 | -0.020 * | [-0.023, -0.017] | -0.023 -0.019 -0.018 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | nll@3 | +6.762 * | [+6.407, +7.113] | +6.456 +7.586 +6.244 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | col@3 | -0.001 | [-0.001, +0.000] | -0.001 -0.000 -0.001 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_ade@6 | -0.035 * | [-0.039, -0.032] | -0.038 -0.034 -0.034 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_fde@6 | -0.088 * | [-0.096, -0.081] | -0.093 -0.085 -0.086 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | nll@6 | +8.905 * | [+8.446, +9.347] | +8.269 +9.787 +8.660 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | col@6 | -0.001 | [-0.002, +0.001] | -0.000 -0.001 -0.001 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_ade@9 | -0.072 * | [-0.078, -0.066] | -0.076 -0.069 -0.070 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_fde@9 | -0.173 * | [-0.186, -0.161] | -0.180 -0.166 -0.172 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | nll@9 | +9.714 * | [+9.217, +10.205] | +9.084 +10.515 +9.543 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | col@9 | +0.003 * | [+0.001, +0.005] | +0.002 +0.005 +0.003 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_ade@12 | -0.109 * | [-0.117, -0.101] | -0.115 -0.105 -0.108 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ss_fde@12 | -0.242 * | [-0.259, -0.225] | -0.253 -0.232 -0.242 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | nll@12 | +9.975 * | [+9.447, +10.485] | +9.439 +10.703 +9.782 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | col@12 | +0.009 * | [+0.006, +0.011] | +0.008 +0.010 +0.008 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ml_ade@12 | +0.004 | [-0.005, +0.014] | -0.000 +0.009 +0.005 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | ml_fde@12 | +0.008 | [-0.010, +0.027] | +0.001 +0.013 +0.011 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | min_ade@12 | +0.163 * | [+0.146, +0.187] | +0.164 +0.164 +0.161 |
+| Mixture of experts (4 datasets) | CVAE KL 0.08 (B', 60 ep) | spread_mean@12 | -0.659 * | [-0.717, -0.615] | -0.677 -0.640 -0.660 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_ade@3 | +0.001 * | [+0.000, +0.002] | +0.000 -0.000 +0.002 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_fde@3 | +0.001 * | [+0.000, +0.003] | +0.001 +0.000 +0.003 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | nll@3 | +3.426 * | [+3.241, +3.624] | +3.480 +3.932 +2.867 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | col@3 | -0.000 * | [-0.001, -0.000] | +0.000 +0.000 -0.001 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_ade@6 | +0.002 * | [+0.000, +0.004] | +0.002 +0.000 +0.003 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_fde@6 | +0.004 * | [+0.001, +0.007] | +0.006 +0.002 +0.005 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | nll@6 | +3.027 * | [+2.834, +3.217] | +2.839 +3.892 +2.351 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | col@6 | -0.000 | [-0.001, +0.000] | +0.001 -0.000 -0.002 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_ade@9 | +0.004 * | [+0.001, +0.006] | +0.005 +0.002 +0.005 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_fde@9 | +0.009 * | [+0.005, +0.014] | +0.013 +0.007 +0.008 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | nll@9 | +2.791 * | [+2.579, +3.001] | +2.464 +3.751 +2.157 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | col@9 | +0.001 | [-0.001, +0.002] | -0.001 +0.002 -0.000 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_ade@12 | +0.006 * | [+0.003, +0.009] | +0.008 +0.004 +0.006 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ss_fde@12 | +0.014 * | [+0.007, +0.020] | +0.019 +0.011 +0.011 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | nll@12 | +2.658 * | [+2.433, +2.875] | +2.246 +3.648 +2.080 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | col@12 | +0.002 | [-0.001, +0.004] | +0.001 +0.004 +0.000 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ml_ade@12 | +0.017 * | [+0.015, +0.019] | +0.017 +0.020 +0.013 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | ml_fde@12 | +0.037 * | [+0.032, +0.042] | +0.040 +0.043 +0.029 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | min_ade@12 | +0.027 * | [+0.023, +0.031] | +0.030 +0.031 +0.019 |
+| Mixture of experts (4 datasets) | Deep ensemble M=5 | spread_mean@12 | -0.047 * | [-0.064, -0.029] | -0.045 -0.065 -0.029 |
 | Multi-hypothesis K=6 | Deep ensemble M=5 | ss_ade@3 | +0.007 * | [+0.004, +0.010] | +0.007 +0.006 +0.007 |
 | Multi-hypothesis K=6 | Deep ensemble M=5 | ss_fde@3 | +0.014 * | [+0.009, +0.019] | +0.015 +0.013 +0.014 |
 | Multi-hypothesis K=6 | Deep ensemble M=5 | nll@3 | -0.320 * | [-0.704, -0.029] | -0.319 -0.220 -0.422 |
