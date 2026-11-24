@@ -72,6 +72,9 @@ class PerDataset(dict):
     def with_mode(self) -> "PerDataset":
         return PerDataset({k: v.with_mode() for k, v in self.items()})
 
+    def with_executor(self, executor) -> "PerDataset":
+        return PerDataset({k: v.with_executor(executor) for k, v in self.items()})
+
 
 def pad(windows) -> dict:
     """Stack ``Window.inputs()`` of several windows into padded tensors (float64 numpy)."""
@@ -187,6 +190,7 @@ class Stars:
     goal_weight: float = 0.0          # > 0: inference-time goal-steering adapter
     oversample: int = 1               # > 1: M rollouts per window, keep the one with the fewest close pairs
     mode: bool = False                # CVAE: latent = prior mean (deterministic rollout)
+    executor: object = None           # hybrid: physics that executes each re-forecast (``hybrid.py``)
 
     def __post_init__(self):
         from baselines.train_stars_ma import load_forecaster
@@ -211,6 +215,14 @@ class Stars:
         """Deterministic copy: prior-mean latent, a single rollout."""
         other = self.with_oversample(1)
         other.mode = True
+        return other
+
+    def with_executor(self, executor) -> "Stars":
+        """Hybrid copy: ``executor`` (``hybrid.SfmExecutor`` / ``OrcaExecutor`` / ``BlendExecutor``) turns every
+        12-step re-forecast into the executed 0.4 s step (physics on learned intents)."""
+        other = object.__new__(Stars)
+        other.__dict__.update(self.__dict__)
+        other.executor = executor
         return other
 
     def __call__(self, x, steps, seed: int = 0, hook=None, **_):
@@ -246,6 +258,7 @@ class Stars:
         latent = 2 * self.model.prediction_steps if self.model.diffusion else max(1, self.model.latent_dim)
         eps = torch.randn((B, N, latent), generator=gen)
         rho, out = self.intent_correlation, []
+        state = self.executor.start(x) if self.executor is not None else None
         for k in range(steps):
             if k:
                 eps = rho * eps + (1 - rho * rho) ** 0.5 * torch.randn((B, N, latent), generator=gen)
@@ -254,6 +267,7 @@ class Stars:
             take = lambda v: torch.gather(v, 1, order.view(B, N, *([1] * (v.dim() - 2))).expand_as(v))
             cur = xy[:, :, -1]
             nxt = cur.clone()
+            plan = cur[:, :, None].expand(B, N, self.model.prediction_steps, 2)   # non-nodes: stand still
             if bool(node_mask.any()):
                 packed = torch.gather(node_mask, 1, order)
                 goals = None
@@ -273,9 +287,12 @@ class Stars:
                         mu, logvar = self.model.decoder.prior_params(encoded["context"])
                         z = (mu if self.mode else mu + torch.exp(0.5 * logvar) * e)[None]
                     local = self.model.decode(graph, encoded, z)[0].float()
-                first = graph.to_padded(to_scene(local, graph.origin, graph.heading)[:, 0])   # [B, N, 2] packed
-                unpacked = torch.zeros_like(first).scatter_(1, order[..., None].expand_as(first), first)
-                nxt = torch.where(node_mask[..., None], unpacked, cur)
+                full = graph.to_padded(to_scene(local, graph.origin, graph.heading))   # [B, N, T, 2] packed
+                unpacked = torch.zeros_like(full).scatter_(1, order[..., None, None].expand_as(full), full)
+                plan = torch.where(node_mask[..., None, None], unpacked, plan)
+                nxt = plan[:, :, 0]
+            if self.executor is not None:
+                nxt, state = self.executor.step(state, cur, plan, node_mask)
             if self.goal_weight:
                 step = nxt - cur
                 size = torch.linalg.norm(step, dim=-1, keepdim=True)

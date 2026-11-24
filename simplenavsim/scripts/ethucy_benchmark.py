@@ -34,6 +34,7 @@ import torch
 import yaml
 
 from simplenavsim.realism import data as D
+from simplenavsim.realism import hybrid as H
 from simplenavsim.realism import metrics as M
 from simplenavsim.realism import render as R
 from simplenavsim.realism import sim as S
@@ -52,7 +53,17 @@ STARS = ["stars_steps", "stars_pooled", "stars_pooled_mode", "stars_steps_goal",
          "stars_steps_diffusion", "stars_steps_joint_diffusion",
          "stars_ep_zs", "stars_ep_zs_mode", "stars_ep_loso", "stars_ep_loso_mode",
          "stars_rft", "stars_rft_os4", "stars_rft_social", "stars_ep_zs_rft", "stars_ep_loso_rft"]
-BASELINES = ["cv", "goal_straight", "sfm", "orca", "sfm_default", "orca_default"]
+# Hybrids (branch stars-hybrid, realism/hybrid.py): hyb_<executor>_<base>[_mode]. STARS (base checkpoint, no
+# oversampling) plans every 0.4 s, the executor (parameters in calibration.json "hybrid", tuned on the calibration
+# recordings) executes: sfm / orca = learned intent + physics, sfmf / orcaf = the same as a collision filter on
+# STARS' next step (subgoal 1), blend = STARS / constant-velocity step mix. None reads the oracle goal.
+HYB_KINDS = ["sfm", "orca", "sfmf", "orcaf", "blend"]
+HYB_BASES = ["ep_zs", "ep_zs_rft", "ep_loso", "ep_loso_rft"]
+HYBRIDS = {f"hyb_{k}_{b}{m}": (k, f"stars_{b}", bool(m)) for b in HYB_BASES for k in HYB_KINDS for m in ("", "_mode")}
+RAW = {"stars_ep_zs_os1": "stars_ep_zs", "stars_ep_zs_rft_os1": "stars_ep_zs_rft", "stars_ep_loso_os1": "stars_ep_loso",
+       "stars_ep_loso_rft_os1": "stars_ep_loso_rft"}   # the published rows without 4x oversampling
+STARS += [*RAW, *HYBRIDS]
+BASELINES = ["cv", "goal_straight", "sfm", "orca", "sfm_default", "orca_default", "sfm_cvgoal", "orca_cvgoal"]
 METHODS = ["ground_truth", *STARS, *BASELINES]
 STUDY_MODELS = ["ground_truth", "stars_pooled", "stars_improved", "stars_improved_social", "cv", "sfm", "orca"]   # preference export (schema v1.0)
 # "†": the method reads the oracle goal (the track's last recorded position), privileged information that
@@ -75,7 +86,10 @@ LABEL = {"ground_truth": "Ground truth", "stars_steps": "STARS (STEPS-only, zero
          "stars_ep_loso_rft": "STARS B + closed-loop fine-tune (4x oversampling)",
          "cv": "Constant velocity", "goal_straight": "Straight to goal †",
          "sfm": "Social force (calibrated) †", "orca": "ORCA (calibrated) †", "sfm_default": "Social force (defaults) †",
-         "orca_default": "ORCA (published defaults) †"}
+         "orca_default": "ORCA (published defaults) †",
+         "sfm_cvgoal": "Social force (calibrated), CV goal", "orca_cvgoal": "ORCA (calibrated), CV goal"}
+LABEL.update({m: f"{LABEL[b]}, no oversampling" for m, b in RAW.items()})
+LABEL.update({m: f"Hybrid {k} on {b}" + (", mode" if mode else "") for m, (k, b, mode) in HYBRIDS.items()})
 CAL_HORIZON = 20                       # calibrate on ADE at 8 s
 GRIDS = {"sfm": {"ped_strength": [1.0, 2.1, 4.0], "ped_range": [0.2, 0.3, 0.5], "tau": [0.5, 1.0]},
          "orca": {"time_horizon": [1.0, 2.0, 5.0], "neighbor_dist": [3.0, 5.0, 10.0], "radius": [0.2, 0.3]},
@@ -98,7 +112,9 @@ def simulators(cal: dict, device: str) -> dict:
     sfm_p, (orca_p, orca_r) = S.calibrated(cal.get("sfm"), "sfm"), S.calibrated(cal.get("orca"), "orca")
     sims = {"cv": S.cv, "goal_straight": S.goal_straight, "sfm_default": S.sfm,
             "sfm": lambda x, n, **k: S.sfm(x, n, params=sfm_p), "orca_default": S.orca,
-            "orca": lambda x, n, **k: S.orca(x, n, params=orca_p, radius=orca_r)}
+            "orca": lambda x, n, **k: S.orca(x, n, params=orca_p, radius=orca_r),
+            "sfm_cvgoal": lambda x, n, **k: S.sfm(H.cv_goal(x), n, params=sfm_p),
+            "orca_cvgoal": lambda x, n, **k: S.orca(H.cv_goal(x), n, params=orca_p, radius=orca_r)}
     for name, paths in S.PER_DATASET.items():
         paths = {k: Path(str(v).format(seed=S.EP_SEED)) for k, v in paths.items()}
         if all(p.exists() for p in paths.values()):
@@ -119,7 +135,59 @@ def simulators(cal: dict, device: str) -> dict:
     for name, base in ADAPTERS.items():
         if base in sims:
             sims[name] = sims[base].with_goal(cal.get("goal_weight", {}).get(base, 0.3))
+    for name, base in RAW.items():
+        if base in sims:
+            sims[name] = sims[base].with_oversample(1)
+    for name, (kind, base, mode) in HYBRIDS.items():
+        if base in sims and kind in cal.get("hybrid", {}):
+            model = sims[base].with_mode() if mode else sims[base].with_oversample(1)
+            sims[name] = model.with_executor(H.executor(cal["hybrid"][kind], sfm_p, orca_p, orca_r))
     return sims
+
+
+HYB_GRID = {"sfm": [{"subgoal": g, "tau": t} for g in (1, 3, 6, 12) for t in (0.4, None)],
+            "orca": [{"subgoal": g} for g in (1, 3, 6, 12)],
+            "blend": [{"weight": w, "gate": gt} for w in (0.25, 0.5, 0.75) for gt in (False, True)]}
+
+
+def calibrate_hybrid(args) -> dict:
+    """Hybrid executor parameters on the calibration recordings (never the five test scenes): micro ADE at 8 s,
+    mean of rollout seeds 0-1, base STARS A (``EP_SEED``, no oversampling). ``sfmf`` / ``orcaf`` are the
+    subgoal-1 (filter) points of the same grids; ``sfm`` / ``orca`` the best subgoal > 1."""
+    cal = json.loads((args.run / "calibration.json").read_text())
+    wins = D.benchmark_windows(recordings={"calibration": D.CALIBRATION}, stride=args.stride)[:args.max_windows or None]
+    sfm_p, (orca_p, orca_r) = S.calibrated(cal.get("sfm"), "sfm"), S.calibrated(cal.get("orca"), "orca")
+    base = S.Stars(Path(str(S.CHECKPOINTS["stars_ep_zs"]).format(seed=S.EP_SEED)), device=args.device)
+    horizons = {8.0: CAL_HORIZON}
+    log = []
+    for kind, grid in HYB_GRID.items():
+        for combo in grid[:args.max_grid or None]:
+            model = base.with_executor(H.executor({"kind": kind, **combo}, sfm_p, orca_p, orca_r))
+            rows = [score(simulate(model, wins, seed)[0], wins, horizons) for seed in range(2)]
+            log.append({"kind": kind, **combo, "ade_8s": float(np.mean([micro(r) for r in rows])),
+                        "contact20_8s": float(np.mean([micro(r, "contact20") for r in rows]))})
+            print(log[-1], flush=True)
+    frame = pd.DataFrame(log)
+    keys = {"sfm": ("subgoal", "tau"), "orca": ("subgoal",), "blend": ("weight", "gate")}
+
+    def pick(f):
+        if f.empty:
+            return None
+        r = f.sort_values("ade_8s").iloc[0]
+        val = lambda v: None if pd.isna(v) else v.item() if hasattr(v, "item") else v
+        return {"kind": r.kind, **{k: val(r[k]) for k in keys[r.kind]}}
+
+    sfm_f, orca_f = frame[frame.kind == "sfm"], frame[frame.kind == "orca"]
+    best = {"sfm": pick(sfm_f[sfm_f.subgoal > 1]), "sfmf": pick(sfm_f[sfm_f.subgoal == 1]),
+            "orca": pick(orca_f[orca_f.subgoal > 1]), "orcaf": pick(orca_f[orca_f.subgoal == 1]),
+            "blend": pick(frame[frame.kind == "blend"])}
+    best = {k: v for k, v in best.items() if v}
+    cal["hybrid"] = best
+    cal["hybrid_grid"] = {"objective": "micro ADE at 8 s, rollout seeds 0-1, STARS A seed " + str(S.EP_SEED),
+                          "windows": len(wins), "rows": json.loads(frame.to_json(orient="records"))}
+    (args.run / "calibration.json").write_text(json.dumps(cal, indent=1))
+    print(json.dumps(best, indent=1))
+    return cal
 
 
 def chunks(wins, size: int = 32):
@@ -212,7 +280,7 @@ def run(args) -> None:
     tdir.mkdir(parents=True, exist_ok=True)
     rows, agents, runtime, kin = [], [], [], {}
     for method in args.methods:
-        seeds = range(args.seeds) if method in STARS and method not in MODES else [0]
+        seeds = range(args.seeds) if method in STARS and method not in MODES and not method.endswith("_mode") else [0]
         saved = sorted(int(m[1]) for p in tdir.glob(f"{method}_s*.npz") if (m := re.fullmatch(rf"{method}_s(\d+)", p.stem)))
         if args.reuse and saved:
             seeds = saved
@@ -333,12 +401,12 @@ def aggregate(args) -> None:
                     stats[method][(metric, level)] = boot
                     agg.append({"method": method, "horizon_s": horizon, "level": level, "metric": metric, "value": point,
                                 **_ci(boot), "windows": int(len(mf)), "agents": int(mf.agents.sum())})
+        points = {(r["method"], r["metric"], r["level"]): r["value"] for r in agg if r["horizon_s"] == horizon}
         for a, b in comparisons(stats):
             for (metric, level) in stats[a]:
-                if metric in ("ade", "fde", "collision_pair_time", "hacs", "sacs", "mde_goal") and level in ("micro", "macro"):
+                if metric in ("ade", "fde", "collision_pair_time", "hacs", "sacs", "mde_goal", "contact20", "contact40") and level in ("micro", "macro"):
                     diff = stats[a][(metric, level)] - stats[b][(metric, level)]
-                    point = next(r["value"] for r in agg[::-1] if r["method"] == a and r["horizon_s"] == horizon and r["metric"] == metric and r["level"] == level) \
-                        - next(r["value"] for r in agg[::-1] if r["method"] == b and r["horizon_s"] == horizon and r["metric"] == metric and r["level"] == level)
+                    point = points[(a, metric, level)] - points[(b, metric, level)]
                     paired.append({"horizon_s": horizon, "level": level, "metric": metric, "a": a, "b": b, "a_minus_b": point,
                                    **_ci(diff), "share_a_lower": float(np.nanmean(diff < 0))})
     pd.DataFrame(agg).to_csv(mdir / "aggregate.csv", index=False)
@@ -351,6 +419,9 @@ def aggregate(args) -> None:
 def comparisons(stats):
     have = set(stats)
     pairs = [(s, b) for s in STARS for b in ("cv", "goal_straight", "sfm", "orca")]
+    pairs += [(h, b) for h, (_, base, _) in HYBRIDS.items() for b in (base, f"{base}_os1", f"{base}_mode", "sfm_cvgoal", "orca_cvgoal")]
+    pairs += [(h, g) for h in HYBRIDS for g in HYBRIDS if h < g and HYBRIDS[h][1] == HYBRIDS[g][1]]
+    pairs += [(f"{b}_os1", b) for b in RAW.values()] + [(c, b) for c in ("sfm_cvgoal", "orca_cvgoal") for b in ("cv", "sfm", "orca")]
     pairs += [("stars_steps_goal", "stars_steps"), ("stars_pooled_goal", "stars_pooled"), ("stars_pooled", "stars_steps"),
               ("stars_noethucy_goal", "stars_noethucy"), ("stars_noethucy", "stars_steps"),
               ("stars_noethucy_goal", "stars_steps_goal"), ("stars_noethucy_goal_adapter", "stars_noethucy_goal")]
@@ -767,7 +838,7 @@ def smoke(args) -> None:
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter,
                                      epilog=__doc__.split("\n\n", 1)[1])
-    parser.add_argument("stage", choices=["all", "calibrate", "run", "aggregate", "plot", "render", "report", "smoke"])
+    parser.add_argument("stage", choices=["all", "calibrate", "calibrate_hybrid", "run", "aggregate", "plot", "render", "report", "smoke"])
     parser.add_argument("--run", type=Path, default=None, help="results/<run_id> (default: results/ethucy_<date>_<commit>)")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu", help="device for STARS")
     parser.add_argument("--scenes", nargs="+", choices=list(D.SCENES), default=None)
@@ -788,7 +859,7 @@ def main(argv=None) -> None:
         return smoke(args)
     if args.run is None:
         args.run = REPO / "results" / f"ethucy_{dt.date.today().isoformat()}_{git('rev-parse', '--short', 'HEAD')}"
-    stages = {"calibrate": [calibrate], "run": [run], "aggregate": [aggregate], "plot": [plot], "render": [render],
+    stages = {"calibrate": [calibrate], "calibrate_hybrid": [calibrate_hybrid], "run": [run], "aggregate": [aggregate], "plot": [plot], "render": [render],
               "report": [report], "all": [provenance, calibrate, run, aggregate, plot, render, report]}[args.stage]
     if args.stage in ("calibrate", "run"):
         stages = [provenance, *stages]
