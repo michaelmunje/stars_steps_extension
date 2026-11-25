@@ -1,0 +1,897 @@
+{
+ "recordings": [
+  "crowds_zara03",
+  "arxiepiskopi1",
+  "uni_examples"
+ ],
+ "windows": 152,
+ "objective": "micro ADE at 8 s (seed 0; adapter: mean of seeds 0-1)",
+ "sfm": {
+  "ped_strength": 1.0,
+  "ped_range": 0.2,
+  "tau": 1.0
+ },
+ "orca": {
+  "time_horizon": 5.0,
+  "neighbor_dist": 5.0,
+  "radius": 0.2
+ },
+ "goal_weight": {
+  "stars_steps": 0.3,
+  "stars_pooled": 0.2
+ },
+ "grid": [
+  {
+   "model": "sfm",
+   "ped_strength": 1.0,
+   "ped_range": 0.2,
+   "tau": 0.5,
+   "ade_8s": 1.1796817752721913,
+   "hacs_8s": 0.009829059829059829
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 1.0,
+   "ped_range": 0.2,
+   "tau": 1.0,
+   "ade_8s": 1.163278459889451,
+   "hacs_8s": 0.005982905982905983
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 1.0,
+   "ped_range": 0.3,
+   "tau": 0.5,
+   "ade_8s": 1.1961185945147061,
+   "hacs_8s": 0.007264957264957265
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 1.0,
+   "ped_range": 0.3,
+   "tau": 1.0,
+   "ade_8s": 1.2047338260745215,
+   "hacs_8s": 0.005128205128205128
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 1.0,
+   "ped_range": 0.5,
+   "tau": 0.5,
+   "ade_8s": 1.243192367790383,
+   "hacs_8s": 0.00641025641025641
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 1.0,
+   "ped_range": 0.5,
+   "tau": 1.0,
+   "ade_8s": 1.3048296686078213,
+   "hacs_8s": 0.002136752136752137
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 2.1,
+   "ped_range": 0.2,
+   "tau": 0.5,
+   "ade_8s": 1.202871896765977,
+   "hacs_8s": 0.005555555555555556
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 2.1,
+   "ped_range": 0.2,
+   "tau": 1.0,
+   "ade_8s": 1.2149956256240073,
+   "hacs_8s": 0.002136752136752137
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 2.1,
+   "ped_range": 0.3,
+   "tau": 0.5,
+   "ade_8s": 1.241871481061178,
+   "hacs_8s": 0.0029914529914529917
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 2.1,
+   "ped_range": 0.3,
+   "tau": 1.0,
+   "ade_8s": 1.2879949332528304,
+   "hacs_8s": 0.0017094017094017094
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 2.1,
+   "ped_range": 0.5,
+   "tau": 0.5,
+   "ade_8s": 1.3413731595072027,
+   "hacs_8s": 0.0008547008547008547
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 2.1,
+   "ped_range": 0.5,
+   "tau": 1.0,
+   "ade_8s": 1.4781813628993667,
+   "hacs_8s": 0.0008547008547008547
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 4.0,
+   "ped_range": 0.2,
+   "tau": 0.5,
+   "ade_8s": 1.238415897104079,
+   "hacs_8s": 0.001282051282051282
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 4.0,
+   "ped_range": 0.2,
+   "tau": 1.0,
+   "ade_8s": 1.2822914241030037,
+   "hacs_8s": 0.00042735042735042735
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 4.0,
+   "ped_range": 0.3,
+   "tau": 0.5,
+   "ade_8s": 1.2983428415772376,
+   "hacs_8s": 0.0008547008547008547
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 4.0,
+   "ped_range": 0.3,
+   "tau": 1.0,
+   "ade_8s": 1.3840818029677584,
+   "hacs_8s": 0.00042735042735042735
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 4.0,
+   "ped_range": 0.5,
+   "tau": 0.5,
+   "ade_8s": 1.4703388106870208,
+   "hacs_8s": 0.0008547008547008547
+  },
+  {
+   "model": "sfm",
+   "ped_strength": 4.0,
+   "ped_range": 0.5,
+   "tau": 1.0,
+   "ade_8s": 1.67127563556036,
+   "hacs_8s": 0.00042735042735042735
+  },
+  {
+   "model": "orca",
+   "time_horizon": 1.0,
+   "neighbor_dist": 3.0,
+   "radius": 0.2,
+   "ade_8s": 1.1835009584627858,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 1.0,
+   "neighbor_dist": 3.0,
+   "radius": 0.3,
+   "ade_8s": 1.1876814275518148,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 1.0,
+   "neighbor_dist": 5.0,
+   "radius": 0.2,
+   "ade_8s": 1.1825218836483495,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 1.0,
+   "neighbor_dist": 5.0,
+   "radius": 0.3,
+   "ade_8s": 1.1875649960415602,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 1.0,
+   "neighbor_dist": 10.0,
+   "radius": 0.2,
+   "ade_8s": 1.1825218836483495,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 1.0,
+   "neighbor_dist": 10.0,
+   "radius": 0.3,
+   "ade_8s": 1.1875649960415602,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 2.0,
+   "neighbor_dist": 3.0,
+   "radius": 0.2,
+   "ade_8s": 1.1843192641499005,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 2.0,
+   "neighbor_dist": 3.0,
+   "radius": 0.3,
+   "ade_8s": 1.1808450549430833,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 2.0,
+   "neighbor_dist": 5.0,
+   "radius": 0.2,
+   "ade_8s": 1.1769129950524937,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 2.0,
+   "neighbor_dist": 5.0,
+   "radius": 0.3,
+   "ade_8s": 1.184018250369247,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 2.0,
+   "neighbor_dist": 10.0,
+   "radius": 0.2,
+   "ade_8s": 1.1801004877954921,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 2.0,
+   "neighbor_dist": 10.0,
+   "radius": 0.3,
+   "ade_8s": 1.1828372531725564,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 5.0,
+   "neighbor_dist": 3.0,
+   "radius": 0.2,
+   "ade_8s": 1.1786731096518193,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 5.0,
+   "neighbor_dist": 3.0,
+   "radius": 0.3,
+   "ade_8s": 1.200442710425937,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 5.0,
+   "neighbor_dist": 5.0,
+   "radius": 0.2,
+   "ade_8s": 1.1656481889241594,
+   "hacs_8s": 0.00042735042735042735
+  },
+  {
+   "model": "orca",
+   "time_horizon": 5.0,
+   "neighbor_dist": 5.0,
+   "radius": 0.3,
+   "ade_8s": 1.1850237786269706,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "orca",
+   "time_horizon": 5.0,
+   "neighbor_dist": 10.0,
+   "radius": 0.2,
+   "ade_8s": 1.1693336752567611,
+   "hacs_8s": 0.00042735042735042735
+  },
+  {
+   "model": "orca",
+   "time_horizon": 5.0,
+   "neighbor_dist": 10.0,
+   "radius": 0.3,
+   "ade_8s": 1.1932431022656442,
+   "hacs_8s": 0.0
+  },
+  {
+   "model": "stars_steps_goal",
+   "goal_weight": 0.1,
+   "ade_8s": 1.1963988667524261
+  },
+  {
+   "model": "stars_steps_goal",
+   "goal_weight": 0.2,
+   "ade_8s": 1.0965865593173316
+  },
+  {
+   "model": "stars_steps_goal",
+   "goal_weight": 0.3,
+   "ade_8s": 1.0711033090293238
+  },
+  {
+   "model": "stars_steps_goal",
+   "goal_weight": 0.5,
+   "ade_8s": 1.0816109592643413
+  },
+  {
+   "model": "stars_steps_goal",
+   "goal_weight": 0.7,
+   "ade_8s": 1.1159271238238633
+  },
+  {
+   "model": "stars_pooled_goal",
+   "goal_weight": 0.1,
+   "ade_8s": 1.0778428927693287
+  },
+  {
+   "model": "stars_pooled_goal",
+   "goal_weight": 0.2,
+   "ade_8s": 1.0525922284904192
+  },
+  {
+   "model": "stars_pooled_goal",
+   "goal_weight": 0.3,
+   "ade_8s": 1.0629240849971842
+  },
+  {
+   "model": "stars_pooled_goal",
+   "goal_weight": 0.5,
+   "ade_8s": 1.0765373566469016
+  },
+  {
+   "model": "stars_pooled_goal",
+   "goal_weight": 0.7,
+   "ade_8s": 1.1168793657088747
+  }
+ ],
+ "hybrid": {
+  "sfm": {
+   "kind": "sfm",
+   "subgoal": 3.0,
+   "tau": 0.4
+  },
+  "sfmf": {
+   "kind": "sfm",
+   "subgoal": 1.0,
+   "tau": 0.4
+  },
+  "orca": {
+   "kind": "orca",
+   "subgoal": 3.0
+  },
+  "orcaf": {
+   "kind": "orca",
+   "subgoal": 1.0
+  },
+  "blend": {
+   "kind": "blend",
+   "weight": 0.75,
+   "gate": false
+  },
+  "orcas": {
+   "kind": "orca",
+   "subgoal": 1,
+   "radius": 0.15,
+   "gap": 0.4
+  },
+  "blendos": {
+   "kind": "chain",
+   "steps": [
+    {
+     "kind": "blend",
+     "weight": 0.75,
+     "gate": false
+    },
+    {
+     "kind": "orca",
+     "subgoal": 1,
+     "radius": 0.15,
+     "gap": 0.4
+    }
+   ]
+  }
+ },
+ "hybrid_grid": {
+  "objective": "micro ADE at 8 s, rollout seeds 0-1, STARS A seed 1",
+  "windows": 152,
+  "rows": [
+   {
+    "kind": "sfm",
+    "subgoal": 1.0,
+    "tau": 0.4,
+    "ade_8s": 1.2984803878,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "sfm",
+    "subgoal": 1.0,
+    "tau": null,
+    "ade_8s": 1.3452752582,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "sfm",
+    "subgoal": 3.0,
+    "tau": 0.4,
+    "ade_8s": 1.265547061,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "sfm",
+    "subgoal": 3.0,
+    "tau": null,
+    "ade_8s": 1.3146547448,
+    "contact20_8s": 0.0085470085,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "sfm",
+    "subgoal": 6.0,
+    "tau": 0.4,
+    "ade_8s": 1.3043515991,
+    "contact20_8s": 0.0042735043,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "sfm",
+    "subgoal": 6.0,
+    "tau": null,
+    "ade_8s": 1.3002321771,
+    "contact20_8s": 0.0042735043,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "sfm",
+    "subgoal": 12.0,
+    "tau": 0.4,
+    "ade_8s": 1.4434105868,
+    "contact20_8s": 0.0042735043,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "sfm",
+    "subgoal": 12.0,
+    "tau": null,
+    "ade_8s": 1.3347746647,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "orca",
+    "subgoal": 1.0,
+    "tau": null,
+    "ade_8s": 1.2307067405,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "orca",
+    "subgoal": 3.0,
+    "tau": null,
+    "ade_8s": 1.2188399758,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "orca",
+    "subgoal": 6.0,
+    "tau": null,
+    "ade_8s": 1.3308936016,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "orca",
+    "subgoal": 12.0,
+    "tau": null,
+    "ade_8s": 1.4481620119,
+    "contact20_8s": 0.0,
+    "weight": null,
+    "gate": null
+   },
+   {
+    "kind": "blend",
+    "subgoal": null,
+    "tau": null,
+    "ade_8s": 1.1338685696,
+    "contact20_8s": 0.0833333333,
+    "weight": 0.25,
+    "gate": false
+   },
+   {
+    "kind": "blend",
+    "subgoal": null,
+    "tau": null,
+    "ade_8s": 1.1508231799,
+    "contact20_8s": 0.0512820513,
+    "weight": 0.25,
+    "gate": true
+   },
+   {
+    "kind": "blend",
+    "subgoal": null,
+    "tau": null,
+    "ade_8s": 1.1284311078,
+    "contact20_8s": 0.0705128205,
+    "weight": 0.5,
+    "gate": false
+   },
+   {
+    "kind": "blend",
+    "subgoal": null,
+    "tau": null,
+    "ade_8s": 1.1480070248,
+    "contact20_8s": 0.0299145299,
+    "weight": 0.5,
+    "gate": true
+   },
+   {
+    "kind": "blend",
+    "subgoal": null,
+    "tau": null,
+    "ade_8s": 1.1282389731,
+    "contact20_8s": 0.047008547,
+    "weight": 0.75,
+    "gate": false
+   },
+   {
+    "kind": "blend",
+    "subgoal": null,
+    "tau": null,
+    "ade_8s": 1.1534155128,
+    "contact20_8s": 0.0363247863,
+    "weight": 0.75,
+    "gate": true
+   }
+  ]
+ },
+ "soft_grid": {
+  "objective": "a combination is admissible if its micro ADE at 8 s is at most 0.01 m above the hard filter's; among those, the smallest |contact rate < 0.4 m - recorded rate| wins, and combinations within 1 percentage point of that are ranked by W1 of the nearest-neighbour distance at 8 s.",
+  "windows": 152,
+  "base": "STARS A seed 1",
+  "rows": [
+   {
+    "config": "ground_truth",
+    "ade_8s": 0.0,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0512820513,
+    "w1_speed": 0.0,
+    "w1_acceleration": 0.0,
+    "w1_turning": 0.0,
+    "w1_nn_distance": 0.0,
+    "radius": null,
+    "gap": null
+   },
+   {
+    "config": "stars",
+    "ade_8s": 1.2271919855,
+    "contact20_8s": 0.0427350427,
+    "contact40_8s": 0.0876068376,
+    "w1_speed": 0.0651848161,
+    "w1_acceleration": 0.0974795091,
+    "w1_turning": 4.601933958,
+    "w1_nn_distance": 0.2207296216,
+    "radius": null,
+    "gap": null
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.225785753,
+    "contact20_8s": 0.0427350427,
+    "contact40_8s": 0.0918803419,
+    "w1_speed": 0.0746134546,
+    "w1_acceleration": 0.1021639999,
+    "w1_turning": 4.5177803024,
+    "w1_nn_distance": 0.2157631578,
+    "radius": 0.05,
+    "gap": null
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2261677504,
+    "contact20_8s": 0.0405982906,
+    "contact40_8s": 0.0854700855,
+    "w1_speed": 0.064099087,
+    "w1_acceleration": 0.0973454638,
+    "w1_turning": 4.6024450787,
+    "w1_nn_distance": 0.2231731496,
+    "radius": 0.05,
+    "gap": 0.4
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2274402559,
+    "contact20_8s": 0.0491452991,
+    "contact40_8s": 0.0854700855,
+    "w1_speed": 0.0655294356,
+    "w1_acceleration": 0.0983796855,
+    "w1_turning": 4.608558269,
+    "w1_nn_distance": 0.2207067264,
+    "radius": 0.05,
+    "gap": 0.6
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2207357658,
+    "contact20_8s": 0.0512820513,
+    "contact40_8s": 0.0897435897,
+    "w1_speed": 0.0653683239,
+    "w1_acceleration": 0.099047914,
+    "w1_turning": 4.6326519745,
+    "w1_nn_distance": 0.2222552463,
+    "radius": 0.05,
+    "gap": 1.0
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.22416363,
+    "contact20_8s": 0.0384615385,
+    "contact40_8s": 0.094017094,
+    "w1_speed": 0.0749655286,
+    "w1_acceleration": 0.1031570158,
+    "w1_turning": 4.4413288298,
+    "w1_nn_distance": 0.2108712277,
+    "radius": 0.075,
+    "gap": null
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2236626169,
+    "contact20_8s": 0.0405982906,
+    "contact40_8s": 0.0811965812,
+    "w1_speed": 0.0639748467,
+    "w1_acceleration": 0.0963424579,
+    "w1_turning": 4.5442546316,
+    "w1_nn_distance": 0.2194473763,
+    "radius": 0.075,
+    "gap": 0.4
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2225409093,
+    "contact20_8s": 0.0405982906,
+    "contact40_8s": 0.0897435897,
+    "w1_speed": 0.0653539439,
+    "w1_acceleration": 0.0998365671,
+    "w1_turning": 4.5907857415,
+    "w1_nn_distance": 0.2234673299,
+    "radius": 0.075,
+    "gap": 0.6
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2184726255,
+    "contact20_8s": 0.0512820513,
+    "contact40_8s": 0.0918803419,
+    "w1_speed": 0.0671288807,
+    "w1_acceleration": 0.1003307357,
+    "w1_turning": 4.607980311,
+    "w1_nn_distance": 0.2238592004,
+    "radius": 0.075,
+    "gap": 1.0
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2287524135,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0982905983,
+    "w1_speed": 0.07533362,
+    "w1_acceleration": 0.1016498087,
+    "w1_turning": 4.4546049205,
+    "w1_nn_distance": 0.2141429651,
+    "radius": 0.1,
+    "gap": null
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.221531321,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0811965812,
+    "w1_speed": 0.0639323041,
+    "w1_acceleration": 0.0959364546,
+    "w1_turning": 4.0617143606,
+    "w1_nn_distance": 0.2167420287,
+    "radius": 0.1,
+    "gap": 0.4
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2227991161,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0876068376,
+    "w1_speed": 0.066469661,
+    "w1_acceleration": 0.0987364378,
+    "w1_turning": 4.5482683363,
+    "w1_nn_distance": 0.2228355005,
+    "radius": 0.1,
+    "gap": 0.6
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2182922403,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0811965812,
+    "w1_speed": 0.0666226946,
+    "w1_acceleration": 0.0999345658,
+    "w1_turning": 4.5663699268,
+    "w1_nn_distance": 0.22262622,
+    "radius": 0.1,
+    "gap": 1.0
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2284909287,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0918803419,
+    "w1_speed": 0.0754786168,
+    "w1_acceleration": 0.1027464351,
+    "w1_turning": 4.5282047951,
+    "w1_nn_distance": 0.2110963688,
+    "radius": 0.125,
+    "gap": null
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2186687441,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0833333333,
+    "w1_speed": 0.0640979215,
+    "w1_acceleration": 0.0928937071,
+    "w1_turning": 4.525357517,
+    "w1_nn_distance": 0.2141510906,
+    "radius": 0.125,
+    "gap": 0.4
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2297433183,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0854700855,
+    "w1_speed": 0.0642653892,
+    "w1_acceleration": 0.0972609049,
+    "w1_turning": 4.5490359745,
+    "w1_nn_distance": 0.2249644213,
+    "radius": 0.125,
+    "gap": 0.6
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2206223649,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0769230769,
+    "w1_speed": 0.0642248723,
+    "w1_acceleration": 0.0991660219,
+    "w1_turning": 4.6049152834,
+    "w1_nn_distance": 0.2231951212,
+    "radius": 0.125,
+    "gap": 1.0
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2206734923,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.094017094,
+    "w1_speed": 0.0748485878,
+    "w1_acceleration": 0.1033141696,
+    "w1_turning": 4.5977681303,
+    "w1_nn_distance": 0.2083837472,
+    "radius": 0.15,
+    "gap": null
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2158358231,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0769230769,
+    "w1_speed": 0.0653202445,
+    "w1_acceleration": 0.0944756176,
+    "w1_turning": 4.4385725288,
+    "w1_nn_distance": 0.212549529,
+    "radius": 0.15,
+    "gap": 0.4
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2293555353,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0876068376,
+    "w1_speed": 0.0669783485,
+    "w1_acceleration": 0.0961936649,
+    "w1_turning": 4.0652149549,
+    "w1_nn_distance": 0.2172890662,
+    "radius": 0.15,
+    "gap": 0.6
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2144544111,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0747863248,
+    "w1_speed": 0.0657743235,
+    "w1_acceleration": 0.1001708876,
+    "w1_turning": 4.6523275817,
+    "w1_nn_distance": 0.2184435203,
+    "radius": 0.15,
+    "gap": 1.0
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2306827075,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0,
+    "w1_speed": 0.0721509832,
+    "w1_acceleration": 0.1027393926,
+    "w1_turning": 4.6129657177,
+    "w1_nn_distance": 0.2254500788,
+    "radius": 0.2,
+    "gap": null
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2169290853,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0,
+    "w1_speed": 0.0638888804,
+    "w1_acceleration": 0.0908764681,
+    "w1_turning": 4.1917760943,
+    "w1_nn_distance": 0.2170069551,
+    "radius": 0.2,
+    "gap": 0.4
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2109967586,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0085470085,
+    "w1_speed": 0.0671351013,
+    "w1_acceleration": 0.0956866225,
+    "w1_turning": 4.3757473752,
+    "w1_nn_distance": 0.2199306763,
+    "radius": 0.2,
+    "gap": 0.6
+   },
+   {
+    "config": "orca_filter",
+    "ade_8s": 1.2172371723,
+    "contact20_8s": 0.0,
+    "contact40_8s": 0.0,
+    "w1_speed": 0.0616422831,
+    "w1_acceleration": 0.1006248232,
+    "w1_turning": 4.5938890145,
+    "w1_nn_distance": 0.230059304,
+    "radius": 0.2,
+    "gap": 1.0
+   }
+  ]
+ }
+}

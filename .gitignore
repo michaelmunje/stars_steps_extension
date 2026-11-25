@@ -47,3 +47,10 @@ research-plan.md
 /results/*/preference_export/clips/
 /results/*/metrics/per_agent.csv.gz
 /results/*/metrics/kinematics_8s.npz
+# stars-final: per-request run dirs, rollouts and large per-agent files stay out of git
+/results/stars_final_*/sim/
+/results/stars_final_*/markers/
+/results/stars_final_*/closed_loop/*/trajectories/
+/results/stars_final_*/closed_loop/*/metrics/per_agent.csv.gz
+/results/stars_final_*/closed_loop/*/metrics/kinematics_8s.npz
+/results/stars_final_*/closed_loop/*/metrics/per_rollout.csv

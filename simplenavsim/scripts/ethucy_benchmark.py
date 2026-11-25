@@ -508,6 +508,7 @@ def comparisons(stats):
         e, c = f"stars_div_ens_m{m}", f"stars_div_cvae03_m{m}"
         pairs += [(e, c), (f"{e}_os1", f"{c}_os1"), (f"{e}_os1", e), (f"{c}_os1", c), (e, f"stars_div_det_m{m}")]
         pairs += [(f"hyb_{k}_div_ens_m{m}", r) for k in HYB_KINDS for r in (e, c, f"{c}_os1")]
+        pairs += [(f"hyb_{k}_div_ens_m{m}", f"hyb_{k}_{b}") for k in HYB_KINDS for b in ("ep_zs_rft", "ep_loso_rft")]
     pairs += [(h, b) for h in HYBRIDS for b in ("cv", "sfm", "orca")]
     pairs += [("stars_steps_goal", "stars_steps"), ("stars_pooled_goal", "stars_pooled"), ("stars_pooled", "stars_steps"),
               ("stars_noethucy_goal", "stars_noethucy"), ("stars_noethucy", "stars_steps"),
