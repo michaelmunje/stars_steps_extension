@@ -57,11 +57,16 @@ STARS = ["stars_steps", "stars_pooled", "stars_pooled_mode", "stars_steps_goal",
 # oversampling) plans every 0.4 s, the executor (parameters in calibration.json "hybrid", tuned on the calibration
 # recordings) executes: sfm / orca = learned intent + physics, sfmf / orcaf = the same as a collision filter on
 # STARS' next step (subgoal 1), blend = STARS / constant-velocity step mix. None reads the oracle goal.
-HYB_KINDS = ["sfm", "orca", "sfmf", "orcaf", "blend"]
-HYB_BASES = ["ep_zs", "ep_zs_rft", "ep_loso", "ep_loso_rft"]
+# orcas (branch stars-final) = soft ORCA filter: smaller ORCA radius, only agents whose proposed step comes within
+# a gap of another agent's are corrected (radius / gap tuned by calibrate_soft on the calibration recordings).
+# div_ens_m<m> (branch stars-final): the deep ensemble M = 5 (+ RFT, per fold) of the diversity study as the planner.
+# blendos (stars-final) = CV blend, then the soft ORCA filter on the blended step (both calibrated separately).
+HYB_KINDS = ["sfm", "orca", "sfmf", "orcaf", "blend", "orcas", "blendos"]
+HYB_BASES = ["ep_zs", "ep_zs_rft", "ep_loso", "ep_loso_rft", "div_ens_m1", "div_ens_m2", "div_ens_m3"]
 HYBRIDS = {f"hyb_{k}_{b}{m}": (k, f"stars_{b}", bool(m)) for b in HYB_BASES for k in HYB_KINDS for m in ("", "_mode")}
 RAW = {"stars_ep_zs_os1": "stars_ep_zs", "stars_ep_zs_rft_os1": "stars_ep_zs_rft", "stars_ep_loso_os1": "stars_ep_loso",
        "stars_ep_loso_rft_os1": "stars_ep_loso_rft"}   # the published rows without 4x oversampling
+RAW.update({f"stars_div_{k}_m{m}_os1": f"stars_div_{k}_m{m}" for k in ("ens", "cvae03", "det") for m in (1, 2, 3)})
 STARS += S.DIVERSITY   # diversity study rows (stars_div_<det|ens|mh|cvae03>_m<model seed>)
 STARS += [*RAW, *HYBRIDS]
 BASELINES = ["cv", "goal_straight", "sfm", "orca", "sfm_default", "orca_default", "sfm_cvgoal", "orca_cvgoal"]
@@ -89,11 +94,11 @@ LABEL = {"ground_truth": "Ground truth", "stars_steps": "STARS (STEPS-only, zero
          "sfm": "Social force (calibrated) †", "orca": "ORCA (calibrated) †", "sfm_default": "Social force (defaults) †",
          "orca_default": "ORCA (published defaults) †",
          "sfm_cvgoal": "Social force (calibrated), CV goal", "orca_cvgoal": "ORCA (calibrated), CV goal"}
-LABEL.update({m: f"{LABEL[b]}, no oversampling" for m, b in RAW.items()})
-LABEL.update({m: f"Hybrid {k} on {b}" + (", mode" if mode else "") for m, (k, b, mode) in HYBRIDS.items()})
 LABEL.update({f"stars_div_{k}_m{m}": f"STARS diversity: {name} + RFT, model seed {m} (4x oversampling)"
               for m in (1, 2, 3) for k, name in (("det", "deterministic GRU"), ("ens", "deep ensemble M=5"),
                                                   ("mh", "multi-hypothesis K=6"), ("cvae03", "CVAE KL 0.03"))})
+LABEL.update({m: f"{LABEL[b]}, no oversampling" for m, b in RAW.items()})
+LABEL.update({m: f"Hybrid {k} on {b}" + (", mode" if mode else "") for m, (k, b, mode) in HYBRIDS.items()})
 CAL_HORIZON = 20                       # calibrate on ADE at 8 s
 GRIDS = {"sfm": {"ped_strength": [1.0, 2.1, 4.0], "ped_range": [0.2, 0.3, 0.5], "tau": [0.5, 1.0]},
          "orca": {"time_horizon": [1.0, 2.0, 5.0], "neighbor_dist": [3.0, 5.0, 10.0], "radius": [0.2, 0.3]},
@@ -112,14 +117,23 @@ REPS = 2000
 # ----------------------------------------------------------------------------- simulation
 
 
-def simulators(cal: dict, device: str) -> dict:
+def simulators(cal: dict, device: str, only=None) -> dict:
+    """Simulators by method name; with ``only`` (method names), checkpoints that none of them uses are not loaded."""
     sfm_p, (orca_p, orca_r) = S.calibrated(cal.get("sfm"), "sfm"), S.calibrated(cal.get("orca"), "orca")
+    need = None
+    if only is not None:
+        need = set(only)
+        for m in only:
+            need |= {RAW.get(m), MODES.get(m), ADAPTERS.get(m), HYBRIDS.get(m, (None, None))[1]}
+        need |= {"stars_rft"} if "stars_rft_os4" in need else set()
     sims = {"cv": S.cv, "goal_straight": S.goal_straight, "sfm_default": S.sfm,
             "sfm": lambda x, n, **k: S.sfm(x, n, params=sfm_p), "orca_default": S.orca,
             "orca": lambda x, n, **k: S.orca(x, n, params=orca_p, radius=orca_r),
             "sfm_cvgoal": lambda x, n, **k: S.sfm(H.cv_goal(x), n, params=sfm_p),
             "orca_cvgoal": lambda x, n, **k: S.orca(H.cv_goal(x), n, params=orca_p, radius=orca_r)}
     for name, paths in S.PER_DATASET.items():
+        if need is not None and name not in need:
+            continue
         paths = {k: Path(str(v).format(seed=S.EP_SEED)) for k, v in paths.items()}
         # a "mix:<member>,...[|<gate>]" spec (forecast_bench.diversity mixture) exists when all its files do
         if all(all(Path(f).exists() for f in str(p).removeprefix("mix:").replace("|", ",").split(",")) for p in paths.values()):
@@ -127,6 +141,8 @@ def simulators(cal: dict, device: str) -> dict:
             if name in S.OVERSAMPLE:
                 sims[name] = sims[name].with_oversample(S.OVERSAMPLE[name])
     for name, path in S.CHECKPOINTS.items():
+        if need is not None and name not in need:
+            continue
         path = Path(str(path).format(seed=S.EP_SEED))
         if path.exists():
             sims[name] = S.Stars(path, device=device)
@@ -192,6 +208,63 @@ def calibrate_hybrid(args) -> dict:
                           "windows": len(wins), "rows": json.loads(frame.to_json(orient="records"))}
     (args.run / "calibration.json").write_text(json.dumps(cal, indent=1))
     print(json.dumps(best, indent=1))
+    return cal
+
+
+SOFT_GRID = {"radius": [0.05, 0.075, 0.1, 0.125, 0.15, 0.2], "gap": [None, 0.4, 0.6, 1.0]}
+
+
+def calibrate_soft(args) -> dict:
+    """Soft ORCA filter (``orcas``) on the calibration recordings (never the five test scenes), base STARS A
+    (``EP_SEED``, no oversampling), rollout seeds 0-1. Grid: ORCA radius x gap (``SOFT_GRID``; radius 0.2 / no gap is
+    the hard filter ``orcaf``). Rule, fixed before the run: a combination is admissible if its micro ADE at 8 s is at
+    most 0.01 m above the hard filter's; among those, the smallest |contact rate < 0.4 m - recorded rate| wins, and
+    combinations within 1 percentage point of that are ranked by W1 of the nearest-neighbour distance at 8 s."""
+    cal = json.loads((args.run / "calibration.json").read_text())
+    wins = D.benchmark_windows(recordings={"calibration": D.CALIBRATION}, stride=args.stride)[:args.max_windows or None]
+    sfm_p, (orca_p, orca_r) = S.calibrated(cal.get("sfm"), "sfm"), S.calibrated(cal.get("orca"), "orca")
+    base = S.Stars(Path(str(S.CHECKPOINTS["stars_ep_zs"]).format(seed=S.EP_SEED)), device=args.device)
+    horizons = {8.0: CAL_HORIZON}
+
+    def evaluate(model, seeds, **tags):
+        rows, kin = [], {}
+        for seed in seeds:
+            k = {}
+            rows += score(simulate(model, wins, seed)[0] if model is not None else {w.scene_id: w.future for w in wins},
+                          wins, horizons, kin_out=k)
+            for name, v in k.items():
+                kin.setdefault(name, []).extend(v)
+        return {**tags, "ade_8s": micro(rows), "contact20_8s": micro(rows, "contact20"),
+                "contact40_8s": micro(rows, "contact40")}, {k: np.concatenate(v) for k, v in kin.items()}
+
+    gt, gt_kin = evaluate(None, [0], config="ground_truth")
+    w1 = lambda kin: {f"w1_{q}": wasserstein(kin[q], gt_kin[q]) for q in ("speed", "acceleration", "turning", "nn_distance")}
+    log = [{**gt, **w1(gt_kin)}]
+    raw, raw_kin = evaluate(base, range(2), config="stars")
+    log.append({**raw, **w1(raw_kin)})
+    for radius in SOFT_GRID["radius"]:
+        for gap in SOFT_GRID["gap"]:
+            spec = {"kind": "orca", "subgoal": 1, "radius": radius, "gap": gap}
+            row, kin = evaluate(base.with_executor(H.executor(spec, sfm_p, orca_p, orca_r)), range(2), config="orca_filter",
+                                radius=radius, gap=gap)
+            log.append({**row, **w1(kin)})
+            print(log[-1], flush=True)
+    frame = pd.DataFrame(log)
+    grid = frame[frame.config == "orca_filter"].copy()
+    hard = grid[(grid.radius == 0.2) & grid.gap.isna()].iloc[0]
+    ok = grid[grid.ade_8s <= hard.ade_8s + 0.01].copy()
+    ok["miss40"] = (ok.contact40_8s - gt["contact40_8s"]).abs()
+    pick = ok[ok.miss40 <= ok.miss40.min() + 0.01].sort_values("w1_nn_distance").iloc[0]
+    cal.setdefault("hybrid", {})["orcas"] = {"kind": "orca", "subgoal": 1, "radius": float(pick.radius),
+                                             "gap": None if pd.isna(pick.gap) else float(pick.gap)}
+    if "blend" in cal["hybrid"]:   # no extra tuning: the calibrated blend, then the calibrated soft filter
+        cal["hybrid"]["blendos"] = {"kind": "chain", "steps": [cal["hybrid"]["blend"], cal["hybrid"]["orcas"]]}
+    cal["soft_grid"] = {"objective": calibrate_soft.__doc__.split("Rule, fixed before the run: ")[1].replace("\n    ", " "),
+                        "windows": len(wins), "base": "STARS A seed " + str(S.EP_SEED),
+                        "rows": json.loads(frame.to_json(orient="records"))}
+    (args.run / "calibration.json").write_text(json.dumps(cal, indent=1))
+    print(frame.round(4).to_string(index=False))
+    print(json.dumps(cal["hybrid"]["orcas"]))
     return cal
 
 
@@ -280,7 +353,7 @@ def calibrate(args) -> dict:
 def run(args) -> None:
     cal = json.loads((args.run / "calibration.json").read_text()) if (args.run / "calibration.json").exists() else {}
     wins = select_windows(args)
-    sims = simulators(cal, args.device)
+    sims = simulators(cal, args.device, only=args.methods)
     tdir = args.run / "trajectories"
     tdir.mkdir(parents=True, exist_ok=True)
     rows, agents, runtime, kin = [], [], [], {}
@@ -427,10 +500,19 @@ def comparisons(stats):
     pairs += [(h, b) for h, (_, base, _) in HYBRIDS.items() for b in (base, f"{base}_os1", f"{base}_mode", "sfm_cvgoal", "orca_cvgoal")]
     pairs += [(h, g) for h in HYBRIDS for g in HYBRIDS if h < g and HYBRIDS[h][1] == HYBRIDS[g][1]]
     pairs += [(f"{b}_os1", b) for b in RAW.values()] + [(c, b) for c in ("sfm_cvgoal", "orca_cvgoal") for b in ("cv", "sfm", "orca")]
+    # stars-final: RFT vs no RFT (raw and per executor), ensemble planner vs CVAE KL 0.03 / ensemble alone
+    for b in ("ep_zs", "ep_loso"):
+        pairs += [(f"stars_{b}_rft_os1", f"stars_{b}_os1")] + [(f"hyb_{k}_{b}_rft", f"hyb_{k}_{b}") for k in HYB_KINDS]
+        pairs += [(f"hyb_{k}_{b}_rft", f"stars_{b}_os1") for k in HYB_KINDS]
+    for m in (1, 2, 3):
+        e, c = f"stars_div_ens_m{m}", f"stars_div_cvae03_m{m}"
+        pairs += [(e, c), (f"{e}_os1", f"{c}_os1"), (f"{e}_os1", e), (f"{c}_os1", c), (e, f"stars_div_det_m{m}")]
+        pairs += [(f"hyb_{k}_div_ens_m{m}", r) for k in HYB_KINDS for r in (e, c, f"{c}_os1")]
+    pairs += [(h, b) for h in HYBRIDS for b in ("cv", "sfm", "orca")]
     pairs += [("stars_steps_goal", "stars_steps"), ("stars_pooled_goal", "stars_pooled"), ("stars_pooled", "stars_steps"),
               ("stars_noethucy_goal", "stars_noethucy"), ("stars_noethucy", "stars_steps"),
               ("stars_noethucy_goal", "stars_steps_goal"), ("stars_noethucy_goal_adapter", "stars_noethucy_goal")]
-    return [(a, b) for a, b in pairs if a in have and b in have]
+    return list(dict.fromkeys((a, b) for a, b in pairs if a in have and b in have))
 
 
 def _ci(boot):
@@ -843,7 +925,7 @@ def smoke(args) -> None:
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter,
                                      epilog=__doc__.split("\n\n", 1)[1])
-    parser.add_argument("stage", choices=["all", "calibrate", "calibrate_hybrid", "run", "aggregate", "plot", "render", "report", "smoke"])
+    parser.add_argument("stage", choices=["all", "calibrate", "calibrate_hybrid", "calibrate_soft", "run", "aggregate", "plot", "render", "report", "smoke"])
     parser.add_argument("--run", type=Path, default=None, help="results/<run_id> (default: results/ethucy_<date>_<commit>)")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu", help="device for STARS")
     parser.add_argument("--scenes", nargs="+", choices=list(D.SCENES), default=None)
@@ -864,7 +946,7 @@ def main(argv=None) -> None:
         return smoke(args)
     if args.run is None:
         args.run = REPO / "results" / f"ethucy_{dt.date.today().isoformat()}_{git('rev-parse', '--short', 'HEAD')}"
-    stages = {"calibrate": [calibrate], "calibrate_hybrid": [calibrate_hybrid], "run": [run], "aggregate": [aggregate], "plot": [plot], "render": [render],
+    stages = {"calibrate": [calibrate], "calibrate_hybrid": [calibrate_hybrid], "calibrate_soft": [calibrate_soft], "run": [run], "aggregate": [aggregate], "plot": [plot], "render": [render],
               "report": [report], "all": [provenance, calibrate, run, aggregate, plot, render, report]}[args.stage]
     if args.stage in ("calibrate", "run"):
         stages = [provenance, *stages]
