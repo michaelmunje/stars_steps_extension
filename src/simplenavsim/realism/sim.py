@@ -52,8 +52,18 @@ CHECKPOINTS["stars_ep_zs_rft"] = REPO / "experiments/stars_ma/runs/ep_rft_zs_s{s
 _FOLDS = ("eth", "hotel", "univ", "zara1", "zara2")
 PER_DATASET = {"stars_ep_loso": {f: _EP / "ep_loso_s{seed}" / f / "best.pt" for f in _FOLDS},
                "stars_ep_loso_rft": {f: _EP / "ep_loso_rft_s{seed}" / f / "best.pt" for f in _FOLDS}}
+# Diversity study (branch stars-diversity): per-fold LOSO + RFT checkpoints of model seed m = 1, 2, 3; the deep
+# ensemble of realisation m = members detrft_s{5m-4..5m} as a "mix:" spec (forecast_bench.diversity).
+_DIV = REPO / "experiments/forecast_bench/diversity/loso"
+DIVERSITY = []
+for _m in (1, 2, 3):
+    for _kind, _run in (("det", "detrft"), ("mh", "mhrft"), ("cvae03", "cvae03rft")):
+        PER_DATASET[f"stars_div_{_kind}_m{_m}"] = {f: _DIV / f"{_run}_s{_m}" / f / "best.pt" for f in _FOLDS}
+    PER_DATASET[f"stars_div_ens_m{_m}"] = {f: "mix:" + ",".join(str(_DIV / f"detrft_s{i}" / f / "best.pt")
+                                                               for i in range(5 * _m - 4, 5 * _m + 1)) for f in _FOLDS}
+    DIVERSITY += [f"stars_div_{k}_m{_m}" for k in ("det", "ens", "mh", "cvae03")]
 EP_SEED = __import__("os").environ.get("EP_SEED", "42")   # pretraining seed used in the closed loop (env EP_SEED)
-OVERSAMPLE = {"stars_improved": 4, "stars_ep_zs": 4, "stars_ep_loso": 4, "stars_ep_zs_rft": 4, "stars_ep_loso_rft": 4}   # closed-loop rollouts per window; the least-colliding one is kept
+OVERSAMPLE = {**{name: 4 for name in DIVERSITY}, "stars_improved": 4, "stars_ep_zs": 4, "stars_ep_loso": 4, "stars_ep_zs_rft": 4, "stars_ep_loso_rft": 4}   # closed-loop rollouts per window; the least-colliding one is kept
 RADIUS = 0.2              # pedestrian body radius (m) used by SFM / ORCA
 ARRIVAL = 0.3             # goal-directed models stop within this distance of the goal (m)
 DEFAULT_SPEED = 1.0       # desired speed of an agent with a single observed position (context agents only)
@@ -194,7 +204,13 @@ class Stars:
 
     def __post_init__(self):
         from baselines.train_stars_ma import load_forecaster
-        self.model, payload = load_forecaster(Path(self.checkpoint), torch.device(self.device))
+        spec = str(self.checkpoint)
+        if spec.startswith("mix:"):   # "mix:<member>,<member>,...[|<gate>]": forecast_bench.diversity.MixtureForecaster
+            from forecast_bench.diversity import load_mixture
+            members, _, gate = spec.removeprefix("mix:").partition("|")
+            self.model, payload = load_mixture([Path(m) for m in members.split(",")], self.device, Path(gate) if gate else None)
+        else:
+            self.model, payload = load_forecaster(Path(self.checkpoint), torch.device(self.device))
         self.model.eval()
         self.knn, self.radius = payload["graph"]["knn"], payload["graph"]["radius"]
         assert int(payload["window"]["observation_steps"]) == OBS and float(payload["window"]["dt"]) == DT
@@ -255,7 +271,8 @@ class Stars:
         goal = torch.as_tensor(x["goal"], dtype=torch.float32, device=dev)
         B, N = valid.shape[:2]
         gen = torch.Generator().manual_seed(seed)
-        latent = 2 * self.model.prediction_steps if self.model.diffusion else max(1, self.model.latent_dim)
+        mixture = hasattr(self.model, "members")
+        latent = 1 if mixture else 2 * self.model.prediction_steps if self.model.diffusion else max(1, self.model.latent_dim)
         eps = torch.randn((B, N, latent), generator=gen)
         rho, out = self.intent_correlation, []
         state = self.executor.start(x) if self.executor is not None else None
@@ -275,9 +292,27 @@ class Stars:
                     goals = take(torch.cat([goal, torch.ones_like(goal[..., :1])], -1))
                 graph = graph_batch_from_padded(take(xy), take(valid), packed, dt=DT, knn=self.knn, radius=self.radius,
                                                 prediction_steps=self.model.prediction_steps, goal=goals)
-                encoded = self.model.encode(graph)
                 e = take(eps.to(dev))[graph.node_mask]
-                if self.model.diffusion:    # one DDIM chain from the correlated initial noise
+                # Mixtures / multi-hypothesis heads: each agent's member / mode is the inverse CDF of its current
+                # member / mode distribution at u = Phi(eps_0), so the choice has the CVAE's AR(1) intent correlation.
+                u = 0.5 * (1 + torch.erf(e[:, :1].float() / 2 ** 0.5))
+                pick = lambda probs: probs.argmax(-1) if self.mode else (probs.cumsum(-1) < u).sum(-1).clamp(max=probs.shape[-1] - 1)
+                if mixture:
+                    preds = self.model.member_predictions(graph)                               # [M, Nt, P, 2]
+                    if self.mode and self.model.gate is None:
+                        local = preds.mean(0)
+                    else:
+                        local = preds[pick(self.model.probs(graph)), torch.arange(preds.shape[1], device=dev)]
+                    encoded = None
+                else:
+                    encoded = self.model.encode(graph)
+                if mixture:
+                    pass
+                elif getattr(self.model, "modes", 0):
+                    index = pick(self.model.mode_probs(encoded["context"]))
+                    z = torch.nn.functional.one_hot(index, self.model.modes).to(encoded["context"].dtype)[None]
+                    local = self.model.decode(graph, encoded, z)[0].float()
+                elif self.model.diffusion:    # one DDIM chain from the correlated initial noise
                     hidden = self.model.decoder.hidden(encoded["context"], graph.edge_index, encoded["edge_emb"])
                     local = self.model.decoder.sample(hidden, graph.node_attr[:, -1, 2:4], self.model.dt, 1, graph.edge_index,
                                                       encoded["edge_emb"], noise=e)[0].float()

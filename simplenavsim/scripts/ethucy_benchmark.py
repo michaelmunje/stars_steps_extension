@@ -62,6 +62,7 @@ HYB_BASES = ["ep_zs", "ep_zs_rft", "ep_loso", "ep_loso_rft"]
 HYBRIDS = {f"hyb_{k}_{b}{m}": (k, f"stars_{b}", bool(m)) for b in HYB_BASES for k in HYB_KINDS for m in ("", "_mode")}
 RAW = {"stars_ep_zs_os1": "stars_ep_zs", "stars_ep_zs_rft_os1": "stars_ep_zs_rft", "stars_ep_loso_os1": "stars_ep_loso",
        "stars_ep_loso_rft_os1": "stars_ep_loso_rft"}   # the published rows without 4x oversampling
+STARS += S.DIVERSITY   # diversity study rows (stars_div_<det|ens|mh|cvae03>_m<model seed>)
 STARS += [*RAW, *HYBRIDS]
 BASELINES = ["cv", "goal_straight", "sfm", "orca", "sfm_default", "orca_default", "sfm_cvgoal", "orca_cvgoal"]
 METHODS = ["ground_truth", *STARS, *BASELINES]
@@ -90,6 +91,9 @@ LABEL = {"ground_truth": "Ground truth", "stars_steps": "STARS (STEPS-only, zero
          "sfm_cvgoal": "Social force (calibrated), CV goal", "orca_cvgoal": "ORCA (calibrated), CV goal"}
 LABEL.update({m: f"{LABEL[b]}, no oversampling" for m, b in RAW.items()})
 LABEL.update({m: f"Hybrid {k} on {b}" + (", mode" if mode else "") for m, (k, b, mode) in HYBRIDS.items()})
+LABEL.update({f"stars_div_{k}_m{m}": f"STARS diversity: {name} + RFT, model seed {m} (4x oversampling)"
+              for m in (1, 2, 3) for k, name in (("det", "deterministic GRU"), ("ens", "deep ensemble M=5"),
+                                                  ("mh", "multi-hypothesis K=6"), ("cvae03", "CVAE KL 0.03"))})
 CAL_HORIZON = 20                       # calibrate on ADE at 8 s
 GRIDS = {"sfm": {"ped_strength": [1.0, 2.1, 4.0], "ped_range": [0.2, 0.3, 0.5], "tau": [0.5, 1.0]},
          "orca": {"time_horizon": [1.0, 2.0, 5.0], "neighbor_dist": [3.0, 5.0, 10.0], "radius": [0.2, 0.3]},
@@ -117,7 +121,8 @@ def simulators(cal: dict, device: str) -> dict:
             "orca_cvgoal": lambda x, n, **k: S.orca(H.cv_goal(x), n, params=orca_p, radius=orca_r)}
     for name, paths in S.PER_DATASET.items():
         paths = {k: Path(str(v).format(seed=S.EP_SEED)) for k, v in paths.items()}
-        if all(p.exists() for p in paths.values()):
+        # a "mix:<member>,...[|<gate>]" spec (forecast_bench.diversity mixture) exists when all its files do
+        if all(all(Path(f).exists() for f in str(p).removeprefix("mix:").replace("|", ",").split(",")) for p in paths.values()):
             sims[name] = S.PerDataset({k: S.Stars(p, device=device) for k, p in paths.items()})
             if name in S.OVERSAMPLE:
                 sims[name] = sims[name].with_oversample(S.OVERSAMPLE[name])
@@ -282,8 +287,8 @@ def run(args) -> None:
     for method in args.methods:
         seeds = range(args.seeds) if method in STARS and method not in MODES and not method.endswith("_mode") else [0]
         saved = sorted(int(m[1]) for p in tdir.glob(f"{method}_s*.npz") if (m := re.fullmatch(rf"{method}_s(\d+)", p.stem)))
-        if args.reuse and saved:
-            seeds = saved
+        if args.reuse and saved:   # saved seeds are rescored; missing ones up to --seeds are simulated
+            seeds = sorted(set(saved) | (set(seeds) if method in STARS and method not in MODES else set()))
         for seed in seeds:
             path = tdir / f"{method}_s{seed}.npz"
             if method == "ground_truth":

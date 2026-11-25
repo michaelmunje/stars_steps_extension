@@ -64,6 +64,11 @@ DECODER_RECIPE = {
     "refine": 0,              # > 0: future-aware social refinement rounds (TrajectoryDecoder only)
     "oversample": 1,          # > 1: predict() draws this many times K joint samples and keeps the K with the
                               # fewest non-group close pairs per scene (inference only, needs a GraphBatch)
+    "modes": 0,               # > 0: multi-hypothesis head (TrajectoryDecoder): this many trajectories per agent,
+                              # one learnt one-hot "latent" per mode, plus mode probabilities; samples draw a mode
+    "wta_epsilon": 0.05,      # multi-hypothesis: relaxed winner-takes-all weight spread over the non-best modes
+    "mode_ce_weight": 1.0,    # multi-hypothesis: weight of the cross-entropy of the mode logits to the best mode
+    "head": "gru",            # "linear": STARS's linear probe head on [z_i | mean z_neighbours | history_i]
 }
 REFINE_SCALE = 5.0  # metres per unit of the relative-future edge features
 GOAL_DIM = 4
@@ -117,6 +122,10 @@ class StarsMotionEncoder(nn.Module):
         super().__init__()
         recipe = {**ENCODER_RECIPE, **(recipe or {})}
         self.recipe = recipe
+        # Optional "timesteps" (e.g. 40): the temporal transformers' length when graphs are resampled onto
+        # STARS's grid (``batched_graph(resample=...)``); default the observation length.
+        observation_steps = int(recipe.get("timesteps") or observation_steps)
+        self.timesteps = observation_steps
         upstream = upstream_model_module()
         self.base = upstream.CombinedHGNNEncoder(
             hidden_dim=recipe["hidden_dim"],
@@ -205,7 +214,7 @@ class StarsMotionVAE(nn.Module):
         self.encoder = StarsMotionEncoder(observation_steps, recipe)
         r = self.encoder.recipe
         self.decoder = MotionReconstructionDecoder(
-            r["latent_dim"], r["hidden_dim"], observation_steps, r["dropout"], node_features=r["use_node_features"]
+            r["latent_dim"], r["hidden_dim"], self.encoder.timesteps, r["dropout"], node_features=r["use_node_features"]
         )
 
     def loss(self, data, beta: float, node_weight: float = 1.0) -> dict[str, torch.Tensor]:
@@ -251,7 +260,15 @@ class TrajectoryDecoder(nn.Module):
         hidden, self.latent_dim = int(recipe["hidden_dim"]), int(recipe["latent_dim"])
         self.prediction_steps = int(prediction_steps)
         context = representation_dim + NODE_FEATURE_DIM + (GOAL_DIM if recipe["goal"] else 0)
-        if self.latent_dim:
+        # Multi-hypothesis head: the "latent" is the one-hot mode index (no prior/posterior), and a mode head
+        # gives each agent's mode probabilities from its context.
+        self.modes = int(recipe.get("modes", 0))
+        if self.modes and self.latent_dim:
+            raise ValueError("modes > 0 replaces the CVAE latent (latent_dim must be 0)")
+        if self.modes:
+            self.latent_dim = self.modes
+            self.mode_head = _mlp(context, hidden, self.modes, recipe["dropout"])
+        elif self.latent_dim:
             self.prior = _mlp(context, hidden, 2 * self.latent_dim, recipe["dropout"])
             self.future_encoder = _mlp(3 * prediction_steps, hidden, hidden, recipe["dropout"])
             self.posterior = _mlp(context + hidden, hidden, 2 * self.latent_dim, recipe["dropout"])
@@ -343,6 +360,37 @@ class TrajectoryDecoder(nn.Module):
                 hidden = norm(hidden + conv(hidden, edge_index, edge_attr=edge_mlp(features)))
                 local = self.rollout_steps(hidden, last_velocity, dt)
         return local
+
+
+class LinearHead(nn.Module):
+    """STARS's linear forecasting probe as a multi-agent head: per agent, one linear map from
+    ``[z_i | mean of z_j over its graph neighbours j | its observed motion features (all steps)]`` to the
+    local-frame future positions (``train_swm_forecasting_linear_probe_v1.py``: target, mean of the others,
+    target history). Deterministic; the encoder may be fine-tuned through it."""
+
+    def __init__(self, representation_dim: int, edge_dim: int, prediction_steps: int, *, num_heads: int,
+                 recipe: dict | None = None, observation_steps: int = 8) -> None:
+        super().__init__()
+        self.recipe = {**DECODER_RECIPE, **(recipe or {})}
+        self.latent_dim, self.modes = 0, 0
+        self.representation_dim, self.prediction_steps = representation_dim, int(prediction_steps)
+        self.linear = nn.Linear(2 * representation_dim + observation_steps * NODE_FEATURE_DIM, 2 * self.prediction_steps)
+
+    def context(self, representation: torch.Tensor, node_attr: torch.Tensor) -> torch.Tensor:
+        return torch.cat([representation, torch.nan_to_num(node_attr).flatten(1)], dim=-1)
+
+    def forward(self, context: torch.Tensor, last_velocity: torch.Tensor, edge_index: torch.Tensor,
+                edge_emb: torch.Tensor, dt: float, z: torch.Tensor | None = None, origin: torch.Tensor | None = None,
+                heading: torch.Tensor | None = None) -> torch.Tensor:
+        rep = context[:, :self.representation_dim]
+        others = torch.zeros_like(rep)
+        if edge_index.numel():
+            source, destination = edge_index
+            others = others.index_add(0, destination, rep[source])
+            count = torch.bincount(destination, minlength=rep.shape[0]).clamp(min=1).to(rep.dtype)
+            others = others / count[:, None]
+        out = self.linear(torch.cat([rep, others, context[:, self.representation_dim:]], dim=-1))
+        return out.view(-1, self.prediction_steps, 2).float()
 
 
 class DiffusionDecoder(nn.Module):
@@ -483,14 +531,29 @@ class StarsMultiAgentForecaster(nn.Module):
         self.diffusion = bool(self.decoder_recipe["diffusion"])
         if self.diffusion and self.decoder_recipe["latent_dim"]:
             raise ValueError("The diffusion decoder has no CVAE latent (latent_dim must be 0)")
-        decoder = DiffusionDecoder if self.diffusion else TrajectoryDecoder
-        self.decoder = decoder(representation_dim, self.encoder.hidden_dim, prediction_steps,
-                               num_heads=self.encoder.recipe["num_heads"], recipe=self.decoder_recipe)
+        if self.decoder_recipe.get("head", "gru") == "linear":
+            if self.diffusion or self.decoder_recipe["latent_dim"] or self.decoder_recipe.get("modes", 0):
+                raise ValueError("The linear head is deterministic (no latent, modes or diffusion)")
+            self.decoder = LinearHead(representation_dim, self.encoder.hidden_dim, prediction_steps,
+                                      num_heads=self.encoder.recipe["num_heads"], recipe=self.decoder_recipe,
+                                      observation_steps=self.encoder.timesteps)
+        else:
+            decoder = DiffusionDecoder if self.diffusion else TrajectoryDecoder
+            self.decoder = decoder(representation_dim, self.encoder.hidden_dim, prediction_steps,
+                                   num_heads=self.encoder.recipe["num_heads"], recipe=self.decoder_recipe)
         self.freeze_encoder = False
 
     @property
     def latent_dim(self) -> int:
         return self.decoder.latent_dim
+
+    @property
+    def modes(self) -> int:
+        """Number of hypotheses of a multi-hypothesis head (0 otherwise)."""
+        return int(getattr(self.decoder, "modes", 0))
+
+    def mode_probs(self, context: torch.Tensor) -> torch.Tensor:
+        return torch.softmax(self.decoder.mode_head(context).float(), dim=-1)
 
     @property
     def stochastic(self) -> bool:
@@ -510,6 +573,13 @@ class StarsMultiAgentForecaster(nn.Module):
         """``[K, N, Z]`` prior samples (or the prior mean), or None for the deterministic decoder."""
         if not self.latent_dim:
             return None
+        if self.modes:   # one-hot mode per agent and sample, drawn from the mode probabilities (mean: argmax)
+            probs = self.mode_probs(context)
+            if mean:
+                index = probs.argmax(-1)[None].expand(samples, -1)
+            else:
+                index = torch.multinomial(probs, samples, replacement=True).T                  # [K, N]
+            return F.one_hot(index, self.modes).to(context.dtype)
         mu, logvar = self.decoder.prior_params(context)
         if mean:
             return mu.expand(samples, *mu.shape)
@@ -544,6 +614,11 @@ class StarsMultiAgentForecaster(nn.Module):
             return {"prediction": None, "kl": None, "z": None, "denoise": denoise}
         if not self.latent_dim:
             return {"prediction": self.decode(data, encoded, None)[0], "kl": None, "z": None}
+        if self.modes:   # every mode decoded jointly (mode m for all agents); the loss picks each agent's best
+            z = torch.eye(self.modes, device=encoded["context"].device, dtype=encoded["context"].dtype)
+            z = z[:, None].expand(self.modes, encoded["context"].shape[0], self.modes)
+            return {"prediction": None, "kl": None, "z": None, "mode_predictions": self.decode(data, encoded, z),
+                    "mode_logits": self.decoder.mode_head(encoded["context"]).float()}
         q_mu, q_logvar = self.decoder.posterior_params(encoded["context"], future_local, future_valid)
         p_mu, p_logvar = self.decoder.prior_params(encoded["context"])
         z = q_mu + torch.exp(0.5 * q_logvar) * torch.randn_like(q_mu)
@@ -651,7 +726,14 @@ def closed_loop_rollout(model: StarsMultiAgentForecaster, batch, steps: int, *, 
             eps = rho * eps + (1 - rho * rho) ** 0.5 * noise()
         encoded = model.encode(current)
         z = None
-        if model.latent_dim:
+        if model.modes:   # a fixed per-agent quantile u of the current mode distribution: persistent intent
+            if k == 0:
+                u = (torch.rand((N, 1), generator=generator) if generator is not None
+                     else torch.rand((N, 1))).to(window.device)
+            cdf = model.mode_probs(encoded["context"]).cumsum(-1)
+            index = (cdf < u).sum(-1).clamp(max=model.modes - 1)
+            z = F.one_hot(index, model.modes).to(encoded["context"].dtype)[None]
+        elif model.latent_dim:
             mu, logvar = model.decoder.prior_params(encoded["context"])
             if latent == "posterior":
                 future = torch.cat([batch.future[:, k:], batch.future.new_zeros(N, k, 2)], dim=1)[:, :P]

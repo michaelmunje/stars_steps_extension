@@ -41,12 +41,14 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.distributed as dist
+import torch.nn.functional as F
 from torch import nn
 
 from baselines.device import training_device
 from baselines.early_stopping import EarlyStopping
 from baselines.stars import REFERENCE, UPSTREAM_COMMIT, UPSTREAM_REPOSITORY, VAE_RECIPE
-from baselines.stars_ma_batch import WindowStore, build_batch, cached_store, concat_stores, node_budget_batches, window_weights
+from baselines.stars_ma_batch import (WindowStore, build_batch, cached_store, concat_stores, graph_options,
+                                      node_budget_batches, per_target_store, window_weights)
 from baselines.stars_ma_graph import to_local, to_scene
 from baselines.stars_ma_metrics import MetricAccumulator, batch_metrics
 from baselines.stars_ma_model import (
@@ -150,25 +152,43 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--activation-checkpointing", action="store_true",
                         help="Recompute temporal-transformer activations in backward: less memory, more compute")
     parser.add_argument("--eval-every", type=int, default=1, help="Validate every this many epochs")
-    parser.add_argument("--selection", choices=("macro", "pooled", "closedloop"), default="macro",
-                        help="Forecast selection: mean of per-dataset agent ADE (macro) or over all agents, or "
-                             "(with --rft-eval-steps) mean of per-dataset closed-loop ADE")
+    parser.add_argument("--selection", choices=("macro", "pooled", "closedloop", "macro_mean"), default="macro",
+                        help="Forecast selection: mean of per-dataset agent ADE (macro; best of --samples) or over all "
+                             "agents, macro_mean = mean of per-dataset single-sample ADE (mean over the --samples "
+                             "draws), or (with --rft-eval-steps) mean of per-dataset closed-loop ADE")
+    parser.add_argument("--train-fraction", type=float,
+                        help="Bagging: train on a random subset of this fraction of the training windows")
+    parser.add_argument("--subset-seed", type=int, default=0, help="Seed of the --train-fraction subset")
     graph = parser.add_argument_group("graph")
     graph.add_argument("--knn", type=int, default=16, help="Sources kept per destination (default 16)")
     graph.add_argument("--radius", type=float, default=10.0, help="Neighbourhood radius in metres (default 10)")
     graph.add_argument("--fully-connected", action="store_true", help="STARS's topology: ignore --knn/--radius")
+    graph.add_argument("--stars-grid", type=int, help="STARS fidelity: resample node/edge sequences to this many steps (STARS: 40)")
+    graph.add_argument("--stars-heading", action="store_true", help="STARS fidelity: heading 0 until an agent first moves (no back-fill)")
+    graph.add_argument("--target-slot", action="store_true",
+                       help="STARS fidelity (ssl): one graph per (window, target), target in the robot slot (node type 0); "
+                            "one seeded target per window")
+    graph.add_argument("--max-graph-nodes", type=int, help="With --target-slot: keep the target and its nearest nodes (STARS: 18)")
     encoder = parser.add_argument_group("encoder")
     encoder.add_argument("--hidden-dim", type=int)
     encoder.add_argument("--latent-dim", type=int)
     encoder.add_argument("--edge-only", action="store_true", help="Ablation: STARS's edge-only encoder (no node motion)")
+    encoder.add_argument("--beta-warmup-epochs", type=int, help="ssl: KL beta warm-up epochs (default STARS's 50)")
+    encoder.add_argument("--ssl-val-beta", type=float,
+                         help="ssl: validate (and select) at this fixed beta instead of the current warm-up beta")
     encoder.add_argument("--node-loss-weight", type=float, default=1.0, help="ssl: weight of node-motion reconstruction")
     forecast = parser.add_argument_group("forecast")
     forecast.add_argument("--encoder-checkpoint", type=Path, help="A --phase ssl checkpoint (frozen/finetune)")
     forecast.add_argument("--encoder-mode", choices=("frozen", "finetune", "scratch"), default="frozen")
     forecast.add_argument("--decoder-hidden-dim", type=int)
     forecast.add_argument("--decoder-dropout", type=float)
-    forecast.add_argument("--decoder", choices=("deterministic", "cvae", "diffusion", "joint_diffusion"),
-                          default="deterministic")
+    forecast.add_argument("--decoder", choices=("deterministic", "cvae", "diffusion", "joint_diffusion", "multihyp",
+                                                "linear"), default="deterministic",
+                          help="multihyp: --modes trajectories + mode probabilities (relaxed WTA + CE); linear: "
+                               "STARS's linear probe head")
+    forecast.add_argument("--modes", type=int, default=6, help="multihyp: number of hypotheses")
+    forecast.add_argument("--wta-epsilon", type=float, default=DECODER_RECIPE["wta_epsilon"])
+    forecast.add_argument("--mode-ce-weight", type=float, default=DECODER_RECIPE["mode_ce_weight"])
     forecast.add_argument("--diffusion-social-layers", type=int, default=2,
                           help="joint_diffusion: social layers inside the denoiser")
     forecast.add_argument("--diffusion-steps", type=int, default=DECODER_RECIPE["diffusion_steps"],
@@ -255,6 +275,12 @@ def parse_args(argv=None) -> argparse.Namespace:
         parser.error("No training datasets: give --datasets or a config with `datasets`")
     if args.fully_connected:
         args.knn = args.radius = None
+    if (args.target_slot or args.max_graph_nodes) and args.phase != "ssl":
+        parser.error("--target-slot/--max-graph-nodes apply to --phase ssl (heads: forecast_bench.stars_ablation)")
+    if args.max_graph_nodes and not args.target_slot:
+        parser.error("--max-graph-nodes needs --target-slot")
+    if args.phase == "forecast" and (args.stars_grid or args.stars_heading):
+        parser.error("--stars-grid/--stars-heading apply to --phase ssl")
     if args.phase == "forecast":
         if args.encoder_mode != "scratch" and not args.encoder_checkpoint:
             parser.error(f"--encoder-mode {args.encoder_mode} needs --encoder-checkpoint")
@@ -389,8 +415,17 @@ def epoch_batches(store: WindowStore, args, epoch: int, *, train: bool, weights=
     return batches[: args.max_batches] if args.max_batches else batches
 
 
+def _graph(args) -> dict:
+    """The checkpoint's ``graph`` entry; the STARS-fidelity keys only when set (old checkpoints compare equal)."""
+    graph = {"knn": args.knn, "radius": args.radius}
+    extra = {"resample": getattr(args, "stars_grid", None), "heading_backfill": False if getattr(args, "stars_heading", False) else None,
+             "target_slot": True if getattr(args, "target_slot", False) else None,
+             "max_graph_nodes": getattr(args, "max_graph_nodes", None)}
+    return {**graph, **{key: value for key, value in extra.items() if value is not None}}
+
+
 def _batch(store, windows, args):
-    return build_batch(store, windows.to(store.device), dt=CANONICAL_DT, knn=args.knn, radius=args.radius)
+    return build_batch(store, windows.to(store.device), dt=CANONICAL_DT, **graph_options(_graph(args)))
 
 
 # ----------------------------------------------------------------------------- losses
@@ -439,7 +474,26 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
     if "denoise" in out:  # diffusion decoder: the forecast loss is the denoising (epsilon) MSE
         zero = out["denoise"].new_zeros(())
         return {"forecast": out["denoise"], "kl": zero, "rollout": zero, "loss": out["denoise"]}
-    losses = {"forecast": _masked_distance(out["prediction"], future_local, valid)}
+    mode_ce = None
+    if "mode_predictions" in out:
+        # Multi-hypothesis head: relaxed winner-takes-all over the modes (weight 1 - eps on each agent's best mode
+        # by ADE, eps / (M - 1) on each other mode, so no mode goes dead) + cross-entropy of the mode logits to the
+        # best mode. Normalised per supervised (agent, step) like _masked_distance.
+        recipe = model.decoder_recipe
+        modes, eps = out["mode_predictions"].shape[0], float(recipe.get("wta_epsilon", 0.05))
+        error = torch.linalg.norm(out["mode_predictions"].float() - torch.nan_to_num(future_local)[None], dim=-1)
+        ade = (error * valid[None]).sum(-1) / valid.sum(-1).clamp(min=1)[None]               # [M, N]
+        best = ade.detach().argmin(0)
+        weight = torch.full_like(ade, eps / max(1, modes - 1))
+        weight.scatter_(0, best[None], 1.0 - eps if modes > 1 else 1.0)
+        out["prediction"] = out["mode_predictions"].gather(
+            0, best[None, :, None, None].expand(1, *out["mode_predictions"].shape[1:]))[0]
+        has = batch.future_valid.any(-1)
+        forecast = ((error * valid[None]).sum(-1) * weight).sum() / valid.sum().clamp(min=1)
+        mode_ce = (F.cross_entropy(out["mode_logits"], best, reduction="none") * has).sum() / has.sum().clamp(min=1)
+        losses = {"forecast": forecast, "mode_ce": mode_ce}
+    else:
+        losses = {"forecast": _masked_distance(out["prediction"], future_local, valid)}
     losses["kl"] = out["kl"].float().sum() / batch.future_valid.any(dim=-1).sum().clamp(min=1) \
         if out["kl"] is not None else losses["forecast"].new_zeros(())
     losses["rollout"] = losses["forecast"].new_zeros(())
@@ -479,6 +533,8 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
                       + getattr(args, "rft_weight", 1.0) * losses["rft"] + args.rollout_weight * losses["rollout"]
                       + getattr(args, "collision_weight", 0.0) * losses["collision"]
                       + getattr(args, "bom_weight", 0.0) * losses["bom"])
+    if mode_ce is not None:
+        losses["loss"] = losses["loss"] + float(model.decoder_recipe.get("mode_ce_weight", 1.0)) * mode_ce
     return losses
 
 
@@ -602,14 +658,17 @@ def evaluate_ssl(model, store, batches, args, beta) -> dict[str, float]:
 def selection_name(args, samples: int) -> str:
     if args.selection == "closedloop":
         return f"val_closedloop{args.rft_eval_steps}_ADE_macro"
+    if args.selection == "macro_mean":
+        return f"val_mean{samples}_agent_ADE_macro"
     return f"val_top{samples}_agent_ADE_{args.selection}"
 
 
 def selection_metric(metrics: dict[str, float], names: list[str], how: str) -> float:
     if how == "closedloop":
         return float(np.mean([metrics[f"cl_{name}/ade"] for name in names if f"cl_{name}/ade" in metrics]))
-    if how == "macro":
-        values = [metrics[f"{name}/agent_ade"] for name in names if f"{name}/agent_ade" in metrics]
+    if how in ("macro", "macro_mean"):
+        key = "agent_mean_ade" if how == "macro_mean" else "agent_ade"
+        values = [metrics[f"{name}/{key}"] for name in names if f"{name}/{key}" in metrics]
         if values:
             return float(np.mean(values))
     return metrics["agent_ade"]
@@ -628,7 +687,7 @@ def _save(path: Path, model, args, *, selection, extra=None) -> None:
         "encoder_recipe": args.encoder_recipe,
         "decoder_recipe": args.decoder_recipe,
         "recipe": args.recipe,
-        "graph": {"knn": args.knn, "radius": args.radius},
+        "graph": _graph(args),
         "window": {"observation_steps": args.obs, "prediction_steps": args.pred, "dt": CANONICAL_DT},
         "datasets": {"train": args.train_entries, "val": args.val_entries},
         "checkpoint_selection": selection,
@@ -687,6 +746,9 @@ def _scheduler(optimizer, args, steps_per_epoch: int):
 def _build_model(args, payload):
     if args.phase == "ssl":
         model = StarsMotionVAE(args.obs, args.encoder_recipe)
+        if getattr(args, "init_payload", None) is not None:   # continue a previous ssl run (warm restart)
+            model.load_state_dict(args.init_payload["state_dict"])
+            args.run.log("ssl model initialised", checkpoint=str(args.init_checkpoint))
         groups = lambda lr: [{"params": model.parameters(), "lr": lr}]
         return model, groups
     model = StarsMultiAgentForecaster(args.obs, args.pred, dt=CANONICAL_DT,
@@ -727,7 +789,8 @@ def train(args) -> None:
     args.obs, args.pred = forecasting.window.observation_steps, forecasting.window.prediction_steps
     payload = None
     encoder_overrides = {"hidden_dim": args.hidden_dim, "latent_dim": args.latent_dim,
-                         "use_node_features": False if args.edge_only else None, "dropout": args.dropout}
+                         "use_node_features": False if args.edge_only else None, "dropout": args.dropout,
+                         "timesteps": args.stars_grid}
     args.encoder_recipe = {**ENCODER_RECIPE, **{k: v for k, v in encoder_overrides.items() if v is not None}}
     if args.encoder_checkpoint:
         payload = torch.load(args.encoder_checkpoint, map_location="cpu", weights_only=False)
@@ -749,6 +812,10 @@ def train(args) -> None:
         "representation": args.representation,
         "goal": args.goal,
         "refine": args.refine,
+        "modes": args.modes if args.decoder == "multihyp" else 0,
+        "wta_epsilon": args.wta_epsilon,
+        "mode_ce_weight": args.mode_ce_weight,
+        "head": "linear" if args.decoder == "linear" else "gru",
         **({"hidden_dim": args.decoder_hidden_dim} if args.decoder_hidden_dim else {}),
         **({"dropout": args.decoder_dropout} if args.decoder_dropout is not None else {}),
     }
@@ -765,6 +832,12 @@ def train(args) -> None:
         args.encoder_recipe, args.decoder_recipe = dict(init["encoder_recipe"]), dict(init["decoder_recipe"])
         args.goal = bool(args.decoder_recipe.get("goal", False))
         args.init_payload = init
+    if args.phase == "ssl" and args.init_checkpoint:
+        init = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
+        if init.get("model") != "stars_ma" or init.get("phase") != "ssl" or init["graph"] != _graph(args):
+            raise ValueError(f"{args.init_checkpoint} is not an ssl checkpoint with this graph ({init.get('graph')})")
+        args.encoder_recipe = dict(init["encoder_recipe"])
+        args.init_payload = init
     if args.rft_steps > args.pred or args.rft_eval_steps > args.pred:
         raise ValueError(f"--rft-steps/--rft-eval-steps must be <= the prediction steps ({args.pred})")
     args.goals = args.goal
@@ -775,6 +848,8 @@ def train(args) -> None:
         args.recipe["weight_decay"] = args.weight_decay
     if args.phase == "forecast":
         args.recipe["kl_weight"] = args.kl_weight
+    elif args.beta_warmup_epochs is not None:
+        args.recipe["beta_warmup_epochs"] = args.beta_warmup_epochs
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -801,6 +876,15 @@ def train(args) -> None:
         device = args.device_realized
         train_store = load_stores(args.train_entries, "train", args, forecasting).to(device)
         val_store = load_stores(args.val_entries, "val", args, forecasting).to(device)
+        if args.train_fraction:   # bagging: a seeded random subset of the training windows (without replacement)
+            keep = np.random.default_rng(args.subset_seed).permutation(len(train_store))[:int(args.train_fraction * len(train_store))]
+            train_store = train_store.select(torch.as_tensor(np.sort(keep), device=train_store.device))
+            run.log("bagging subset", fraction=args.train_fraction, subset_seed=args.subset_seed, windows=len(train_store))
+        if args.target_slot:  # STARS's single-target graphs: one seeded target per window, robot slot
+            train_store = per_target_store(train_store, targets="one", max_graph_nodes=args.max_graph_nodes,
+                                           seed=args.data_seed)[0].to(device)
+            val_store = per_target_store(val_store, targets="one", max_graph_nodes=args.max_graph_nodes,
+                                         seed=args.data_seed)[0].to(device)
         weights = window_weights(train_store, {entry["name"]: entry["weight"] for entry in args.train_entries})
         counts = {name: int((train_store.dataset == i).sum()) for i, name in enumerate(train_store.names)}
         run.update(stage="datasets_ready", n_train_windows=len(train_store), n_val_windows=len(val_store),
@@ -939,7 +1023,8 @@ def train(args) -> None:
                 continue
             val_batches = epoch_batches(val_store, args, 0, train=False)
             if args.phase == "ssl":
-                metrics = evaluate_ssl(model, val_store, val_batches, args, weight)
+                metrics = evaluate_ssl(model, val_store, val_batches, args,
+                                       weight if args.ssl_val_beta is None else args.ssl_val_beta)
                 selection, name = metrics["loss"], "val_ssl_loss"
             else:
                 metrics = evaluate_forecaster(model, val_store, val_batches, args, samples=samples,

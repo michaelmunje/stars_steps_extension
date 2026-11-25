@@ -154,6 +154,7 @@ def batch_metrics(prediction: torch.Tensor, batch, accumulator: MetricAccumulato
     per_graph["target_fde"] = (min_fde[:, 0] * target, target)
     per_graph["agent_ade"] = ((min_ade * cf).sum(-1), count)
     per_graph["agent_fde"] = ((min_fde * cf).sum(-1), count)
+    per_graph["agent_mean_ade"] = ((ade.mean(dim=0) * cf).sum(-1), count)   # single-sample ADE, mean over K
     has = (count > 0).to(ade.dtype)
     mean_ade = (ade * cf).sum(-1) / count.clamp(min=1)               # [K, B]
     best = mean_ade.argmin(dim=0)
@@ -200,7 +201,7 @@ def batch_metrics(prediction: torch.Tensor, batch, accumulator: MetricAccumulato
     for name, (total, number) in per_graph.items():
         accumulator.add(name, total.sum(), number.sum())
     if dataset_names:
-        headline = ("target_ade", "target_fde", "agent_ade", "agent_fde", "joint_ade", "joint_fde")
+        headline = ("target_ade", "target_fde", "agent_ade", "agent_fde", "joint_ade", "joint_fde", "agent_mean_ade")
         for index in torch.unique(batch.dataset).tolist():
             chosen = batch.dataset == index
             for name in headline:
