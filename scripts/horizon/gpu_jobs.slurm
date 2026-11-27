@@ -11,7 +11,7 @@
 #
 # Submit from the repository root (sbatch writes the Slurm log to the submission directory).
 # Override the defaults on the command line, e.g. `sbatch --time=12:00:00 --account=<yours> ...`.
-#SBATCH --partition=debug
+#SBATCH --partition=gpu
 #SBATCH --account=CDA26011
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

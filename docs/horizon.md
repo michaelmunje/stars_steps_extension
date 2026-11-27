@@ -83,8 +83,9 @@ command's own output is `logs/horizon/<job id>/gpu<N>.log`. The first line shoul
 ## 4. Training
 
 Each argument to `gpu_jobs.slurm` is one command and gets its own GPU (at most four per job). The
-script defaults to partition `debug`, account `CDA26011` and 24 hours; override any of them on
-the `sbatch` command line (`--account=<yours>`, `--time=2-00:00:00`; 48 h is the queue limit).
+script defaults to partition `gpu`, account `CDA26011` and 24 hours; override any of them on
+the `sbatch` command line (`--partition=gpu-dev` or `gpu-large`, `--account=<yours>`, `--time=2-00:00:00`).
+Horizon's queues are now `gpu`, `gpu-large` and `gpu-dev` (the old `debug` partition is gone).
 Submit from the repository root.
 
 **Phase 1** -- self-supervised encoder, node+edge and the edge-only ablation:
