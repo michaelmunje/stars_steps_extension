@@ -1,0 +1,372 @@
+table,row,column,value,source_file,source_line
+T1,L0,ss ADE 4.8 s (m),0.580 ± 0.008,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,2
+T1,CV,ss ADE 4.8 s (m),0.534,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,12
+T1,L0 − CV,ss ADE 4.8 s (m) Δ [pooled CI],"+0.046 [+0.026, +0.066]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],2
+T1,L0 − CV,ss ADE 4.8 s (m) per-seed Δ,+0.044 +0.054 +0.039,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"3,4,5"
+T1,L0,ss FDE 4.8 s (m),1.219 ± 0.022,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,2
+T1,CV,ss FDE 4.8 s (m),1.148,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,12
+T1,L0 − CV,ss FDE 4.8 s (m) Δ [pooled CI],"+0.072 [+0.015, +0.125]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],2
+T1,L0 − CV,ss FDE 4.8 s (m) per-seed Δ,+0.066 +0.096 +0.053,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"3,4,5"
+T1,CV,open-loop ss ADE/FDE 4.8 s [CI],"0.534 [0.489, 0.592] / 1.148 [1.019, 1.296]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T1,CV,closed-loop ADE 4.8 s [CI],"0.497 [0.464, 0.533]",stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1,CV,closed-loop ADE 8 s [CI],"0.907 [0.832, 0.987]",stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1,CV,closed-loop ADE 12 s [CI],"1.428 [1.304, 1.558]",stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1,L5,ss ADE 4.8 s (m),0.518 ± 0.002,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,7
+T1,L4,ss ADE 4.8 s (m),0.568 ± 0.005,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,6
+T1,L5 − L4,ss ADE 4.8 s (m) Δ [pooled CI],"-0.050 [-0.056, -0.041]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],22
+T1,L5 − L4,ss ADE 4.8 s (m) per-seed Δ,-0.055 -0.050 -0.044,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"23,24,25"
+T1,L5,ss FDE 4.8 s (m),1.077 ± 0.009,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,7
+T1,L4,ss FDE 4.8 s (m),1.160 ± 0.015,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,6
+T1,L5 − L4,ss FDE 4.8 s (m) Δ [pooled CI],"-0.083 [-0.100, -0.058]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],22
+T1,L5 − L4,ss FDE 4.8 s (m) per-seed Δ,-0.103 -0.082 -0.065,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"23,24,25"
+T1,B − scratch,ade@4.8,"-0.072 [-0.094, -0.043]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,8
+T1,B / scratch,ade@4.8,0.577 ± 0.003 / 0.649 ± 0.009,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary_per_fold.csv,17-209;25-217
+T1,B − scratch,fde@4.8,"-0.148 [-0.192, -0.084]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,8
+T1,B / scratch,fde@4.8,1.225 ± 0.006 / 1.374 ± 0.020,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary_per_fold.csv,17-209;25-217
+T1,B (4 seeds),ss ADE 4.8,0.574 ± 0.006,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,6
+T1,nf,ss ADE 4.8 s (m),0.480 ± 0.002,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,11
+T1,det base,ss ADE 4.8 s (m),0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1,nf − base,ss ADE 4.8 s (m),"+0.018 [+0.011, +0.024] seeds +0.014 +0.021 +0.017",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,139
+T1,nf,ss FDE 4.8 s (m),1.003 ± 0.009,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,11
+T1,det base,ss FDE 4.8 s (m),0.974 ± 0.011,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1,nf − base,ss FDE 4.8 s (m),"+0.028 [+0.018, +0.040] seeds +0.025 +0.029 +0.031",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,140
+T1,"CVAE KL 0.08 (= B', 60-ep stage A)",ss ADE 4.8,0.576 ± 0.007,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,3
+T1,det,ss ADE 4.8,0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1,"CVAE KL 0.08 (= B', 60-ep stage A) − det",ss ADE 4.8,"+0.114 [+0.106, +0.121] seeds +0.116 +0.113 +0.111",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,11
+T1,CVAE KL 0.03,ss ADE 4.8,0.620 ± 0.004,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,5
+T1,det,ss ADE 4.8,0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1,CVAE KL 0.03 − det,ss ADE 4.8,"+0.158 [+0.151, +0.164] seeds +0.152 +0.161 +0.160",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,43
+T1,CVAE0.03+RFT,ADE 4.8,"0.506 [0.478, 0.535]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,6
+T1,det+RFT,ADE 4.8,"0.549 [0.519, 0.578]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,10
+T1,CVAE − det,ADE 4.8,"-0.042 [-0.051, -0.034]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,22
+T1,CVAE0.03+RFT,ADE 8,"0.973 [0.901, 1.045]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,46
+T1,det+RFT,ADE 8,"1.048 [0.976, 1.118]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,50
+T1,CVAE − det,ADE 8,"-0.075 [-0.092, -0.057]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,62
+T1,CVAE0.03+RFT,ADE 12,"1.600 [1.461, 1.722]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,86
+T1,det+RFT,ADE 12,"1.713 [1.573, 1.841]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,90
+T1,CVAE − det,ADE 12,"-0.113 [-0.148, -0.079]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,102
+T1,CVAE,"contact <0.2 m @8 s (%, groups excl.)","10.4 [7.5, 13.2]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,48
+T1,det,"contact <0.2 m @8 s (%, groups excl.)","11.0 [7.9, 14.0]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,52
+T1,CVAE − det,"contact <0.2 m @8 s (%, groups excl.)","-0.6 [-1.4, +0.2]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,64
+T1,CVAE,"agents in collision ≤0.4 m @8 s (%, groups incl.)","31.0 [24.4, 36.9]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,49
+T1,det,"agents in collision ≤0.4 m @8 s (%, groups incl.)","31.0 [25.6, 36.2]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,53
+T1,CVAE − det,"agents in collision ≤0.4 m @8 s (%, groups incl.)","-0.1 [-1.7, +1.5]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,65
+T1,A+RFT,ade4.8 (n=3),0.496 ± 0.007,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A,ade4.8 (n=3),0.553 ± 0.006,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"54,102,149"
+T1,A+RFT vs A,ade@4.8,"-0.056; per-seed CIs [-0.069, -0.054] [-0.061, -0.045] [-0.063, -0.045]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,7
+T1,A+RFT,ade8 (n=3),0.882 ± 0.008,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A,ade8 (n=3),0.988 ± 0.019,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"54,102,149"
+T1,A+RFT vs A,ade@8.0,"-0.106; per-seed CIs [-0.132, -0.096] [-0.108, -0.065] [-0.138, -0.090]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,8
+T1,A+RFT,ade12 (n=3),1.347 ± 0.009,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A,ade12 (n=3),1.479 ± 0.022,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"54,102,149"
+T1,A+RFT vs A,ade@12.0,"-0.132; per-seed CIs [-0.196, -0.113] [-0.138, -0.059] [-0.189, -0.090]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,9
+T1,A+RFT vs A speed,speed_mean (n=3),0.425 ± 0.006,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A+RFT vs A speed,speed_mean (n=3),0.385 ± 0.012,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"54,102,149"
+T1,real speed,speed_mean (n=3),0.466,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"3,58,105"
+T1,B+RFT,ade4.8 (n=3),0.493 ± 0.002,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B,ade4.8 (n=3),0.685 ± 0.048,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"49,98,145"
+T1,B+RFT vs B,ade@4.8,"-0.192; per-seed CIs [-0.227, -0.188] [-0.154, -0.116] [-0.253, -0.207]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,77
+T1,B+RFT,ade8 (n=3),0.959 ± 0.005,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B,ade8 (n=3),1.452 ± 0.132,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"49,98,145"
+T1,B+RFT vs B,ade@8.0,"-0.493; per-seed CIs [-0.591, -0.483] [-0.383, -0.294] [-0.667, -0.531]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,78
+T1,B+RFT,ade12 (n=3),1.607 ± 0.023,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B,ade12 (n=3),2.550 ± 0.270,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"49,98,145"
+T1,B+RFT vs B,ade@12.0,"-0.944; per-seed CIs [-1.228, -0.936] [-0.693, -0.508] [-1.299, -0.980]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,79
+T1,B+RFT vs B speed,speed_mean (n=3),0.529 ± 0.004,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B+RFT vs B speed,speed_mean (n=3),0.668 ± 0.040,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"49,98,145"
+T1,real speed,speed_mean (n=3),0.466,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"3,58,105"
+T1,real,contact20 (n=3),1.2,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"3,58,105"
+T1,real,contact40 (n=3),15.6,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"3,58,105"
+T1,A+RFT + soft ORCA,ade4.8 (n=3),0.499 ± 0.007,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"28,81,128"
+T1,A+RFT,ade4.8 (n=3),0.496 ± 0.007,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A+RFT + soft ORCA vs A+RFT,ade@4.8,"+0.003; per-seed CIs [+0.001, +0.007] [-0.001, +0.006] [+0.000, +0.008]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,52
+T1,A+RFT + soft ORCA,ade8 (n=3),0.887 ± 0.009,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"28,81,128"
+T1,A+RFT,ade8 (n=3),0.882 ± 0.008,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A+RFT + soft ORCA vs A+RFT,ade@8.0,"+0.005; per-seed CIs [-0.000, +0.009] [-0.003, +0.009] [+0.002, +0.013]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,53
+T1,A+RFT + soft ORCA,ade12 (n=3),1.353 ± 0.009,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"28,81,128"
+T1,A+RFT,ade12 (n=3),1.347 ± 0.009,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A+RFT + soft ORCA vs A+RFT,ade@12.0,"+0.006; per-seed CIs [+0.000, +0.012] [-0.010, +0.012] [+0.000, +0.021]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,54
+T1,A+RFT + soft ORCA,contact20 (n=3),0.0,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"28,81,128"
+T1,A+RFT,contact20 (n=3),7.1 ± 0.8,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A+RFT + soft ORCA vs A+RFT,contact20@8.0,"-7.1; per-seed CIs [-8.9, -4.3] [-11.7, -5.2] [-9.4, -4.4]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,55
+T1,A+RFT + soft ORCA,contact40 (n=3),16.9 ± 0.7,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"28,81,128"
+T1,A+RFT,contact40 (n=3),18.0 ± 1.2,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1,A+RFT + soft ORCA vs A+RFT,contact40@8.0,"-1.1; per-seed CIs [-1.7, +0.2] [-2.3, -0.8] [-1.7, -0.2]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,56
+T1,B+RFT + soft ORCA,ade4.8 (n=3),0.497 ± 0.001,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"26,79,126"
+T1,B+RFT,ade4.8 (n=3),0.493 ± 0.002,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B+RFT + soft ORCA vs B+RFT,ade@4.8,"+0.004; per-seed CIs [+0.001, +0.012] [-0.003, +0.008] [-0.002, +0.010]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,122
+T1,B+RFT + soft ORCA,ade8 (n=3),0.961 ± 0.004,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"26,79,126"
+T1,B+RFT,ade8 (n=3),0.959 ± 0.005,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B+RFT + soft ORCA vs B+RFT,ade@8.0,"+0.002; per-seed CIs [+0.002, +0.019] [-0.014, +0.005] [-0.008, +0.010]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,123
+T1,B+RFT + soft ORCA,ade12 (n=3),1.597 ± 0.023,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"26,79,126"
+T1,B+RFT,ade12 (n=3),1.607 ± 0.023,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B+RFT + soft ORCA vs B+RFT,ade@12.0,"-0.010; per-seed CIs [+0.001, +0.031] [-0.047, +0.001] [-0.044, +0.003]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,124
+T1,B+RFT + soft ORCA,contact20 (n=3),0.0,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"26,79,126"
+T1,B+RFT,contact20 (n=3),9.3 ± 0.1,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B+RFT + soft ORCA vs B+RFT,contact20@8.0,"-9.3; per-seed CIs [-12.4, -6.5] [-12.1, -6.8] [-11.6, -6.8]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,125
+T1,B+RFT + soft ORCA,contact40 (n=3),20.7 ± 0.5,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"26,79,126"
+T1,B+RFT,contact40 (n=3),22.8 ± 0.1,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1,B+RFT + soft ORCA vs B+RFT,contact40@8.0,"-2.1; per-seed CIs [-3.2, -0.3] [-3.1, -0.7] [-3.5, -2.0]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,126
+T1A,"A' (SSL-init) − A (end-to-end), zero-shot",ade@1.2,"-0.004 [-0.005, -0.003]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,2
+T1A,"A' (SSL-init) − A (end-to-end), zero-shot",ade@4.8,"-0.009 [-0.014, -0.004]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,2
+T1A,"A' (SSL-init) − A (end-to-end), zero-shot",fde@4.8,"-0.011 [-0.021, -0.001]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,2
+T1A,"A' (SSL-init) − A (end-to-end), zero-shot",nll@4.8,"-0.67 [-0.88, -0.46]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,2
+T1A,"B' (SSL-init) − B (end-to-end), LOSO",ade@1.2,"+0.001 [+0.000, +0.002]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,3
+T1A,"B' (SSL-init) − B (end-to-end), LOSO",ade@4.8,"+0.004 [-0.003, +0.011]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,3
+T1A,"B' (SSL-init) − B (end-to-end), LOSO",fde@4.8,"+0.009 [-0.006, +0.024]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,3
+T1A,"B' (SSL-init) − B (end-to-end), LOSO",nll@4.8,"-0.18 [-0.27, -0.08]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,3
+T1A,A' frozen SSL encoder − A,ade@1.2,"+0.007 [+0.005, +0.009]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,4
+T1A,A' frozen SSL encoder − A,ade@4.8,"+0.050 [+0.043, +0.056]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,4
+T1A,A' frozen SSL encoder − A,fde@4.8,"+0.097 [+0.078, +0.113]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,4
+T1A,A' frozen SSL encoder − A,nll@4.8,"-2.36 [-2.58, -2.13]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/two_stage_paired.csv,4
+T1A,linear,ss_ade@12,0.469 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,10
+T1A,GRU,ss_ade@12,0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1A,linear − GRU,ss_ade@12,"+0.006 [-0.000, +0.011] seeds -0.003 +0.014 +0.007",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,123
+T1A,linear,ss_fde@12,0.976 ± 0.010,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,10
+T1A,GRU,ss_fde@12,0.974 ± 0.011,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1A,linear − GRU,ss_fde@12,"+0.001 [-0.014, +0.014] seeds -0.019 +0.018 +0.006",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,124
+T1A,L4,ss ADE 4.8,0.568 ± 0.005,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,6
+T1A,L3,ss ADE 4.8,0.589 ± 0.004,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,5
+T1A,L4 − L3,ss ADE 4.8 Δ [pooled CI],"-0.021 [-0.031, -0.007]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],18
+T1A,L4 − L3,ss ADE 4.8 per-seed Δ,-0.017 -0.025 -0.021,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"19,20,21"
+T1A,L1 + node motion features,ss ADE 4.8,0.585 ± 0.005,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,3
+T1A,"L0 original STARS: frozen SSL encoder, linear probe, single target",ss ADE 4.8,0.580 ± 0.008,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,2
+T1A,"+ node motion features, frozen enc. [L1 − L0]",ss ADE 4.8 Δ [pooled CI],"+0.005 [-0.006, +0.018]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],6
+T1A,"+ node motion features, frozen enc. [L1 − L0]",ss ADE 4.8 per-seed Δ,+0.011 -0.009 +0.011,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"7,8,9"
+T1A,L5 + fine-tuned encoder,ss ADE 4.8,0.518 ± 0.002,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,7
+T1A,L5 control: same model from scratch (no pretraining),ss ADE 4.8,0.515 ± 0.013,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,8
+T1A,SSL-pretrained − scratch encoder [L5 − L5 scratch],ss ADE 4.8 Δ [pooled CI],"+0.003 [-0.000, +0.007]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],26
+T1A,SSL-pretrained − scratch encoder [L5 − L5 scratch],ss ADE 4.8 per-seed Δ,+0.013 -0.014 +0.010,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"27,28,29"
+T1A,"L6 + CVAE decoder (K=20, KL 0.5)",ss ADE 4.8,0.523 ± 0.010,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,9
+T1A,L5 + fine-tuned encoder,ss ADE 4.8,0.518 ± 0.002,stars-ablation/results/stars_ablation_2026-11-18/summary.csv,7
+T1A,CVAE KL 0.5 − deterministic [L6 − L5],ss ADE 4.8 Δ [pooled CI],"+0.005 [-0.000, +0.009]",stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],30
+T1A,CVAE KL 0.5 − deterministic [L6 − L5],ss ADE 4.8 per-seed Δ,-0.001 +0.001 +0.014,stars-final/results/paper_export_2026-11-27/computed/ladder_paired.csv [computed],"31,32,33"
+T1A,Multi-hypothesis K=6,ss ADE 4.8,0.517 ± 0.002,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,6
+T1A,det,ss ADE 4.8,0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1A,Multi-hypothesis K=6 − det.,ss ADE 4.8,"+0.054 [+0.044, +0.067] seeds +0.049 +0.060 +0.054",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,59
+T1A,Deep ensemble M=5,ss ADE 4.8,0.461 ± 0.001,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,7
+T1A,det,ss ADE 4.8,0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1A,Deep ensemble M=5 − det.,ss ADE 4.8,"-0.001 [-0.007, +0.003] seeds -0.006 +0.005 -0.002",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,75
+T1A,Mixture of experts (4 datasets),ss ADE 4.8,0.467 ± 0.002,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,9
+T1A,det,ss ADE 4.8,0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1A,Mixture of experts − det.,ss ADE 4.8,"+0.005 [+0.001, +0.007] seeds +0.002 +0.008 +0.004",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,107
+T1A,Bagged ensemble M=5 (65%),ss ADE 4.8,0.461,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,8
+T1A,det,ss ADE 4.8,0.463 ± 0.005,stars-diversity/results/stars_diversity_2026-11-23/summary.csv,2
+T1A,Bagged ensemble M=5 − det.,ss ADE 4.8,"-0.002 [-0.007, +0.002] seeds -0.006",stars-diversity/results/stars_diversity_2026-11-23/paired.csv,91
+T1A,Multi-hypothesis + RFT − det. + RFT,ADE 4.8,"0.535 [0.504, 0.564]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,18
+T1A,det,ADE 4.8,"0.549 [0.519, 0.578]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,10
+T1A,Multi-hypothesis + RFT − det. + RFT,ADE 4.8,"-0.014 [-0.021, -0.007]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,34
+T1A,Multi-hypothesis + RFT − det. + RFT,ADE 8.0,"1.016 [0.936, 1.092]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,58
+T1A,det,ADE 8.0,"1.048 [0.976, 1.118]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,50
+T1A,Multi-hypothesis + RFT − det. + RFT,ADE 8.0,"-0.031 [-0.052, -0.014]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,74
+T1A,Multi-hypothesis + RFT − det. + RFT,ADE 12.0,"1.649 [1.498, 1.778]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,98
+T1A,det,ADE 12.0,"1.713 [1.573, 1.841]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,90
+T1A,Multi-hypothesis + RFT − det. + RFT,ADE 12.0,"-0.063 [-0.112, -0.022]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,114
+T1A,Multi-hypothesis + RFT − det. + RFT,contact20,"11.9 [9.0, 14.7]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,60
+T1A,det,contact20,"11.0 [7.9, 14.0]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,52
+T1A,Multi-hypothesis + RFT − det. + RFT,contact20,"+1.0 [-0.2, +2.1]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,76
+T1A,Deep ensemble + RFT − det. + RFT,ADE 4.8,"0.520 [0.489, 0.551]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,14
+T1A,det,ADE 4.8,"0.549 [0.519, 0.578]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,10
+T1A,Deep ensemble + RFT − det. + RFT,ADE 4.8,"-0.029 [-0.036, -0.022]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,26
+T1A,Deep ensemble + RFT − det. + RFT,ADE 8.0,"0.986 [0.915, 1.059]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,54
+T1A,det,ADE 8.0,"1.048 [0.976, 1.118]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,50
+T1A,Deep ensemble + RFT − det. + RFT,ADE 8.0,"-0.061 [-0.078, -0.044]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,66
+T1A,Deep ensemble + RFT − det. + RFT,ADE 12.0,"1.615 [1.486, 1.733]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,94
+T1A,det,ADE 12.0,"1.713 [1.573, 1.841]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,90
+T1A,Deep ensemble + RFT − det. + RFT,ADE 12.0,"-0.098 [-0.131, -0.063]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,106
+T1A,Deep ensemble + RFT − det. + RFT,contact20,"8.1 [5.6, 10.7]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,56
+T1A,det,contact20,"11.0 [7.9, 14.0]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,52
+T1A,Deep ensemble + RFT − det. + RFT,contact20,"-2.9 [-3.6, -2.1]",stars-diversity/results/stars_diversity_2026-11-23/closed_loop/metrics/family.csv,68
+T1A,ens − CVAE,ade@4.8,"+0.013; per-seed CIs [+0.000, +0.018] [+0.016, +0.036] [-0.007, +0.014]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,417
+T1A,ens,ade4.8 (n=3),0.520 ± 0.009,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"46,95,142"
+T1A,cvae,ade4.8 (n=3),0.507 ± 0.017,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"43,92,139"
+T1A,ens − CVAE,ade@8.0,"+0.011; per-seed CIs [-0.014, +0.031] [+0.043, +0.086] [-0.074, -0.006]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,418
+T1A,ens,ade8 (n=3),0.984 ± 0.023,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"46,95,142"
+T1A,cvae,ade8 (n=3),0.973 ± 0.056,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"43,92,139"
+T1A,ens − CVAE,ade@12.0,"+0.008; per-seed CIs [-0.026, +0.064] [+0.116, +0.195] [-0.219, -0.058]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,419
+T1A,ens,ade12 (n=3),1.606 ± 0.044,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"46,95,142"
+T1A,cvae,ade12 (n=3),1.598 ± 0.154,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"43,92,139"
+T1A,A+RFT + CV blend − A+RFT,ade@4.8,"-0.016; per-seed CIs [-0.021, -0.011] [-0.018, -0.008] [-0.025, -0.015]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,22
+T1A,A+RFT + CV blend − A+RFT,ade4.8 (n=3),0.480 ± 0.004,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − A+RFT,ade4.8 (n=3),0.496 ± 0.007,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1A,A+RFT + CV blend − A+RFT,ade@8.0,"-0.015; per-seed CIs [-0.026, -0.004] [-0.019, -0.001] [-0.033, -0.013]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,23
+T1A,A+RFT + CV blend − A+RFT,ade8 (n=3),0.867 ± 0.005,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − A+RFT,ade8 (n=3),0.882 ± 0.008,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1A,A+RFT + CV blend − A+RFT,ade@12.0,"+0.005; per-seed CIs [-0.017, +0.035] [-0.013, +0.030] [-0.029, +0.015]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,24
+T1A,A+RFT + CV blend − A+RFT,ade12 (n=3),1.351 ± 0.011,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − A+RFT,ade12 (n=3),1.347 ± 0.009,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1A,A+RFT + CV blend − A+RFT,contact20@8.0,"+3.7; per-seed CIs [+2.4, +4.4] [+2.2, +4.9] [+2.3, +5.6]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,25
+T1A,A+RFT + CV blend − A+RFT,contact20 (n=3),10.8 ± 0.8,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − A+RFT,contact20 (n=3),7.1 ± 0.8,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1A,A+RFT + CV blend − A+RFT,contact40@8.0,"+5.2; per-seed CIs [+4.3, +6.8] [+3.4, +6.1] [+3.1, +6.9]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,26
+T1A,A+RFT + CV blend − A+RFT,contact40 (n=3),23.2 ± 0.8,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − A+RFT,contact40 (n=3),18.0 ± 1.2,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"56,103,150"
+T1A,B+RFT + CV blend − B+RFT,ade@4.8,"-0.023; per-seed CIs [-0.029, -0.008] [-0.038, -0.016] [-0.035, -0.012]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,92
+T1A,B+RFT + CV blend − B+RFT,ade4.8 (n=3),0.470 ± 0.002,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − B+RFT,ade4.8 (n=3),0.493 ± 0.002,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1A,B+RFT + CV blend − B+RFT,ade@8.0,"-0.084; per-seed CIs [-0.108, -0.044] [-0.125, -0.057] [-0.119, -0.046]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,93
+T1A,B+RFT + CV blend − B+RFT,ade8 (n=3),0.876 ± 0.004,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − B+RFT,ade8 (n=3),0.959 ± 0.005,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1A,B+RFT + CV blend − B+RFT,ade@12.0,"-0.209; per-seed CIs [-0.252, -0.124] [-0.305, -0.170] [-0.278, -0.114]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,94
+T1A,B+RFT + CV blend − B+RFT,ade12 (n=3),1.397 ± 0.006,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − B+RFT,ade12 (n=3),1.607 ± 0.023,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1A,B+RFT + CV blend − B+RFT,contact20@8.0,"+3.5; per-seed CIs [+1.7, +3.9] [+1.8, +5.2] [+2.2, +5.6]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,95
+T1A,B+RFT + CV blend − B+RFT,contact20 (n=3),12.8 ± 0.6,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − B+RFT,contact20 (n=3),9.3 ± 0.1,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1A,B+RFT + CV blend − B+RFT,contact40@8.0,"+3.6; per-seed CIs [+1.6, +5.3] [+1.8, +5.3] [+2.0, +5.4]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,96
+T1A,B+RFT + CV blend − B+RFT,contact40 (n=3),26.5 ± 0.2,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − B+RFT,contact40 (n=3),22.8 ± 0.1,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"51,99,146"
+T1A,A+RFT + CV blend − CV,ade@4.8,"-0.017; per-seed CIs [-0.029, -0.013] [-0.025, -0.009] [-0.020, -0.004]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,12
+T1A,A+RFT + CV blend − CV,ade4.8 (n=3),0.480 ± 0.004,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − CV,ade4.8 (n=3),0.497,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,A+RFT + CV blend − CV,ade@8.0,"-0.040; per-seed CIs [-0.057, -0.033] [-0.046, -0.025] [-0.050, -0.026]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,13
+T1A,A+RFT + CV blend − CV,ade8 (n=3),0.867 ± 0.005,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − CV,ade8 (n=3),0.907,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,A+RFT + CV blend − CV,ade@12.0,"-0.076; per-seed CIs [-0.104, -0.055] [-0.082, -0.043] [-0.107, -0.055]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,14
+T1A,A+RFT + CV blend − CV,ade12 (n=3),1.351 ± 0.011,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − CV,ade12 (n=3),1.428,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,A+RFT + CV blend − CV,contact20@8.0,"-3.8; per-seed CIs [-5.8, -3.1] [-4.7, -1.2] [-5.5, -2.0]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,15
+T1A,A+RFT + CV blend − CV,contact20 (n=3),10.8 ± 0.8,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − CV,contact20 (n=3),14.6,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,A+RFT + CV blend − CV,contact40@8.0,"-6.1; per-seed CIs [-8.4, -4.9] [-6.9, -3.5] [-8.7, -4.7]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,16
+T1A,A+RFT + CV blend − CV,contact40 (n=3),23.2 ± 0.8,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"8,63,110"
+T1A,A+RFT + CV blend − CV,contact40 (n=3),29.3,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,B+RFT + CV blend − CV,ade@4.8,"-0.027; per-seed CIs [-0.033, -0.018] [-0.037, -0.022] [-0.034, -0.018]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,82
+T1A,B+RFT + CV blend − CV,ade4.8 (n=3),0.470 ± 0.002,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − CV,ade4.8 (n=3),0.497,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,B+RFT + CV blend − CV,ade@8.0,"-0.032; per-seed CIs [-0.039, -0.017] [-0.050, -0.022] [-0.044, -0.016]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,83
+T1A,B+RFT + CV blend − CV,ade8 (n=3),0.876 ± 0.004,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − CV,ade8 (n=3),0.907,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,B+RFT + CV blend − CV,ade@12.0,"-0.030; per-seed CIs [-0.042, -0.004] [-0.058, -0.013] [-0.054, -0.009]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,84
+T1A,B+RFT + CV blend − CV,ade12 (n=3),1.397 ± 0.006,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − CV,ade12 (n=3),1.428,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,B+RFT + CV blend − CV,contact20@8.0,"-1.8; per-seed CIs [-3.8, -1.4] [-3.2, -0.1] [-2.9, +0.0]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,85
+T1A,B+RFT + CV blend − CV,contact20 (n=3),12.8 ± 0.6,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − CV,contact20 (n=3),14.6,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,B+RFT + CV blend − CV,contact40@8.0,"-2.8; per-seed CIs [-4.6, -1.5] [-4.4, -1.2] [-3.8, -1.1]",stars-final/results/stars_final_2026-11-24/paired_3seed.csv,86
+T1A,B+RFT + CV blend − CV,contact40 (n=3),26.5 ± 0.2,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"6,61,108"
+T1A,B+RFT + CV blend − CV,contact40 (n=3),29.3,stars-final/results/stars_final_2026-11-24/closed_loop_summary.csv,"2,57,104"
+T1A,Per-agent diffusion − CVAE (STEPS-only base),ade@4.8,"+0.271 [+0.229, +0.313]",stars-final/results/paper_export_2026-11-27/computed/diffusion_paired.csv [computed],2
+T1A,Per-agent diffusion − CVAE (STEPS-only base),fde@4.8,"+0.561 [+0.481, +0.644]",stars-final/results/paper_export_2026-11-27/computed/diffusion_paired.csv [computed],2
+T1A,Joint diffusion − CVAE (STEPS-only base),ade@4.8,"+0.210 [+0.181, +0.236]",stars-final/results/paper_export_2026-11-27/computed/diffusion_paired.csv [computed],3
+T1A,Joint diffusion − CVAE (STEPS-only base),fde@4.8,"+0.403 [+0.345, +0.454]",stars-final/results/paper_export_2026-11-27/computed/diffusion_paired.csv [computed],3
+T1A,Per-agent diffusion vs CVAE (STEPS-only base),closed ADE 4.8,"1.380 [1.289, 1.475] vs 0.659 [0.617, 0.706]",stars-improve/results/ethucy_2026-11-16_improved/metrics/aggregate.csv,"2883,2835"
+T1A,Per-agent diffusion vs CVAE (STEPS-only base),closed ADE 8.0,"2.484 [2.304, 2.669] vs 1.155 [1.058, 1.259]",stars-improve/results/ethucy_2026-11-16_improved/metrics/aggregate.csv,"3891,3843"
+T1A,Per-agent diffusion vs CVAE (STEPS-only base),closed ADE 12.0,"4.008 [3.671, 4.335] vs 1.660 [1.499, 1.846]",stars-improve/results/ethucy_2026-11-16_improved/metrics/aggregate.csv,"4899,4851"
+T1A,Joint diffusion vs CVAE (STEPS-only base),closed ADE 4.8,"1.263 [1.189, 1.338] vs 0.659 [0.617, 0.706]",stars-improve/results/ethucy_2026-11-16_improved/metrics/aggregate.csv,"2979,2835"
+T1A,Joint diffusion vs CVAE (STEPS-only base),closed ADE 8.0,"2.110 [1.981, 2.247] vs 1.155 [1.058, 1.259]",stars-improve/results/ethucy_2026-11-16_improved/metrics/aggregate.csv,"3987,3843"
+T1A,Joint diffusion vs CVAE (STEPS-only base),closed ADE 12.0,"2.978 [2.799, 3.163] vs 1.660 [1.499, 1.846]",stars-improve/results/ethucy_2026-11-16_improved/metrics/aggregate.csv,"4995,4851"
+T2,Social-GAN (official ckpt),mean_ade,"0.863 [0.824, 0.897]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),mean_fde,"1.794 [1.710, 1.869]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),min_ade,"0.360 [0.327, 0.388]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),min_fde,"0.641 [0.579, 0.698]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),min_joint_ade,"0.481 [0.444, 0.522]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),min_joint_fde,"0.920 [0.846, 0.999]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),contact20,"5.5 [4.6, 6.5]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),contact40,"12.7 [10.8, 15.5]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,6
+T2,Social-GAN (official ckpt),col20 groups incl.,10.2,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,24
+T2,"Trajectron++ (official ckpt, observed-only inputs)",mean_ade,"0.733 [0.689, 0.783]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",mean_fde,"1.580 [1.467, 1.706]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",min_ade,"0.343 [0.311, 0.386]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",min_fde,"0.606 [0.525, 0.714]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",min_joint_ade,"0.463 [0.434, 0.498]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",min_joint_fde,"0.905 [0.834, 0.989]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",contact20,"5.5 [4.7, 6.1]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",contact40,"12.8 [11.4, 14.2]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,5
+T2,"Trajectron++ (official ckpt, observed-only inputs)",col20 groups incl.,10.3,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,26
+T2,AgentFormer (official ckpt),mean_ade,"1.051 [0.996, 1.103]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),mean_fde,"2.343 [2.224, 2.464]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),min_ade,"0.233 [0.216, 0.249]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),min_fde,"0.393 [0.356, 0.424]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),min_joint_ade,"0.384 [0.364, 0.405]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),min_joint_fde,"0.749 [0.706, 0.791]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),contact20,"5.5 [4.5, 6.4]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),contact40,"12.7 [10.8, 14.6]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,4
+T2,AgentFormer (official ckpt),col20 groups incl.,7.4,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,4
+T2,SocialVAE (official ckpt),mean_ade,"0.656 [0.606, 0.705]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),mean_fde,"1.419 [1.289, 1.533]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),min_ade,"0.251 [0.230, 0.278]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),min_fde,"0.442 [0.385, 0.512]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),min_joint_ade,"0.382 [0.358, 0.406]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),min_joint_fde,"0.762 [0.697, 0.828]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),contact20,"5.4 [4.7, 6.1]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),contact40,"13.0 [11.5, 14.4]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,2
+T2,SocialVAE (official ckpt),col20 groups incl.,9.7,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,25
+T2,MoFlow (official ckpt),mean_ade,"0.985 [0.947, 1.019]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),mean_fde,"2.094 [2.012, 2.169]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),min_ade,"0.217 [0.200, 0.233]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),min_fde,"0.341 [0.308, 0.374]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),min_joint_ade,"0.385 [0.366, 0.405]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),min_joint_fde,"0.724 [0.677, 0.771]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),contact20,"4.9 [4.2, 5.5]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),contact40,"11.8 [10.2, 13.1]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,3
+T2,MoFlow (official ckpt),col20 groups incl.,7.6,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,23
+T2,Constant velocity,mean_ade,"0.534 [0.489, 0.592]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,mean_fde,"1.148 [1.019, 1.296]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,min_ade,"0.534 [0.489, 0.592]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,min_fde,"1.148 [1.019, 1.296]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,min_joint_ade,"0.539 [0.504, 0.583]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,min_joint_fde,"1.152 [1.059, 1.265]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,contact20,"4.5 [3.7, 5.3]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,contact40,"11.2 [9.2, 12.8]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,7
+T2,Constant velocity,col20 groups incl.,6.9,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,5
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",mean_ade,"0.574 [0.524, 0.645] (seed sd 0.006)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",mean_fde,"1.221 [1.091, 1.393] (seed sd 0.010)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",min_ade,"0.241 [0.213, 0.284] (seed sd 0.004)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",min_fde,"0.451 [0.377, 0.560] (seed sd 0.011)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",min_joint_ade,"0.340 [0.312, 0.371] (seed sd 0.005)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",min_joint_fde,"0.678 [0.607, 0.758] (seed sd 0.012)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",contact20,"4.1 [3.5, 4.6]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",contact40,"10.2 [8.9, 11.4]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,11
+T2,"STREAM (ours) = protocol B: A + LOSO fine-tune, 4 seeds",col20 groups incl.,5.5 ± 0.1,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,6
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",mean_ade,"0.581 [0.523, 0.660] (seed sd 0.008)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",mean_fde,"1.201 [1.058, 1.383] (seed sd 0.012)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",min_ade,"0.255 [0.228, 0.295] (seed sd 0.003)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",min_fde,"0.477 [0.411, 0.574] (seed sd 0.011)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",min_joint_ade,"0.344 [0.317, 0.376] (seed sd 0.001)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",min_joint_fde,"0.676 [0.611, 0.752] (seed sd 0.007)",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",contact20,"3.9 [3.3, 4.4]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",contact40,"9.9 [8.5, 11.2]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci.csv,8
+T2,"STREAM zero-shot = protocol A (no ETH/UCY data), 4 seeds",col20 groups incl.,5.0 ± 0.2,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,14
+T2,Ground truth,contact20/40 (protocol def.),0.2 / 3.3,stars-final/results/paper_export_2026-11-27/computed/gt_contacts_protocol_def.csv [computed],7
+T2,Ground truth,col20 groups incl.,0.5,stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/primary.csv,22
+T2p,STREAM (B) − SocialVAE,all,"-0.082 [-0.110, -0.050]* | -0.197 [-0.264, -0.119]* | -0.009 [-0.021, +0.009] | +0.008 [-0.024, +0.059] | -0.042 [-0.055, -0.030]* | -0.084 [-0.117, -0.049]* | -1.3 [-1.8, -1.0]* | -2.7 [-3.4, -2.2]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,2
+T2p,STREAM (B) − MoFlow,all,"-0.411 [-0.457, -0.357]* | -0.873 [-0.964, -0.746]* | +0.024 [-0.002, +0.059] | +0.110 [+0.054, +0.204]* | -0.045 [-0.075, -0.016]* | -0.046 [-0.109, +0.028] | -0.8 [-1.1, -0.5]* | -1.5 [-2.0, -1.0]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,3
+T2p,STREAM (B) − AgentFormer,all,"-0.477 [-0.542, -0.407]* | -1.122 [-1.273, -0.938]* | +0.008 [-0.015, +0.041] | +0.057 [-0.005, +0.154] | -0.044 [-0.069, -0.018]* | -0.071 [-0.135, -0.004]* | -1.4 [-2.0, -0.9]* | -2.4 [-3.8, -1.6]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,4
+T2p,STREAM (B) − Trajectron++,all,"-0.159 [-0.185, -0.128]* | -0.358 [-0.408, -0.298]* | -0.102 [-0.116, -0.086]* | -0.155 [-0.180, -0.122]* | -0.124 [-0.143, -0.103]* | -0.227 [-0.264, -0.182]* | -1.4 [-1.6, -1.1]* | -2.6 [-3.1, -2.0]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,5
+T2p,STREAM (B) − Social-GAN,all,"-0.289 [-0.336, -0.231]* | -0.573 [-0.673, -0.431]* | -0.119 [-0.158, -0.075]* | -0.191 [-0.276, -0.080]* | -0.141 [-0.195, -0.096]* | -0.242 [-0.351, -0.137]* | -1.4 [-2.3, -0.9]* | -2.4 [-5.1, -1.1]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,6
+T2p,STREAM (B) − CV,all,"+0.040 [+0.023, +0.062]* | +0.074 [+0.037, +0.124]* | -0.293 [-0.315, -0.267]* | -0.697 [-0.757, -0.630]* | -0.200 [-0.216, -0.183]* | -0.474 [-0.517, -0.433]* | -0.4 [-0.8, +0.0] | -0.9 [-1.6, +0.0]",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,7
+T2p,STREAM zero-shot (A) − SocialVAE,all,"-0.075 [-0.104, -0.037]* | -0.218 [-0.286, -0.128]* | +0.004 [-0.008, +0.020] | +0.035 [-0.002, +0.079] | -0.038 [-0.051, -0.024]* | -0.086 [-0.124, -0.048]* | -1.5 [-1.8, -1.3]* | -3.1 [-3.7, -2.5]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,50
+T2p,STREAM zero-shot (A) − MoFlow,all,"-0.405 [-0.451, -0.343]* | -0.894 [-0.991, -0.759]* | +0.038 [+0.013, +0.069]* | +0.137 [+0.080, +0.220]* | -0.041 [-0.069, -0.011]* | -0.048 [-0.110, +0.024] | -1.0 [-1.3, -0.6]* | -1.8 [-2.4, -1.3]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,51
+T2p,STREAM zero-shot (A) − AgentFormer,all,"-0.470 [-0.536, -0.394]* | -1.143 [-1.294, -0.948]* | +0.022 [-0.000, +0.052] | +0.084 [+0.025, +0.168]* | -0.040 [-0.063, -0.016]* | -0.073 [-0.126, -0.014]* | -1.6 [-2.1, -1.1]* | -2.7 [-4.0, -2.0]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,52
+T2p,STREAM zero-shot (A) − Trajectron++,all,"-0.153 [-0.181, -0.115]* | -0.379 [-0.434, -0.307]* | -0.089 [-0.102, -0.073]* | -0.129 [-0.163, -0.089]* | -0.119 [-0.136, -0.101]* | -0.228 [-0.264, -0.191]* | -1.6 [-1.8, -1.3]* | -2.9 [-3.4, -2.4]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,53
+T2p,STREAM zero-shot (A) − Social-GAN,all,"-0.283 [-0.332, -0.216]* | -0.593 [-0.700, -0.439]* | -0.105 [-0.143, -0.065]* | -0.164 [-0.250, -0.062]* | -0.137 [-0.187, -0.093]* | -0.243 [-0.349, -0.145]* | -1.6 [-2.3, -1.1]* | -2.8 [-5.3, -1.5]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,54
+T2p,STREAM zero-shot (A) − CV,all,"+0.047 [+0.027, +0.074]* | +0.053 [+0.014, +0.107]* | -0.279 [-0.304, -0.253]* | -0.670 [-0.743, -0.588]* | -0.195 [-0.210, -0.180]* | -0.476 [-0.519, -0.437]* | -0.6 [-1.1, -0.1]* | -1.2 [-1.9, -0.2]*",stars-ethucy-protocol/results/ethucy_protocol_2026-11-18/ci_paired.csv,55
+T2b,Ground truth (recorded),collision_agent@20,33.1,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,16
+T2b,Ground truth (recorded),collision_agent@8,26.7,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,13
+T2b,Constant velocity,collision_agent@20,30.8,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,11
+T2b,Constant velocity,collision_agent@8,37.4,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,8
+T2b,SocialVAE (official) @1.6 s,collision_agent@20,46.8,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,31
+T2b,SocialVAE (official) @1.6 s,collision_agent@8,45.5,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,28
+T2b,"Trajectron++ (official, observed-only) @1.6 s",collision_agent@20,46.2,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,71
+T2b,"Trajectron++ (official, observed-only) @1.6 s",collision_agent@8,46.5,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,68
+T2b,AgentFormer (official) @1.6 s,collision_agent@20,66.0,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,6
+T2b,AgentFormer (official) @1.6 s,collision_agent@8,48.9,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,3
+T2b,MoFlow (official) @1.6 s,collision_agent@20,50.0,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,21
+T2b,MoFlow (official) @1.6 s,collision_agent@8,47.6,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,18
+T2b,Social-GAN (official) @1.6 s,collision_agent@20,71.7,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,26
+T2b,Social-GAN (official) @1.6 s,collision_agent@8,59.0,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,23
+T2b,"STARS no-ETH/UCY (older, 5 ds incl. ATC) @1.6 s",collision_agent@20,26.8,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,46
+T2b,"STARS no-ETH/UCY (older, 5 ds incl. ATC) @1.6 s",collision_agent@8,32.1,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,43
+T2b,"STARS no-ETH/UCY, native 0.4 s loop",collision_agent@20,24.9,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,56
+T2b,"STARS no-ETH/UCY, native 0.4 s loop",collision_agent@8,29.4,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,53
+T2b,STARS LOO (open-loop FT only) @1.6 s,collision_agent@20,32.1,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,36
+T2b,STARS LOO (open-loop FT only) @1.6 s,collision_agent@8,34.3,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,33
+T2b,"STARS LOO, native",collision_agent@20,42.5,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,41
+T2b,"STARS LOO, native",collision_agent@8,44.0,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,38
+T2b,"STARS pooled, native [LEAK: hotel/univ/zara1]",collision_agent@20,28.3,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,61
+T2b,"STARS pooled, native [LEAK: hotel/univ/zara1]",collision_agent@8,33.2,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,58
+T2b,"STARS STEPS-only, native",collision_agent@20,24.0,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,66
+T2b,"STARS STEPS-only, native",collision_agent@8,33.5,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,63
+T2b,"STARS no-ETH/UCY + oracle goal †, native",collision_agent@20,18.5,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,51
+T2b,"STARS no-ETH/UCY + oracle goal †, native",collision_agent@8,26.9,stars-ethucy-protocol/results/forecasting_2026-11-19_ethucy_protocol/closed_loop_metrics.csv,48
