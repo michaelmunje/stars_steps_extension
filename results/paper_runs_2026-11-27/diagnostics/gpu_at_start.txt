@@ -1,0 +1,5 @@
+name, utilization.gpu [%]
+NVIDIA GB200, 0 %
+NVIDIA GB200, 43 %
+NVIDIA GB200, 20 %
+NVIDIA GB200, 74 %

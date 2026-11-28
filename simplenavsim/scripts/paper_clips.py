@@ -37,7 +37,9 @@ MODELS = {"ground_truth": "ground_truth_r0", "sfm": "sfm_r0", "orca": "orca_r0",
           "stars_stream_goal": "stream_goal_s1_r0"}
 PER_SET = {"ethucy": 18, "steps": 8}
 ATTENTION = 3
-MAX_SHOWN = 22
+MAX_SHOWN = 30
+MIN_SHOWN = 3          # ETH/UCY is sparse: >= 4 pedestrians covering 10 s leaves only 18 eligible windows
+MIN_SHOWN_FRAC = 0.5
 
 
 def shown(w):
@@ -46,7 +48,7 @@ def shown(w):
 
 def eligible(w):
     s = shown(w)
-    return w.steps >= H and 4 <= s.sum() <= MAX_SHOWN and s.mean() >= 0.6
+    return w.steps >= H and MIN_SHOWN <= s.sum() <= MAX_SHOWN and s.mean() >= MIN_SHOWN_FRAC
 
 
 def pick(wins, count, rng, exclude=()):

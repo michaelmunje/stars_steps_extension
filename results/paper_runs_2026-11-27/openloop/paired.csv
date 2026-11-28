@@ -1,0 +1,73 @@
+a,b,metric,diff,lo,hi,per_seed,seeds_same_sign
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_ade@3,-0.00747211749547258,-0.01191200261228941,-0.004450004856146146,-0.007 -0.007 -0.009,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_fde@3,-0.017146742042098588,-0.025493476199551546,-0.010978147682629488,-0.015 -0.017 -0.019,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),nll@3,0.8501917456833453,0.5813617161401916,1.128197848468164,+1.184 +1.370 -0.003,False
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),col@3,0.0005769573615237855,-0.0006304013226066735,0.003102263495375375,+0.001 +0.000 +0.001,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_ade@6,-0.0326875682152384,-0.04858000599417183,-0.02095068594677424,-0.031 -0.032 -0.035,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_fde@6,-0.08432804798102307,-0.12469085715101944,-0.05442752177574439,-0.081 -0.084 -0.089,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),nll@6,0.7505490321896773,0.44750836177554437,1.0473805732041008,+0.921 +1.189 +0.142,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),col@6,0.0010498815243528766,-0.0038278664260048625,0.012619651171432891,+0.001 +0.001 +0.001,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_ade@9,-0.0757764451016921,-0.10869302097115525,-0.0501137736838399,-0.073 -0.074 -0.080,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_fde@9,-0.20832204144214836,-0.29007581667243315,-0.139672874547947,-0.206 -0.203 -0.216,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),nll@9,0.6135415897576582,0.30408686825165715,0.9166640680665503,+0.474 +1.092 +0.274,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),col@9,0.0034214954918544453,-0.004653884434880581,0.025762090213563377,+0.002 +0.005 +0.003,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_ade@12,-0.14096083921351926,-0.19447700117593678,-0.09547856805279395,-0.139 -0.138 -0.146,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ss_fde@12,-0.4086040808077594,-0.5512247686086019,-0.2842648152858318,-0.411 -0.400 -0.415,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),nll@12,0.46681612625884006,0.14493545966554136,0.7863411184658479,+0.146 +1.004 +0.251,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),col@12,0.005314563281535759,-0.004717628829835639,0.0339076822449953,+0.002 +0.009 +0.004,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ml_ade@12,-0.10457656796005639,-0.16043425938829356,-0.06622219927656123,-0.111 -0.099 -0.104,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),ml_fde@12,-0.32427339815455286,-0.47209569861628436,-0.20860581611691392,-0.341 -0.313 -0.320,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),min_ade@12,-0.04273431340531124,-0.05955301566202091,-0.03052022614948321,-0.047 -0.038 -0.043,True
+STREAM-goal † (no oversampling),STREAM goal-free (no oversampling),spread_mean@12,-0.272580223075959,-0.3275169618464576,-0.20223186778438787,-0.243 -0.282 -0.293,True
+STREAM goal-free (no oversampling),Constant velocity,ss_ade@3,0.01686369192442626,0.01017875937072734,0.025497575184902248,,
+STREAM goal-free (no oversampling),Constant velocity,ss_fde@3,0.021966971661043052,0.010710755883683224,0.036997560641276614,,
+STREAM goal-free (no oversampling),Constant velocity,col@3,-0.004363412946066217,-0.006754660223727792,-0.0016698129329455176,,
+STREAM goal-free (no oversampling),Constant velocity,ss_ade@6,0.024390159917541638,0.01268961954863779,0.040400565612658305,,
+STREAM goal-free (no oversampling),Constant velocity,ss_fde@6,0.037514426379198114,0.017133054881903104,0.06556540517639739,,
+STREAM goal-free (no oversampling),Constant velocity,col@6,-0.007505026602332382,-0.019793350945831262,-0.0024617709934259954,,
+STREAM goal-free (no oversampling),Constant velocity,ss_ade@9,0.02986008400600091,0.012588896899411187,0.05282645272834784,,
+STREAM goal-free (no oversampling),Constant velocity,ss_fde@9,0.04080290118181188,0.009399603813098114,0.0813314567785202,,
+STREAM goal-free (no oversampling),Constant velocity,col@9,-0.012819866692396879,-0.025241910124750064,-0.005415470583856757,,
+STREAM goal-free (no oversampling),Constant velocity,ss_ade@12,0.030092554473291767,0.007667033198444307,0.05867500108849704,,
+STREAM goal-free (no oversampling),Constant velocity,ss_fde@12,0.0231060569693493,-0.020079651855494384,0.0797234903693762,,
+STREAM goal-free (no oversampling),Constant velocity,col@12,-0.018724180091436376,-0.03215652943841662,-0.01084801704991723,,
+STREAM goal-free (no oversampling),Constant velocity,ml_ade@12,-0.0644280423721216,-0.0874745908588291,-0.03627010921289661,,
+STREAM goal-free (no oversampling),Constant velocity,ml_fde@12,-0.16046267182757917,-0.20534545892097308,-0.1065343768118909,,
+STREAM goal-free (no oversampling),Constant velocity,min_ade@12,-0.279037131749997,-0.3058862070487055,-0.25207905311442397,,
+STREAM goal-free (no oversampling),Constant velocity,spread_mean@12,0.6754495338358355,0.6158991405476557,0.7358359051685678,,
+STREAM-goal † (no oversampling),Constant velocity,ss_ade@3,0.00939157442895368,0.004327618984415323,0.015142333984795165,,
+STREAM-goal † (no oversampling),Constant velocity,ss_fde@3,0.004820229618944463,-0.003278781647773618,0.015502503776208262,,
+STREAM-goal † (no oversampling),Constant velocity,col@3,-0.003786455584542432,-0.007046069691420794,0.0006228409495925009,,
+STREAM-goal † (no oversampling),Constant velocity,ss_ade@6,-0.008297408297696762,-0.01695263877379627,0.0065114031616917666,,
+STREAM-goal † (no oversampling),Constant velocity,ss_fde@6,-0.04681362160182495,-0.07103917743631218,-0.012462524861143845,,
+STREAM-goal † (no oversampling),Constant velocity,col@6,-0.0064551450779795055,-0.018306842640242647,0.0062690083420653495,,
+STREAM-goal † (no oversampling),Constant velocity,ss_ade@9,-0.04591636109569119,-0.06697905117739386,-0.015400638241426887,,
+STREAM-goal † (no oversampling),Constant velocity,ss_fde@9,-0.1675191402603365,-0.23479101655498466,-0.0845569436162374,,
+STREAM-goal † (no oversampling),Constant velocity,col@9,-0.009398371200542432,-0.025192888313662974,0.015248786336980851,,
+STREAM-goal † (no oversampling),Constant velocity,ss_ade@12,-0.1108682847402275,-0.15270839580964407,-0.05531156754878085,,
+STREAM-goal † (no oversampling),Constant velocity,ss_fde@12,-0.38549802383841003,-0.5164099002104258,-0.23357068387275817,,
+STREAM-goal † (no oversampling),Constant velocity,col@12,-0.013409616809900615,-0.031554008163584814,0.016575744194440106,,
+STREAM-goal † (no oversampling),Constant velocity,ml_ade@12,-0.16900461033217798,-0.20821792758170055,-0.126575711106707,,
+STREAM-goal † (no oversampling),Constant velocity,ml_fde@12,-0.48473606998213203,-0.609831424750444,-0.3521889746399836,,
+STREAM-goal † (no oversampling),Constant velocity,min_ade@12,-0.3217714451553083,-0.363200063251285,-0.28470912388929515,,
+STREAM-goal † (no oversampling),Constant velocity,spread_mean@12,0.4028693107598764,0.35026142905651264,0.4919367310475906,,
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_ade@3,0.00019930357542311816,-0.000885165054881718,0.0011620146287260088,+0.002 -0.002 -0.000,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_fde@3,-0.0006492002389276219,-0.0015995401046508355,0.00040565720984795105,+0.002 -0.004 -0.000,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",nll@3,3.9404383102530716,3.7395759046115935,4.147005444426761,+3.194 +4.313 +4.314,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",col@3,-2.866628554766276e-05,-0.00035088157211896157,0.00032989730232284076,-0.000 -0.000 +0.000,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_ade@6,-0.0018136244828496379,-0.0025987678542145976,-0.0008653378281380479,+0.001 -0.005 -0.002,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_fde@6,-0.005986727978109924,-0.00735977486254903,-0.00432891511298965,-0.001 -0.010 -0.008,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",nll@6,2.1369575067808624,1.9490205203667164,2.316782145287639,+1.591 +2.350 +2.470,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",col@6,0.0007937214791096251,0.0002493644575094766,0.001481317000264523,+0.001 +0.000 +0.001,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_ade@9,-0.004799815734476076,-0.005837382646560223,-0.0035378845175126168,+0.000 -0.009 -0.006,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_fde@9,-0.013151284027059706,-0.01551832594830883,-0.010294781177445738,-0.003 -0.021 -0.016,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",nll@9,1.6234012147153956,1.4424222732881233,1.7939215959487513,+1.381 +1.758 +1.731,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",col@9,0.0010472254466934656,0.0006093183425471967,0.001529073701949918,+0.001 -0.000 +0.002,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_ade@12,-0.007664320863328039,-0.00913265711442938,-0.005865749326721529,-0.000 -0.013 -0.009,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ss_fde@12,-0.017546567527538314,-0.020854399725691926,-0.013326192375062326,-0.001 -0.031 -0.020,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",nll@12,1.4176460654394107,1.2261096777163965,1.597848909968504,+1.330 +1.490 +1.433,True
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",col@12,0.0010310574590437903,0.0004521636317441938,0.001643659503452586,+0.001 -0.000 +0.003,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ml_ade@12,0.005913682196698122,0.004317159743662615,0.007993754829596836,+0.010 -0.000 +0.008,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",ml_fde@12,0.006974497131515389,0.004231213244680267,0.010407720155865273,+0.019 -0.010 +0.012,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",min_ade@12,0.007232351033599832,0.005188522946842384,0.009990566255715557,+0.011 -0.002 +0.013,False
+STREAM goal-free (os4),"A' two-stage, zero-shot, no RFT (os4; reference)",spread_mean@12,-0.05735050591605835,-0.06797791563894127,-0.04712130261601074,-0.053 -0.047 -0.073,True

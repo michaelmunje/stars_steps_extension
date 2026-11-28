@@ -1,0 +1,41 @@
+{
+ "gpu": "NVIDIA GB200",
+ "torch": "2.9.1+cu130",
+ "steps": 50,
+ "rows": [
+  {
+   "setting": "single scene, N = 10",
+   "model": "STREAM-goal + soft ORCA",
+   "ms_per_step": 15.452015418559313
+  },
+  {
+   "setting": "single scene, N = 10",
+   "model": "STREAM-goal, no filter",
+   "ms_per_step": 11.074610007926822
+  },
+  {
+   "setting": "single scene, N = 25",
+   "model": "STREAM-goal + soft ORCA",
+   "ms_per_step": 27.28439014405012
+  },
+  {
+   "setting": "single scene, N = 25",
+   "model": "STREAM-goal, no filter",
+   "ms_per_step": 11.936485962942243
+  },
+  {
+   "setting": "549 ETH/UCY windows, batched (32 windows)",
+   "model": "STREAM-goal + soft ORCA",
+   "seconds": 50.995329041965306,
+   "us_per_agent_step": 153.11475663622699,
+   "agent_steps": 333053
+  },
+  {
+   "setting": "549 ETH/UCY windows, batched (32 windows)",
+   "model": "STREAM-goal, no filter",
+   "seconds": 18.95576436026022,
+   "us_per_agent_step": 56.91515872927197,
+   "agent_steps": 333053
+  }
+ ]
+}

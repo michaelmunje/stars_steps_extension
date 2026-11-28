@@ -244,7 +244,8 @@ def extra_metrics(traj, w) -> dict:
     dgoal = np.nan_to_num(np.linalg.norm(traj - w.goal[:, None], axis=-1), nan=np.inf)   # [N, T] (replay: NaN after the track end)
     # goal reaching: agents whose real track ends (reaches its goal) inside the simulated window, not at the
     # recording boundary
-    reach_ok = full & (w.end_step <= w.t0 + w.steps) & ~w.goal_at_boundary
+    # (tracks ending exactly at t0 have no future step and are excluded: their goal is the current position)
+    reach_ok = full & (w.end_step > w.t0) & (w.end_step <= w.t0 + w.steps) & ~w.goal_at_boundary
     reached = reach_ok & (dgoal.min(1) < M.REACHED)
     # freezing: >= FREEZE_STEPS consecutive steps with simulated speed < FREEZE_SPEED while > 1 m from the goal and
     # the real pedestrian moving (> MOVING_SPEED, recorded) at those steps
