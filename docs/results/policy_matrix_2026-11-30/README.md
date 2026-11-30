@@ -1,7 +1,8 @@
 # Robot policies: training simulator × evaluation simulator (SimpleNavSim)
 
-Status: **pipeline built and queued; no results yet.** Conclusions will be written only when every
-cell has all 3 seeds. Tables: [`tables.md`](tables.md) (5×5 per learner and metric),
+Status: **pipeline built, smoke-tested (CPU) in all five simulators, queued breadth-first over seeds (every
+seed-0 training run and evaluation before any seed-1 job, then seed 2); no results yet.** Conclusions will be
+written only when every cell has all 3 seeds. Tables: [`tables.md`](tables.md) (5×5 per learner and metric),
 [`per_encounter.md`](per_encounter.md) (per scene kind), [`summary.json`](summary.json) (every number),
 [`provenance.json`](provenance.json) (per-cell files, checkpoints, commit, training status).
 
