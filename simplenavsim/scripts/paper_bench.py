@@ -51,11 +51,30 @@ FREEZE_SPEED, FREEZE_STEPS, FREEZE_GOAL_DIST, MOVING_SPEED = 0.05, 5, 1.0, 0.2
 SEEDS = (1, 2, 3)
 VARIANT = {"stream_goal": "ep_rft_tsg_s{k}", "stream_nogoal": "ep_rft_ts_s{k}",
            "stream_goal_nofilter": "ep_rft_tsg_s{k}", "stream_goal_norft": "ep_tsg_pre4_s{k}"}
+# Revision (results/paper_revision_2026-11-30/eval_runs): STREAM-goal checkpoints with a changed filter / latent noise.
+# ttc: TTC-gated soft ORCA trigger (hybrid.ttc_hit); rho: AR(1) latent correlation (0 = i.i.d. per re-plan);
+# orca = "published": the filter uses sim.ORCA_PUBLISHED (neighbour dist 10 m, 10 neighbours, horizon 5 s) instead of
+# the ETH/UCY-calibrated ORCA (neighbour dist 5 m), with ``radius`` (default: the soft filter's 0.15 m).
+# filter = False: no soft ORCA filter (raw STREAM step, as stream_goal_nofilter); base = the paired reference row.
+REVISION = {"stream_nogoal_nofilter": {"filter": False, "base": "stream_nogoal", "ckpt": "ep_rft_ts_s{k}"},
+            "stream_goal_nofilter_iid": {"filter": False, "rho": 0.0, "base": "stream_goal_nofilter"},
+            "stream_nogoal_nofilter_iid": {"filter": False, "rho": 0.0, "base": "stream_nogoal_nofilter", "ckpt": "ep_rft_ts_s{k}"},
+            "stream_goal_ttc10": {"ttc": 1.0}, "stream_goal_ttc15": {"ttc": 1.5}, "stream_goal_iid": {"rho": 0.0},
+            "stream_goal_orcapub": {"orca": "published"}, "stream_goal_orcagen": {"orca": "published", "radius": 0.3}}
+VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()})
 LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM †", "orca": "ORCA †",
          "sfm_cvgoal": "SFM, CV goal", "orca_cvgoal": "ORCA, CV goal", "socialvae": "SocialVAE rolled out (@4)",
          "socialvae_orcas": "SocialVAE rolled out (@4) + soft ORCA",
          "stream_goal": "STREAM-goal †", "stream_nogoal": "STREAM goal-free",
-         "stream_goal_nofilter": "STREAM-goal † without soft ORCA", "stream_goal_norft": "STREAM-goal † without RFT"}
+         "stream_goal_nofilter": "STREAM-goal † without soft ORCA", "stream_goal_norft": "STREAM-goal † without RFT",
+         "stream_nogoal_nofilter": "STREAM goal-free without soft ORCA",
+         "stream_goal_nofilter_iid": "STREAM-goal † without soft ORCA, i.i.d. latent (rho = 0)",
+         "stream_nogoal_nofilter_iid": "STREAM goal-free without soft ORCA, i.i.d. latent (rho = 0)",
+         "stream_goal_ttc10": "STREAM-goal †, TTC-gated soft ORCA (T = 1.0 s)",
+         "stream_goal_ttc15": "STREAM-goal †, TTC-gated soft ORCA (T = 1.5 s)",
+         "stream_goal_iid": "STREAM-goal †, i.i.d. latent (rho = 0)",
+         "stream_goal_orcapub": "STREAM-goal †, soft ORCA with published ORCA parameters (r = 0.15 m)",
+         "stream_goal_orcagen": "STREAM-goal †, soft ORCA with published ORCA parameters (r = 0.3 m)"}
 
 
 # ----------------------------------------------------------------------------- windows
@@ -123,12 +142,17 @@ def make_sim(method: str, set_name: str, device: str):
                 fns[dataset] = wrap(make_predictor(f"official:{dataset}", device), 4)
             return fns[dataset](x, n, seed=seed)
         return per_fold
-    m = re.fullmatch(r"(stream_[a-z_]+)_s(\d)", method)
+    m = re.fullmatch(r"(stream_[a-z0-9_]+)_s(\d)", method)
     if m and m.group(1) in VARIANT:
         path = RUNS / VARIANT[m.group(1)].format(k=m.group(2)) / "checkpoints/best.pt"
         model = S.Stars(path, device=device).with_oversample(1)
-        if m.group(1) != "stream_goal_nofilter":
-            model = model.with_executor(H.executor(cal["hybrid"]["orcas"], sfm_p, orca_p, orca_r))
+        rev = REVISION.get(m.group(1), {})
+        if m.group(1) != "stream_goal_nofilter" and rev.get("filter", True):
+            spec = {**cal["hybrid"]["orcas"], **({"ttc": rev["ttc"]} if "ttc" in rev else {}),
+                    **({"radius": rev["radius"]} if "radius" in rev else {})}
+            model = model.with_executor(H.executor(spec, sfm_p, S.ORCA_PUBLISHED if rev.get("orca") == "published" else orca_p, orca_r))
+        if "rho" in rev:
+            model.intent_correlation = float(rev["rho"])
         return model
     raise KeyError(method)
 
@@ -190,8 +214,27 @@ class DiagExecutor:
         return nxt, state
 
 
-def simulate(fn, wins, seed: int) -> dict:
+class WindowDiagExecutor(DiagExecutor):
+    """``DiagExecutor`` that keeps, per executed step, the [B, N] mask of agents whose executed step differs from the
+    proposed one by > ``MOVED`` m (so counts can be restricted to each window's own steps / agents)."""
+    MOVED = 1e-3
+
+    def start(self, x):
+        self.moved = []
+        return super().start(x)
+
+    def step(self, state, cur, plan, node_mask):
+        nxt, state = self.inner.step(state, cur, plan, node_mask)
+        d = torch.linalg.norm(nxt.double().cpu() - plan[:, :, 0].double().cpu(), dim=-1)
+        self.moved.append(((d > self.MOVED) & self._agents).numpy())
+        return nxt, state
+
+
+def simulate(fn, wins, seed: int, diag: dict | None = None) -> dict:
+    """``diag`` (dict, STREAM with an executor only): filled with {scene_id: [N, steps] executed step modified}."""
     out = {}
+    if diag is not None:
+        fn = fn.with_executor(WindowDiagExecutor(fn.executor))
     order = sorted(wins, key=lambda w: (w.dataset, w.recording, len(w.agent_ids)))
     groups, cur = [], []
     for w in order:   # never mix datasets in a batch (per-fold checkpoints)
@@ -202,8 +245,11 @@ def simulate(fn, wins, seed: int) -> dict:
     groups += [cur] if cur else []
     for g in groups:
         traj = fn(S.pad(g), D.MAX_STEPS, seed=seed, dataset=g[0].dataset)
+        moved = np.stack(fn.executor.moved, 2) if diag is not None else None          # [B, N, steps]
         for b, w in enumerate(g):
             out[w.scene_id] = np.asarray(traj[b, :len(w.agent_ids), :w.steps], np.float32)
+            if diag is not None:
+                diag[w.scene_id] = moved[b, :len(w.agent_ids), :w.steps]
     return out
 
 
@@ -223,8 +269,13 @@ def cmd_sim(args) -> None:
             else:
                 fn = fn or make_sim(method, args.set, args.device)
                 start = time.perf_counter()
-                trajs = simulate(fn, wins, seed)
+                diag = {} if args.diag and getattr(fn, "executor", None) is not None else None
+                trajs = simulate(fn, wins, seed, diag)
                 print(f"{method} r{seed}: {time.perf_counter() - start:.0f} s", flush=True)
+                if diag is not None:
+                    ddir = args.out / "filter_diag"
+                    ddir.mkdir(exist_ok=True)
+                    np.savez_compressed(ddir / f"{method}_r{seed}.npz", **diag)
             tmp = path.with_suffix(".tmp.npz")
             np.savez_compressed(tmp, **trajs)
             tmp.rename(path)
@@ -308,6 +359,17 @@ def cmd_metrics(args) -> None:
     for p in files:
         name, seed = re.fullmatch(r"(.+)_r(\d+)", p.stem).groups()
         by_model.setdefault(name, []).append(p)
+    old = None
+    if args.reuse:   # metrics dir of the same window set: methods scored there are copied, not re-scored
+        old = pd.read_csv(args.reuse / "per_window.csv.gz")
+        keep = set(old.method) & set(by_model)
+        rows = old[old.method.isin(keep)].to_dict("records")
+        with np.load(args.reuse / "kinematics.npz") as f:
+            kin = {tuple(k.split("|")[:2]) + (float(k.split("|")[2]), k.split("|")[3]): [f[k]] for k in f.files
+                   if k.split("|")[0] in keep}
+        kin = {(m, int(sd), h, q): v for (m, sd, h, q), v in kin.items()}
+        div = pd.read_csv(args.reuse / "diversity.csv").query("model in @keep").to_dict("records")
+        by_model = {k: v for k, v in by_model.items() if k not in keep}
     for name, paths in sorted(by_model.items()):
         for p in paths:
             with np.load(p) as f:
@@ -331,7 +393,7 @@ def cmd_metrics(args) -> None:
 
 
 def model_of(method: str) -> tuple[str, int | None]:
-    m = re.fullmatch(r"(stream_[a-z_]+)_s(\d)", method)
+    m = re.fullmatch(r"(stream_[a-z0-9_]+)_s(\d)", method)
     return (m.group(1), int(m.group(2))) if m else (method, None)
 
 
@@ -463,7 +525,10 @@ def cmd_stats(args) -> None:
     pairs = [("stream_goal", "sfm"), ("stream_goal", "orca"), ("stream_goal", "cv"), ("stream_goal", "stream_nogoal"),
              ("stream_goal", "socialvae"), ("stream_goal", "socialvae_orcas"), ("stream_goal", "sfm_cvgoal"), ("stream_goal", "orca_cvgoal"), ("stream_nogoal", "cv"), ("stream_nogoal", "sfm_cvgoal"),
              ("stream_nogoal", "orca_cvgoal"), ("stream_nogoal", "socialvae"), ("stream_goal", "stream_goal_nofilter"),
-             ("stream_goal", "stream_goal_norft")]
+             ("stream_goal", "stream_goal_norft")] + [(v, r.get("base", "stream_goal")) for v, r in REVISION.items()] + \
+            [(a, b) for a in ("stream_goal_nofilter", "stream_nogoal_nofilter")
+             for b in ("sfm", "orca", "cv", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas")] + \
+            [("stream_goal_nofilter", "stream_nogoal_nofilter")]
     have = {model_of(m)[0] for m in per.method.unique()}
     out = []
     for a, b in pairs:
@@ -498,6 +563,8 @@ def main(argv=None):
     p.add_argument("--seeds", type=int, default=5)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--max-windows", type=int)
+    p.add_argument("--reuse", type=Path, help="metrics: copy already-scored methods from this metrics dir")
+    p.add_argument("--diag", action="store_true", help="sim: also save per-agent-step filter modifications (STREAM)")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)

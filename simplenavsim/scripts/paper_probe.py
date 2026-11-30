@@ -129,11 +129,16 @@ def physics(kind, x, steps, forced, scr, sfm_p, orca_p, orca_r):
     return np.stack(out, 2)
 
 
-def run_model(name, wins, forced, scr, seed, device):
-    """Positions [N, STEPS, 2] per window; forced agents pinned to their scripts."""
+def run_model(name, wins, forced, scr, seed, device, diag=None):
+    """Positions [N, STEPS, 2] per window; forced agents pinned to their scripts. ``diag`` (list, STREAM only): gets
+    one [N, STEPS] mask per window of agent-steps whose executed step was modified by the filter (> 1 mm)."""
     cal = P.calibration()
     sfm_p, (orca_p, orca_r) = S.calibrated(cal["sfm"], "sfm"), S.calibrated(cal["orca"], "orca")
     model = P.make_sim(name, "ethucy", device) if name.startswith("stream") else None
+    if diag is not None and model is not None and model.executor is not None:
+        model = model.with_executor(P.WindowDiagExecutor(model.executor))
+    else:
+        diag = None
     out = []
     for a in range(0, len(wins), 16):
         g = wins[a:a + 16]
@@ -150,6 +155,9 @@ def run_model(name, wins, forced, scr, seed, device):
             fmt = torch.as_tensor(fm, device=model.device)
             sct = torch.as_tensor(sc[:, :, 1:], dtype=torch.float32, device=model.device)
             traj = model(x, STEPS, seed=seed, hook=lambda k, nxt: torch.where(fmt[..., None], sct[:, :, k], nxt))
+            if diag is not None:
+                moved = np.stack(model.executor.moved, 2)
+                diag += [moved[b, :len(w.agent_ids)] for b, w in enumerate(g)]
         out += [traj[b, :len(w.agent_ids)] for b, w in enumerate(g)]
     return out
 
@@ -169,17 +177,24 @@ def cmd_sim(args):
                 scr.append(xy)
             models = [("replay", None), ("sfm", 0), ("orca", 0)] + [(f"stream_goal_s{k}", 0) for k in P.SEEDS] + \
                      [(f"stream_goal_nofilter_s{k}", 0) for k in P.SEEDS]
+            if args.models:
+                models = [(m, None if m == "replay" else 0) for m in args.models.split(",")]
             for name, seed in models:
+                dg = [] if args.diag else None
                 if name == "replay":
                     unp = [w.future[:, :STEPS] for w in base]
                     per = [w.future[:, :STEPS] for w in pert]
                 else:
                     unp = run_model(name, base, [None] * len(base), [None] * len(base), seed, args.device)
-                    per = run_model(name, pert, forced, scr, seed, args.device)
-                for (w, j), u, p, i, xy in zip(sel, unp, per, forced, scr):
+                    per = run_model(name, pert, forced, scr, seed, args.device, dg)
+                for e, ((w, j), u, p, i, xy) in enumerate(zip(sel, unp, per, forced, scr)):
                     rows.append({"set": set_name, "scene_id": w.scene_id, "kind": kind, "model": name, "target": j,
                                  **probe_metrics(w, j, u[j], p[j], xy[D.OBS:D.OBS + STEPS],
                                                  np.delete(p, [i, j], 0))})
+                    if dg:   # filter-modified agent-steps of the perturbed rollout, scripted agent excluded
+                        keep = np.delete(dg[e], i, 0)
+                        rows[-1].update(modified_steps=int(keep.sum()), agent_steps=int(keep.size),
+                                        target_modified_steps=int(dg[e][j].sum()))
                 print(set_name, kind, name, flush=True)
     pd.DataFrame(rows).to_csv(args.out / "probe_episodes.csv", index=False)
 
@@ -239,6 +254,8 @@ def main():
     ap.add_argument("stage", choices=["sim", "table"])
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--models", default="", help="sim: comma-separated models (default: the paper set)")
+    ap.add_argument("--diag", action="store_true", help="sim: record filter-modified agent-steps (STREAM)")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     {"sim": cmd_sim, "table": cmd_table}[args.stage](args)
