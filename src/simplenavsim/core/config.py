@@ -69,6 +69,21 @@ def make_pedestrian_model(config: dict | None):
         path = Path(spec.pop("checkpoint"))
         path = path if path.is_absolute() else CONFIG_DIR.parents[1] / path
         return StarsCrowdModel(path, **spec)
+    if name == "orca":
+        from simplenavsim.pedestrians.orca import OrcaModel
+
+        return OrcaModel(**dict(config.pop("orca", None) or {}))
+    if name == "stream_crowd":
+        from simplenavsim.pedestrians.stream_crowd import StreamCrowdModel
+
+        spec = dict(config.pop("stream_crowd", None) or {})
+        path = Path(spec.pop("checkpoint"))
+        path = path if path.is_absolute() else CONFIG_DIR.parents[1] / path
+        return StreamCrowdModel(path, **spec)
+    if name == "socialvae_crowd":
+        from simplenavsim.pedestrians.socialvae_crowd import SocialVaeCrowdModel
+
+        return SocialVaeCrowdModel(**dict(config.pop("socialvae_crowd", None) or {}))
     raise ValueError(f"Unknown pedestrian model {name!r}")
 
 
