@@ -126,15 +126,15 @@ def boot(values: np.ndarray, reps: int = 2000, seed: int = 0):
     return mean, float(lo), float(hi)
 
 
-def groups():
+def groups(seeds=C.SEEDS):
     """row label -> (description, [policy labels])."""
     out = {"default": ("Default weights (no training)", ["default"]),
-           "random": ("Random weights (CMA-ES starting points, seeds 0-2)", [f"random_s{s}" for s in C.SEEDS]),
+           "random": ("Random weights (CMA-ES starting points, seeds 0-2)", [f"random_s{s}" for s in seeds]),
            "v4": ("Old v4 (CMA-ES in the old STEPS-only STARS crowd, old objective)", ["v4"])}
     for learner in ("ppo", "cmaes"):
         for sim in C.TRAIN_SIMS:
             out[f"{learner}_{sim}"] = (f"{'PPO subgoals' if learner == 'ppo' else 'CMA-ES weights'}, trained in "
-                                       f"{C.SIM_NAMES[sim]}", [f"{learner}_{sim}_s{s}" for s in C.SEEDS])
+                                       f"{C.SIM_NAMES[sim]}", [f"{learner}_{sim}_s{s}" for s in seeds])
     return out
 
 
@@ -164,7 +164,7 @@ def fmt(cell, scale, digits):
     return f"{m:.{digits}f} [{lo:.{digits}f}, {hi:.{digits}f}]"
 
 
-def report(out_dir: Path):
+def report(out_dir: Path, seeds=C.SEEDS):
     out_dir.mkdir(parents=True, exist_ok=True)
     sean_fn, sean_sha = load_sean_metrics()
     ev = C.OUT / "eval"
@@ -184,7 +184,7 @@ def report(out_dir: Path):
         kinds = scene["kinds"]
     sims = [s for s in C.EVAL_SIMS if any(k[0] == s for k in data)]
     summary, complete = {}, {}
-    for g, (desc, labels) in groups().items():
+    for g, (desc, labels) in groups(seeds).items():
         for sim in sims:
             have = [l for l in labels if (sim, l) in data]
             complete[(g, sim)] = len(have) == len(labels)
@@ -207,7 +207,7 @@ def report(out_dir: Path):
              "scenes × 3 policy seeds (one seed for default and v4). Rows: where the policy was trained; columns: where it",
              "is evaluated. — = not (yet) complete for every seed. Supplementary columns evaluate in STREAM† model seeds 2",
              "and 3 (training always used model seed 1).", ""]
-    gr = groups()
+    gr = groups(seeds)
     for key, label, scale, digits, _ in METRICS:
         lines += [f"## {label}", ""]
         cols = main_sims + extra_sims

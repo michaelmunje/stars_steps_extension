@@ -231,11 +231,12 @@ def main():
     q.add_argument("--per-kind", type=int, default=30)
     rep = sub.add_parser("report")
     rep.add_argument("--out", type=Path, default=C.ROOT / "docs/results/policy_matrix_2026-11-30")
+    rep.add_argument("--seeds", type=int, nargs="+", default=list(C.SEEDS), help="interim status: a subset of seeds")
     args = p.parse_args()
     setup_logging()
     if args.cmd == "report":
         from simplenavsim.policy_matrix.report import report
-        report(args.out)
+        report(args.out, tuple(args.seeds))
         return
     {"cmaes": cmd_cmaes, "ppo": cmd_ppo, "eval": cmd_eval}[args.cmd](args)
 
