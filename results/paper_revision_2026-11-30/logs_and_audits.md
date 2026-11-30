@@ -114,7 +114,7 @@ Sources are summarised in `EX/export.md:L41–49`.
 | B+RFT − B (S4) | S4 | ADE 4.8 / 8 / 12 s | 0.493 / 0.959 / 1.607 | 0.685 / 1.452 / 2.550 | −0.192 / −0.493 / −0.944 (each seed CI excludes 0) | per-seed only | `EX/export.md:L81–84`; `paired_3seed.csv:L77–L79` |
 
 Notes:
-- `EX/export.md:L459` (caveat 1) prints the L5 − L4 CI as [−0.056, −0.042]. The full-precision upper bound is
+- `EX/export.md:L454` (caveat 1) prints the L5 − L4 CI as [−0.056, −0.042]. The full-precision upper bound is
   −0.04150 (`ladder_paired.csv:L22`), which rounds to **−0.041**, as in `export.md:L64`.
 - The S3 closed loop has no <0.4 m contact rate with groups excluded.
 
@@ -384,5 +384,5 @@ agents are simulated for all `w.steps` steps (`paper_bench.py:204–206`; `sim.p
    **scored at that horizon**: `metrics.window_metrics` passes `pred[s]` to `contacts` (`realism/metrics.py:96, 103`).
 2. Table II's STREAM (protocol B, end-to-end `ep_pre4` + LOSO, no SSL, no RFT, goal-free) is a different model from
    Table I's STREAM (SSL two-stage + RFT). The paper text should not describe them as one model.
-3. `EX/export.md:L459` prints L5 − L4 as [−0.056, −0.042]. The source value rounds to −0.041 (`ladder_paired.csv:L22`).
+3. `EX/export.md:L454` prints L5 − L4 as [−0.056, −0.042]. The source value rounds to −0.041 (`ladder_paired.csv:L22`).
 4. The soft filter was calibrated with STARS A seed 1, not with STREAM (`calibration.json` `soft_grid.base`).
