@@ -1,0 +1,388 @@
+{
+ "gpu": "NVIDIA GB200",
+ "nvidia_smi": "GPU 0: NVIDIA GB200 (UUID: GPU-f2bc76a5-0103-5812-c9e0-cec19ec3e4a5)\nGPU 1: NVIDIA GB200 (UUID: GPU-81599859-4ff1-ca67-504a-896f2ddf40f5)\nGPU 2: NVIDIA GB200 (UUID: GPU-13097547-9ca8-711a-da7e-70887cecbca1)\nGPU 3: NVIDIA GB200 (UUID: GPU-820578b3-f168-4825-89dd-360b7c447e7c)",
+ "cpu": "Neoverse-V2",
+ "cpus": "144",
+ "torch": "2.9.1+cu130",
+ "steps": 50,
+ "rows": [
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(a) STREAM network forward only",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 713.1857555359602,
+   "ms_per_step": 7.131857555359602
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(a) STREAM goal-free network forward only",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 687.1008118614554,
+   "ms_per_step": 6.871008118614554
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(a') STREAM closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 1,
+   "us_per_agent_step": 1071.193166077137,
+   "ms_per_step": 10.71193166077137
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(a') STREAM goal-free closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 1,
+   "us_per_agent_step": 1033.974195830524,
+   "ms_per_step": 10.33974195830524
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(b) STREAM closed-loop step + soft ORCA filter",
+   "device": "gpu + cpu filter",
+   "threads": 1,
+   "us_per_agent_step": 1437.8604823723435,
+   "ms_per_step": 14.378604823723435
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s)",
+   "device": "gpu + cpu filter",
+   "threads": 1,
+   "us_per_agent_step": 1444.872903637588,
+   "ms_per_step": 14.44872903637588
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(c) ORCA (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 1,
+   "us_per_agent_step": 373.4657857567072,
+   "ms_per_step": 3.734657857567072
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(d) SFM (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 1,
+   "us_per_agent_step": 135.63759438693523,
+   "ms_per_step": 1.3563759438693523
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(a') STREAM closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 1069.4059003144503,
+   "ms_per_step": 10.694059003144503
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(a') STREAM goal-free closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 1033.7060997262597,
+   "ms_per_step": 10.337060997262597
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(b) STREAM closed-loop step + soft ORCA filter",
+   "device": "gpu + cpu filter",
+   "threads": 16,
+   "us_per_agent_step": 1426.5684448182583,
+   "ms_per_step": 14.265684448182583
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s)",
+   "device": "gpu + cpu filter",
+   "threads": 16,
+   "us_per_agent_step": 1432.3625601828098,
+   "ms_per_step": 14.323625601828098
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(c) ORCA (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 16,
+   "us_per_agent_step": 377.6055006310344,
+   "ms_per_step": 3.7760550063103437
+  },
+  {
+   "N": 10,
+   "window": "eth-seq_eth-50",
+   "part": "(d) SFM (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 16,
+   "us_per_agent_step": 132.9896580427885,
+   "ms_per_step": 1.329896580427885
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(a) STREAM network forward only",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 381.8535031750798,
+   "ms_per_step": 7.6370700635015965
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(a) STREAM goal-free network forward only",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 370.0084718875587,
+   "ms_per_step": 7.400169437751174
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(a') STREAM closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 1,
+   "us_per_agent_step": 565.1527941226959,
+   "ms_per_step": 11.303055882453918
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(a') STREAM goal-free closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 1,
+   "us_per_agent_step": 547.2770696505904,
+   "ms_per_step": 10.945541393011808
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(b) STREAM closed-loop step + soft ORCA filter",
+   "device": "gpu + cpu filter",
+   "threads": 1,
+   "us_per_agent_step": 911.2253142520785,
+   "ms_per_step": 18.22450628504157
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s)",
+   "device": "gpu + cpu filter",
+   "threads": 1,
+   "us_per_agent_step": 941.6969818994403,
+   "ms_per_step": 18.833939637988806
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(c) ORCA (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 1,
+   "us_per_agent_step": 310.4051356203854,
+   "ms_per_step": 6.208102712407708
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(d) SFM (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 1,
+   "us_per_agent_step": 72.77172803878784,
+   "ms_per_step": 1.4554345607757568
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(a') STREAM closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 562.0594481006265,
+   "ms_per_step": 11.24118896201253
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(a') STREAM goal-free closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 541.587243322283,
+   "ms_per_step": 10.83174486644566
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(b) STREAM closed-loop step + soft ORCA filter",
+   "device": "gpu + cpu filter",
+   "threads": 16,
+   "us_per_agent_step": 919.1348226740956,
+   "ms_per_step": 18.382696453481913
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s)",
+   "device": "gpu + cpu filter",
+   "threads": 16,
+   "us_per_agent_step": 954.3920629657805,
+   "ms_per_step": 19.08784125931561
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(c) ORCA (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 16,
+   "us_per_agent_step": 331.47167786955833,
+   "ms_per_step": 6.629433557391167
+  },
+  {
+   "N": 20,
+   "window": "univ-students003-411",
+   "part": "(d) SFM (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 16,
+   "us_per_agent_step": 73.01748869940639,
+   "ms_per_step": 1.4603497739881277
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(a) STREAM network forward only",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 152.8822911903262,
+   "ms_per_step": 7.644114559516311
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(a) STREAM goal-free network forward only",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 146.9615451991558,
+   "ms_per_step": 7.34807725995779
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(a') STREAM closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 1,
+   "us_per_agent_step": 228.86321879923344,
+   "ms_per_step": 11.443160939961672
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(a') STREAM goal-free closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 1,
+   "us_per_agent_step": 223.94603118300438,
+   "ms_per_step": 11.197301559150219
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(b) STREAM closed-loop step + soft ORCA filter",
+   "device": "gpu + cpu filter",
+   "threads": 1,
+   "us_per_agent_step": 398.1562988832593,
+   "ms_per_step": 19.907814944162965
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s)",
+   "device": "gpu + cpu filter",
+   "threads": 1,
+   "us_per_agent_step": 399.4730483740568,
+   "ms_per_step": 19.97365241870284
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(c) ORCA (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 1,
+   "us_per_agent_step": 196.2758308276534,
+   "ms_per_step": 9.81379154138267
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(d) SFM (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 1,
+   "us_per_agent_step": 34.76569410413504,
+   "ms_per_step": 1.7382847052067518
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(a') STREAM closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 230.24032078683376,
+   "ms_per_step": 11.512016039341688
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(a') STREAM goal-free closed-loop step, no filter",
+   "device": "gpu",
+   "threads": 16,
+   "us_per_agent_step": 224.18334372341633,
+   "ms_per_step": 11.209167186170816
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(b) STREAM closed-loop step + soft ORCA filter",
+   "device": "gpu + cpu filter",
+   "threads": 16,
+   "us_per_agent_step": 409.4943154603243,
+   "ms_per_step": 20.474715773016214
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s)",
+   "device": "gpu + cpu filter",
+   "threads": 16,
+   "us_per_agent_step": 412.12142799049616,
+   "ms_per_step": 20.606071399524808
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(c) ORCA (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 16,
+   "us_per_agent_step": 211.55234668403864,
+   "ms_per_step": 10.577617334201932
+  },
+  {
+   "N": 50,
+   "window": "univ-students001-141",
+   "part": "(d) SFM (calibrated, oracle goal)",
+   "device": "cpu",
+   "threads": 16,
+   "us_per_agent_step": 36.19847558438778,
+   "ms_per_step": 1.809923779219389
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+N,window,part,device,threads,us_per_agent_step,ms_per_step
+10,eth-seq_eth-50,(a) STREAM network forward only,gpu,16,713.1857555359602,7.131857555359602
+10,eth-seq_eth-50,(a) STREAM goal-free network forward only,gpu,16,687.1008118614554,6.871008118614554
+10,eth-seq_eth-50,"(a') STREAM closed-loop step, no filter",gpu,1,1071.193166077137,10.71193166077137
+10,eth-seq_eth-50,"(a') STREAM goal-free closed-loop step, no filter",gpu,1,1033.974195830524,10.33974195830524
+10,eth-seq_eth-50,(b) STREAM closed-loop step + soft ORCA filter,gpu + cpu filter,1,1437.8604823723435,14.378604823723435
+10,eth-seq_eth-50,(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s),gpu + cpu filter,1,1444.872903637588,14.44872903637588
+10,eth-seq_eth-50,"(c) ORCA (calibrated, oracle goal)",cpu,1,373.4657857567072,3.734657857567072
+10,eth-seq_eth-50,"(d) SFM (calibrated, oracle goal)",cpu,1,135.63759438693523,1.3563759438693523
+10,eth-seq_eth-50,"(a') STREAM closed-loop step, no filter",gpu,16,1069.4059003144503,10.694059003144503
+10,eth-seq_eth-50,"(a') STREAM goal-free closed-loop step, no filter",gpu,16,1033.7060997262597,10.337060997262597
+10,eth-seq_eth-50,(b) STREAM closed-loop step + soft ORCA filter,gpu + cpu filter,16,1426.5684448182583,14.265684448182583
+10,eth-seq_eth-50,(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s),gpu + cpu filter,16,1432.3625601828098,14.323625601828098
+10,eth-seq_eth-50,"(c) ORCA (calibrated, oracle goal)",cpu,16,377.6055006310344,3.7760550063103437
+10,eth-seq_eth-50,"(d) SFM (calibrated, oracle goal)",cpu,16,132.9896580427885,1.329896580427885
+20,univ-students003-411,(a) STREAM network forward only,gpu,16,381.8535031750798,7.6370700635015965
+20,univ-students003-411,(a) STREAM goal-free network forward only,gpu,16,370.0084718875587,7.400169437751174
+20,univ-students003-411,"(a') STREAM closed-loop step, no filter",gpu,1,565.1527941226959,11.303055882453918
+20,univ-students003-411,"(a') STREAM goal-free closed-loop step, no filter",gpu,1,547.2770696505904,10.945541393011808
+20,univ-students003-411,(b) STREAM closed-loop step + soft ORCA filter,gpu + cpu filter,1,911.2253142520785,18.22450628504157
+20,univ-students003-411,(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s),gpu + cpu filter,1,941.6969818994403,18.833939637988806
+20,univ-students003-411,"(c) ORCA (calibrated, oracle goal)",cpu,1,310.4051356203854,6.208102712407708
+20,univ-students003-411,"(d) SFM (calibrated, oracle goal)",cpu,1,72.77172803878784,1.4554345607757568
+20,univ-students003-411,"(a') STREAM closed-loop step, no filter",gpu,16,562.0594481006265,11.24118896201253
+20,univ-students003-411,"(a') STREAM goal-free closed-loop step, no filter",gpu,16,541.587243322283,10.83174486644566
+20,univ-students003-411,(b) STREAM closed-loop step + soft ORCA filter,gpu + cpu filter,16,919.1348226740956,18.382696453481913
+20,univ-students003-411,(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s),gpu + cpu filter,16,954.3920629657805,19.08784125931561
+20,univ-students003-411,"(c) ORCA (calibrated, oracle goal)",cpu,16,331.47167786955833,6.629433557391167
+20,univ-students003-411,"(d) SFM (calibrated, oracle goal)",cpu,16,73.01748869940639,1.4603497739881277
+50,univ-students001-141,(a) STREAM network forward only,gpu,16,152.8822911903262,7.644114559516311
+50,univ-students001-141,(a) STREAM goal-free network forward only,gpu,16,146.9615451991558,7.34807725995779
+50,univ-students001-141,"(a') STREAM closed-loop step, no filter",gpu,1,228.86321879923344,11.443160939961672
+50,univ-students001-141,"(a') STREAM goal-free closed-loop step, no filter",gpu,1,223.94603118300438,11.197301559150219
+50,univ-students001-141,(b) STREAM closed-loop step + soft ORCA filter,gpu + cpu filter,1,398.1562988832593,19.907814944162965
+50,univ-students001-141,(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s),gpu + cpu filter,1,399.4730483740568,19.97365241870284
+50,univ-students001-141,"(c) ORCA (calibrated, oracle goal)",cpu,1,196.2758308276534,9.81379154138267
+50,univ-students001-141,"(d) SFM (calibrated, oracle goal)",cpu,1,34.76569410413504,1.7382847052067518
+50,univ-students001-141,"(a') STREAM closed-loop step, no filter",gpu,16,230.24032078683376,11.512016039341688
+50,univ-students001-141,"(a') STREAM goal-free closed-loop step, no filter",gpu,16,224.18334372341633,11.209167186170816
+50,univ-students001-141,(b) STREAM closed-loop step + soft ORCA filter,gpu + cpu filter,16,409.4943154603243,20.474715773016214
+50,univ-students001-141,(b') STREAM closed-loop step + TTC-gated soft ORCA (T = 1.5 s),gpu + cpu filter,16,412.12142799049616,20.606071399524808
+50,univ-students001-141,"(c) ORCA (calibrated, oracle goal)",cpu,16,211.55234668403864,10.577617334201932
+50,univ-students001-141,"(d) SFM (calibrated, oracle goal)",cpu,16,36.19847558438778,1.809923779219389

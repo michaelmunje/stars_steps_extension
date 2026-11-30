@@ -254,8 +254,8 @@ def set_table(args, set_name, rows, pairs, title, fname, realism=False, diag_dir
     lines = [f"## {title}", "", f"{n} {set_name} windows; STREAM rows: 3 training seeds x 5 rollout seeds (pooled = mean of per-seed "
              "expectations); 95% CI = paired stratified block bootstrap (blocks of 50 steps, 2,000 reps).", "",
              "| Row | ADE 4.8 s (m) | ADE 8 s (m) | ADE 12 s (m) | FDE 8 s (m) | contact < 0.2 m @ 8 s (%) | contact < 0.4 m @ 8 s (%) | goal reached (%) | freezing (%) |"
-             + (" modified agent-steps (%) |" if diag_dir else ""),
-             "|---|---|---|---|---|---|---|---|---|" + ("---|" if diag_dir else "")]
+             + (" modified agent-steps (%) |" if diag_dir is not None else ""),
+             "|---|---|---|---|---|---|---|---|---|" + ("---|" if diag_dir is not None else "")]
     shares = {}
     for v in rows:
         def g(metric, h, scale=1.0):
@@ -266,7 +266,7 @@ def set_table(args, set_name, rows, pairs, title, fname, realism=False, diag_dir
             return fmt(scale * r.value, scale * r.ci_low, scale * r.ci_high, 3 if scale == 1 else 1)
         cells = [g("ade", 4.8), g("ade", 8.0), g("ade", 12.0), g("fde", 8.0), g("contact20", 8.0, 100), g("contact40", 8.0, 100),
                  g("goal_reached", -1.0, 100), g("frozen", -1.0, 100)]
-        if diag_dir:
+        if diag_dir is not None:
             per_seed = [filter_share(diag_dir.get(v, edir), f"{v}_s{k}", boot, wf) for k in P.SEEDS]
             if all(x is not None for x in per_seed):
                 shares[v] = per_seed
@@ -422,15 +422,19 @@ def cmd_tables(args):
                   "Experiment 10: i.i.d. latent (rho = 0) vs AR(1) rho = 0.8, no filter", "exp10_iid_nofilter.md", realism=True)
     if "probe" in parts:
         probe_table(args)
-    rep = args.out / "ethucy_repro"
     if "ttc" in parts:
-        set_table(args, "ethucy", ["stream_goal", "stream_goal_ttc10", "stream_goal_ttc15"],
-                  [("stream_goal_ttc10", "stream_goal"), ("stream_goal_ttc15", "stream_goal")],
-                  "Experiment 9b: TTC-gated soft ORCA on ETH/UCY", "exp9b_ttc_ethucy.md", diag_dir={"stream_goal": rep})
+        set_table(args, "ethucy", ["stream_goal", "stream_goal_rerun", "stream_goal_ttc10", "stream_goal_ttc15"],
+                  [("stream_goal_rerun", "stream_goal"), ("stream_goal_ttc10", "stream_goal_rerun"), ("stream_goal_ttc15", "stream_goal_rerun"),
+                   ("stream_goal_ttc10", "stream_goal"), ("stream_goal_ttc15", "stream_goal")],
+                  "Experiment 9b: TTC-gated soft ORCA on ETH/UCY", "exp9b_ttc_ethucy.md", diag_dir={})
     if "orca" in parts:
-        set_table(args, "ethucy", ["stream_goal", "stream_goal_orcapub", "stream_goal_orcagen"],
-                  [("stream_goal_orcapub", "stream_goal"), ("stream_goal_orcagen", "stream_goal")],
-                  "Experiment 12: generic ORCA parameters in the filter", "exp12_generic_orca.md", diag_dir={"stream_goal": rep})
+        set_table(args, "ethucy", ["stream_goal", "stream_goal_rerun", "stream_goal_orcapub", "stream_goal_orcagen"],
+                  [("stream_goal_orcapub", "stream_goal_rerun"), ("stream_goal_orcagen", "stream_goal_rerun"),
+                   ("stream_goal_orcapub", "stream_goal"), ("stream_goal_orcagen", "stream_goal")],
+                  "Experiment 12: generic ORCA parameters in the filter", "exp12_generic_orca.md", diag_dir={})
+    if "iidf" in parts:
+        set_table(args, "ethucy", ["stream_goal", "stream_goal_iid"], [("stream_goal_iid", "stream_goal")],
+                  "Experiment 10 (reference, with soft ORCA): i.i.d. latent vs rho = 0.8", "exp10_iid_filtered.md", diag_dir={})
     if "runtime" in parts:
         runtime_table(args)
 

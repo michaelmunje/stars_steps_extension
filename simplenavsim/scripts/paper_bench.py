@@ -59,6 +59,8 @@ VARIANT = {"stream_goal": "ep_rft_tsg_s{k}", "stream_nogoal": "ep_rft_ts_s{k}",
 REVISION = {"stream_nogoal_nofilter": {"filter": False, "base": "stream_nogoal", "ckpt": "ep_rft_ts_s{k}"},
             "stream_goal_nofilter_iid": {"filter": False, "rho": 0.0, "base": "stream_goal_nofilter"},
             "stream_nogoal_nofilter_iid": {"filter": False, "rho": 0.0, "base": "stream_nogoal_nofilter", "ckpt": "ep_rft_ts_s{k}"},
+            # an identical re-run of stream_goal (same code / seeds, other GPU session): run-to-run noise floor
+            "stream_goal_rerun": {},
             "stream_goal_ttc10": {"ttc": 1.0}, "stream_goal_ttc15": {"ttc": 1.5}, "stream_goal_iid": {"rho": 0.0},
             "stream_goal_orcapub": {"orca": "published"}, "stream_goal_orcagen": {"orca": "published", "radius": 0.3}}
 VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()})
@@ -70,6 +72,7 @@ LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM
          "stream_nogoal_nofilter": "STREAM goal-free without soft ORCA",
          "stream_goal_nofilter_iid": "STREAM-goal † without soft ORCA, i.i.d. latent (rho = 0)",
          "stream_nogoal_nofilter_iid": "STREAM goal-free without soft ORCA, i.i.d. latent (rho = 0)",
+         "stream_goal_rerun": "STREAM-goal † (identical re-run)",
          "stream_goal_ttc10": "STREAM-goal †, TTC-gated soft ORCA (T = 1.0 s)",
          "stream_goal_ttc15": "STREAM-goal †, TTC-gated soft ORCA (T = 1.5 s)",
          "stream_goal_iid": "STREAM-goal †, i.i.d. latent (rho = 0)",
@@ -528,7 +531,8 @@ def cmd_stats(args) -> None:
              ("stream_goal", "stream_goal_norft")] + [(v, r.get("base", "stream_goal")) for v, r in REVISION.items()] + \
             [(a, b) for a in ("stream_goal_nofilter", "stream_nogoal_nofilter")
              for b in ("sfm", "orca", "cv", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas")] + \
-            [("stream_goal_nofilter", "stream_nogoal_nofilter")]
+            [("stream_goal_nofilter", "stream_nogoal_nofilter")] + \
+            [(v, "stream_goal_rerun") for v in ("stream_goal_ttc10", "stream_goal_ttc15", "stream_goal_orcapub", "stream_goal_orcagen")]
     have = {model_of(m)[0] for m in per.method.unique()}
     out = []
     for a, b in pairs:
