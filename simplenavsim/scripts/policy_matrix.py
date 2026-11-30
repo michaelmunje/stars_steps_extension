@@ -49,7 +49,8 @@ def setup(sim, device, max_envs=None):
 def cmd_cmaes(args):
     device = device_from(args.device)
     config, env, controller, evaluator, pool = setup(args.sim, device, args.max_envs)
-    cfg = cmaes_config(config, seed=args.seed, num_generations=args.generations)
+    cfg = cmaes_config(config, seed=args.seed, num_generations=args.generations, population_size=args.population,
+                       train_per_kind=args.train_per_kind, val_per_kind=args.val_per_kind)
     # Seed-study convention: CMA-ES seed s starts from random seed s's weights (train_cmaes.py --random-init s).
     cfg.initial = {**cfg.initial, **random_weights(controller.parameters, cfg.optimize, args.seed)}
     out = C.OUT / "train" / f"cmaes_{args.sim}_s{args.seed}"
@@ -103,7 +104,7 @@ def cmd_ppo(args):
     policy = SubgoalPolicy(controller, v4, net, hold=args.hold, max_offset=args.max_offset)
     evaluator = C.MatrixEvaluator(env, policy, Objective(), device=device, max_envs=evaluator.max_envs)
     optim = torch.optim.Adam(net.parameters(), lr=args.lr)
-    val = scenario_set("val", kinds, cm["val_per_kind"], dt=dt, duration=duration, pool=pool)
+    val = scenario_set("val", kinds, args.val_per_kind or cm["val_per_kind"], dt=dt, duration=duration, pool=pool)
     out = C.OUT / "train" / f"ppo_{args.sim}_s{args.seed}"
     out.mkdir(parents=True, exist_ok=True)
     state_file, start, best = out / "state.pt", 0, -float("inf")
@@ -215,7 +216,10 @@ def main():
         q.add_argument("--max-envs", type=int)
         if name != "eval":
             q.add_argument("--seed", type=int, required=True)
-    sub.choices["cmaes"].add_argument("--generations", type=int)
+    for flag in ("--generations", "--population", "--train-per-kind"):     # overrides for smoke tests
+        sub.choices["cmaes"].add_argument(flag, type=int)
+    for name in ("cmaes", "ppo"):
+        sub.choices[name].add_argument("--val-per-kind", type=int)
     q = sub.choices["ppo"]
     for flag, kind, default in (("--iterations", int, 200), ("--per-kind", int, 24), ("--eval-every", int, 5),
                                 ("--hold", int, 10), ("--max-offset", float, 3.0), ("--lr", float, 3e-4),
