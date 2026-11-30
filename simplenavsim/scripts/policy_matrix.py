@@ -112,9 +112,9 @@ def cmd_ppo(args):
         st = torch.load(state_file, map_location=device, weights_only=False)
         net.load_state_dict(st["net"]), optim.load_state_dict(st["optim"])
         start, best = st["iteration"], st["best"]
-        torch.set_rng_state(st["rng"])
+        torch.set_rng_state(st["rng"].cpu())
         if device.type == "cuda" and st.get("cuda_rng") is not None:
-            torch.cuda.set_rng_state(st["cuda_rng"])
+            torch.cuda.set_rng_state(st["cuda_rng"].cpu())
         print(f"resumed at iteration {start}", flush=True)
     log = (out / "progress.jsonl").open("a")
     for it in range(start, args.iterations + 1):
