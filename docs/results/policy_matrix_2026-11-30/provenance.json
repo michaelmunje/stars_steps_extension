@@ -1,0 +1,2494 @@
+{
+ "sean_metrics_source": "/scratch/09865/mmunje/stars-forecasting/docs/results/policy_transfer_2026-11-30/sean_eval.py",
+ "sean_metrics_sha256": "48f0a38e4c79603fcec5a89e9ef36c6f29ab8b7e6860680b08666ea91bd79528",
+ "episode_weights": {
+  "SPL": 1.0,
+  "C": -2.0,
+  "intimate_violation_rate": -1.0,
+  "personal_violation_rate": -0.2,
+  "normalized_time": -0.3,
+  "disruption_local": -1.0
+ },
+ "complete_cells": {
+  "default|replay": true,
+  "default|social_force": true,
+  "default|orca": true,
+  "default|socialvae": true,
+  "default|stream": true,
+  "default|stream_s2": true,
+  "default|stream_s3": true,
+  "random|replay": true,
+  "random|social_force": true,
+  "random|orca": true,
+  "random|socialvae": true,
+  "random|stream": true,
+  "random|stream_s2": true,
+  "random|stream_s3": true,
+  "v4|replay": true,
+  "v4|social_force": true,
+  "v4|orca": true,
+  "v4|socialvae": true,
+  "v4|stream": true,
+  "v4|stream_s2": true,
+  "v4|stream_s3": true,
+  "ppo_replay|replay": true,
+  "ppo_replay|social_force": true,
+  "ppo_replay|orca": true,
+  "ppo_replay|socialvae": true,
+  "ppo_replay|stream": true,
+  "ppo_replay|stream_s2": true,
+  "ppo_replay|stream_s3": true,
+  "ppo_social_force|replay": true,
+  "ppo_social_force|social_force": true,
+  "ppo_social_force|orca": true,
+  "ppo_social_force|socialvae": true,
+  "ppo_social_force|stream": true,
+  "ppo_social_force|stream_s2": true,
+  "ppo_social_force|stream_s3": true,
+  "ppo_orca|replay": true,
+  "ppo_orca|social_force": true,
+  "ppo_orca|orca": true,
+  "ppo_orca|socialvae": true,
+  "ppo_orca|stream": true,
+  "ppo_orca|stream_s2": true,
+  "ppo_orca|stream_s3": true,
+  "ppo_socialvae|replay": true,
+  "ppo_socialvae|social_force": true,
+  "ppo_socialvae|orca": true,
+  "ppo_socialvae|socialvae": true,
+  "ppo_socialvae|stream": true,
+  "ppo_socialvae|stream_s2": true,
+  "ppo_socialvae|stream_s3": true,
+  "ppo_stream|replay": true,
+  "ppo_stream|social_force": true,
+  "ppo_stream|orca": true,
+  "ppo_stream|socialvae": true,
+  "ppo_stream|stream": true,
+  "ppo_stream|stream_s2": true,
+  "ppo_stream|stream_s3": true,
+  "cmaes_replay|replay": true,
+  "cmaes_replay|social_force": true,
+  "cmaes_replay|orca": true,
+  "cmaes_replay|socialvae": true,
+  "cmaes_replay|stream": true,
+  "cmaes_replay|stream_s2": true,
+  "cmaes_replay|stream_s3": true,
+  "cmaes_social_force|replay": true,
+  "cmaes_social_force|social_force": true,
+  "cmaes_social_force|orca": true,
+  "cmaes_social_force|socialvae": true,
+  "cmaes_social_force|stream": true,
+  "cmaes_social_force|stream_s2": true,
+  "cmaes_social_force|stream_s3": true,
+  "cmaes_orca|replay": true,
+  "cmaes_orca|social_force": true,
+  "cmaes_orca|orca": true,
+  "cmaes_orca|socialvae": true,
+  "cmaes_orca|stream": true,
+  "cmaes_orca|stream_s2": true,
+  "cmaes_orca|stream_s3": true,
+  "cmaes_socialvae|replay": true,
+  "cmaes_socialvae|social_force": true,
+  "cmaes_socialvae|orca": true,
+  "cmaes_socialvae|socialvae": true,
+  "cmaes_socialvae|stream": true,
+  "cmaes_socialvae|stream_s2": true,
+  "cmaes_socialvae|stream_s3": true,
+  "cmaes_stream|replay": true,
+  "cmaes_stream|social_force": true,
+  "cmaes_stream|orca": true,
+  "cmaes_stream|socialvae": true,
+  "cmaes_stream|stream": true,
+  "cmaes_stream|stream_s2": true,
+  "cmaes_stream|stream_s3": true
+ },
+ "training": {
+  "cmaes_orca_s0": {
+   "done": true,
+   "best_generation": 165,
+   "best_val_objective": 0.6869444251060486,
+   "generations": 200
+  },
+  "cmaes_orca_s1": {
+   "done": true,
+   "best_generation": 170,
+   "best_val_objective": 0.6917412281036377,
+   "generations": 200
+  },
+  "cmaes_orca_s2": {
+   "done": true,
+   "best_generation": 175,
+   "best_val_objective": 0.6850069165229797,
+   "generations": 200
+  },
+  "cmaes_replay_s0": {
+   "done": true,
+   "best_generation": 160,
+   "best_val_objective": 0.7020338773727417,
+   "generations": 200
+  },
+  "cmaes_replay_s1": {
+   "done": true,
+   "best_generation": 155,
+   "best_val_objective": 0.6915867328643799,
+   "generations": 200
+  },
+  "cmaes_replay_s2": {
+   "done": true,
+   "best_generation": 160,
+   "best_val_objective": 0.700315535068512,
+   "generations": 200
+  },
+  "cmaes_social_force_s0": {
+   "done": true,
+   "best_generation": 150,
+   "best_val_objective": 0.5716742277145386,
+   "generations": 200
+  },
+  "cmaes_social_force_s1": {
+   "done": true,
+   "best_generation": 170,
+   "best_val_objective": 0.572717547416687,
+   "generations": 200
+  },
+  "cmaes_social_force_s2": {
+   "done": true,
+   "best_generation": 140,
+   "best_val_objective": 0.5679774284362793,
+   "generations": 200
+  },
+  "cmaes_socialvae_s0": {
+   "done": true,
+   "best_generation": 135,
+   "best_val_objective": 0.5312767624855042,
+   "generations": 200
+  },
+  "cmaes_socialvae_s1": {
+   "done": true,
+   "best_generation": 85,
+   "best_val_objective": 0.5368355512619019,
+   "generations": 200
+  },
+  "cmaes_socialvae_s2": {
+   "done": true,
+   "best_generation": 185,
+   "best_val_objective": 0.5582132935523987,
+   "generations": 200
+  },
+  "cmaes_stream_s0": {
+   "done": true,
+   "best_generation": 135,
+   "best_val_objective": 0.6238571405410767,
+   "generations": 200
+  },
+  "cmaes_stream_s1": {
+   "done": true,
+   "best_generation": 135,
+   "best_val_objective": 0.6122794151306152,
+   "generations": 200
+  },
+  "cmaes_stream_s2": {
+   "done": true,
+   "best_generation": 125,
+   "best_val_objective": 0.5948542952537537,
+   "generations": 200
+  },
+  "ppo_orca_s0": {
+   "done": true,
+   "best_iteration": 95,
+   "best_val_objective": 0.6502343416213989,
+   "iterations": 200
+  },
+  "ppo_orca_s1": {
+   "done": true,
+   "best_iteration": 75,
+   "best_val_objective": 0.6559566259384155,
+   "iterations": 200
+  },
+  "ppo_orca_s2": {
+   "done": true,
+   "best_iteration": 50,
+   "best_val_objective": 0.6518009901046753,
+   "iterations": 200
+  },
+  "ppo_replay_s0": {
+   "done": true,
+   "best_iteration": 155,
+   "best_val_objective": 0.649848222732544,
+   "iterations": 200
+  },
+  "ppo_replay_s1": {
+   "done": true,
+   "best_iteration": 175,
+   "best_val_objective": 0.6582969427108765,
+   "iterations": 200
+  },
+  "ppo_replay_s2": {
+   "done": true,
+   "best_iteration": 70,
+   "best_val_objective": 0.6767244935035706,
+   "iterations": 200
+  },
+  "ppo_social_force_s0": {
+   "done": true,
+   "best_iteration": 145,
+   "best_val_objective": 0.4726414084434509,
+   "iterations": 200
+  },
+  "ppo_social_force_s1": {
+   "done": true,
+   "best_iteration": 165,
+   "best_val_objective": 0.4624718725681305,
+   "iterations": 200
+  },
+  "ppo_social_force_s2": {
+   "done": true,
+   "best_iteration": 200,
+   "best_val_objective": 0.47509682178497314,
+   "iterations": 200
+  },
+  "ppo_socialvae_s0": {
+   "done": true,
+   "best_iteration": 60,
+   "best_val_objective": 0.41604265570640564,
+   "iterations": 200
+  },
+  "ppo_socialvae_s1": {
+   "done": true,
+   "best_iteration": 135,
+   "best_val_objective": 0.4305141568183899,
+   "iterations": 200
+  },
+  "ppo_socialvae_s2": {
+   "done": true,
+   "best_iteration": 30,
+   "best_val_objective": 0.42825132608413696,
+   "iterations": 200
+  },
+  "ppo_stream_s0": {
+   "done": true,
+   "best_iteration": 15,
+   "best_val_objective": 0.5387160181999207,
+   "iterations": 200
+  },
+  "ppo_stream_s1": {
+   "done": true,
+   "best_iteration": 65,
+   "best_val_objective": 0.5452442765235901,
+   "iterations": 200
+  },
+  "ppo_stream_s2": {
+   "done": true,
+   "best_iteration": 5,
+   "best_val_objective": 0.5480732321739197,
+   "iterations": 200
+  }
+ },
+ "evaluations": {
+  "replay/cmaes_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_orca_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.3
+  },
+  "replay/cmaes_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_orca_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.6
+  },
+  "replay/cmaes_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_orca_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 14.5
+  },
+  "replay/cmaes_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_replay_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.7
+  },
+  "replay/cmaes_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_replay_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.9
+  },
+  "replay/cmaes_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_replay_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.6
+  },
+  "replay/cmaes_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_social_force_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 13.0
+  },
+  "replay/cmaes_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_social_force_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.3
+  },
+  "replay/cmaes_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_social_force_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.0
+  },
+  "replay/cmaes_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_socialvae_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 21.4
+  },
+  "replay/cmaes_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_socialvae_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.0
+  },
+  "replay/cmaes_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_socialvae_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.3
+  },
+  "replay/cmaes_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_stream_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 13.6
+  },
+  "replay/cmaes_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_stream_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 11.6
+  },
+  "replay/cmaes_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/cmaes_stream_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.7
+  },
+  "replay/default": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/default.pkl",
+   "spec": [
+    "weights",
+    null
+   ],
+   "git": "886b90a",
+   "seconds": 42.9
+  },
+  "replay/ppo_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_orca_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.6
+  },
+  "replay/ppo_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_orca_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.7
+  },
+  "replay/ppo_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_orca_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.7
+  },
+  "replay/ppo_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_replay_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.2
+  },
+  "replay/ppo_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_replay_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.3
+  },
+  "replay/ppo_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_replay_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.5
+  },
+  "replay/ppo_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_social_force_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.0
+  },
+  "replay/ppo_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_social_force_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.1
+  },
+  "replay/ppo_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_social_force_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.0
+  },
+  "replay/ppo_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_socialvae_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.3
+  },
+  "replay/ppo_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_socialvae_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.3
+  },
+  "replay/ppo_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_socialvae_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 14.6
+  },
+  "replay/ppo_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_stream_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.9
+  },
+  "replay/ppo_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_stream_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.0
+  },
+  "replay/ppo_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/ppo_stream_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 14.9
+  },
+  "replay/random_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/random_s0.pkl",
+   "spec": [
+    "random",
+    0
+   ],
+   "git": "886b90a",
+   "seconds": 24.9
+  },
+  "replay/random_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/random_s1.pkl",
+   "spec": [
+    "random",
+    1
+   ],
+   "git": "886b90a",
+   "seconds": 34.4
+  },
+  "replay/random_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/random_s2.pkl",
+   "spec": [
+    "random",
+    2
+   ],
+   "git": "90c18e2",
+   "seconds": 20.6
+  },
+  "replay/v4": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/replay/v4.pkl",
+   "spec": [
+    "weights",
+    "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
+   ],
+   "git": "886b90a",
+   "seconds": 29.4
+  },
+  "social_force/cmaes_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_orca_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.4
+  },
+  "social_force/cmaes_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_orca_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.6
+  },
+  "social_force/cmaes_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_orca_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 14.5
+  },
+  "social_force/cmaes_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_replay_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.4
+  },
+  "social_force/cmaes_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_replay_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.1
+  },
+  "social_force/cmaes_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_replay_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.7
+  },
+  "social_force/cmaes_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_social_force_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 11.8
+  },
+  "social_force/cmaes_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_social_force_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.4
+  },
+  "social_force/cmaes_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_social_force_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.6
+  },
+  "social_force/cmaes_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_socialvae_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.1
+  },
+  "social_force/cmaes_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_socialvae_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.3
+  },
+  "social_force/cmaes_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_socialvae_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.7
+  },
+  "social_force/cmaes_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_stream_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 11.0
+  },
+  "social_force/cmaes_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_stream_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.5
+  },
+  "social_force/cmaes_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/cmaes_stream_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 14.0
+  },
+  "social_force/default": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/default.pkl",
+   "spec": [
+    "weights",
+    null
+   ],
+   "git": "886b90a",
+   "seconds": 42.0
+  },
+  "social_force/ppo_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_orca_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.0
+  },
+  "social_force/ppo_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_orca_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.3
+  },
+  "social_force/ppo_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_orca_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.1
+  },
+  "social_force/ppo_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_replay_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.4
+  },
+  "social_force/ppo_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_replay_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.8
+  },
+  "social_force/ppo_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_replay_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.4
+  },
+  "social_force/ppo_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_social_force_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.1
+  },
+  "social_force/ppo_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_social_force_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.6
+  },
+  "social_force/ppo_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_social_force_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.7
+  },
+  "social_force/ppo_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_socialvae_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 14.9
+  },
+  "social_force/ppo_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_socialvae_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.0
+  },
+  "social_force/ppo_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_socialvae_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.2
+  },
+  "social_force/ppo_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_stream_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.8
+  },
+  "social_force/ppo_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_stream_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.5
+  },
+  "social_force/ppo_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/ppo_stream_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.0
+  },
+  "social_force/random_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/random_s0.pkl",
+   "spec": [
+    "random",
+    0
+   ],
+   "git": "886b90a",
+   "seconds": 23.2
+  },
+  "social_force/random_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/random_s1.pkl",
+   "spec": [
+    "random",
+    1
+   ],
+   "git": "886b90a",
+   "seconds": 33.4
+  },
+  "social_force/random_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/random_s2.pkl",
+   "spec": [
+    "random",
+    2
+   ],
+   "git": "90c18e2",
+   "seconds": 22.1
+  },
+  "social_force/v4": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/social_force/v4.pkl",
+   "spec": [
+    "weights",
+    "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
+   ],
+   "git": "886b90a",
+   "seconds": 29.5
+  },
+  "orca/cmaes_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_orca_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.8
+  },
+  "orca/cmaes_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_orca_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 37.3
+  },
+  "orca/cmaes_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_orca_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 45.8
+  },
+  "orca/cmaes_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_replay_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.8
+  },
+  "orca/cmaes_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_replay_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.9
+  },
+  "orca/cmaes_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_replay_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.7
+  },
+  "orca/cmaes_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_social_force_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 31.3
+  },
+  "orca/cmaes_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_social_force_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 26.5
+  },
+  "orca/cmaes_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_social_force_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 33.3
+  },
+  "orca/cmaes_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_socialvae_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 28.0
+  },
+  "orca/cmaes_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_socialvae_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 31.9
+  },
+  "orca/cmaes_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_socialvae_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 38.6
+  },
+  "orca/cmaes_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_stream_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.8
+  },
+  "orca/cmaes_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_stream_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.5
+  },
+  "orca/cmaes_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/cmaes_stream_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.6
+  },
+  "orca/default": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/default.pkl",
+   "spec": [
+    "weights",
+    null
+   ],
+   "git": "886b90a",
+   "seconds": 44.1
+  },
+  "orca/ppo_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_orca_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 38.3
+  },
+  "orca/ppo_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_orca_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.0
+  },
+  "orca/ppo_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_orca_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.6
+  },
+  "orca/ppo_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_replay_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 44.7
+  },
+  "orca/ppo_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_replay_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 29.8
+  },
+  "orca/ppo_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_replay_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 32.3
+  },
+  "orca/ppo_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_social_force_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 42.6
+  },
+  "orca/ppo_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_social_force_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 43.9
+  },
+  "orca/ppo_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_social_force_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 31.6
+  },
+  "orca/ppo_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_socialvae_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.5
+  },
+  "orca/ppo_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_socialvae_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.0
+  },
+  "orca/ppo_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_socialvae_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.2
+  },
+  "orca/ppo_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_stream_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.0
+  },
+  "orca/ppo_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_stream_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 36.5
+  },
+  "orca/ppo_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/ppo_stream_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 35.0
+  },
+  "orca/random_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/random_s0.pkl",
+   "spec": [
+    "random",
+    0
+   ],
+   "git": "886b90a",
+   "seconds": 34.5
+  },
+  "orca/random_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/random_s1.pkl",
+   "spec": [
+    "random",
+    1
+   ],
+   "git": "886b90a",
+   "seconds": 42.9
+  },
+  "orca/random_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/random_s2.pkl",
+   "spec": [
+    "random",
+    2
+   ],
+   "git": "90c18e2",
+   "seconds": 33.8
+  },
+  "orca/v4": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/orca/v4.pkl",
+   "spec": [
+    "weights",
+    "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
+   ],
+   "git": "886b90a",
+   "seconds": 36.8
+  },
+  "socialvae/cmaes_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_orca_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.0
+  },
+  "socialvae/cmaes_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_orca_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.8
+  },
+  "socialvae/cmaes_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_orca_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.8
+  },
+  "socialvae/cmaes_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_replay_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.9
+  },
+  "socialvae/cmaes_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_replay_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.5
+  },
+  "socialvae/cmaes_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_replay_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.1
+  },
+  "socialvae/cmaes_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_social_force_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.5
+  },
+  "socialvae/cmaes_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_social_force_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.1
+  },
+  "socialvae/cmaes_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_social_force_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.0
+  },
+  "socialvae/cmaes_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_socialvae_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.4
+  },
+  "socialvae/cmaes_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_socialvae_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.8
+  },
+  "socialvae/cmaes_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_socialvae_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.1
+  },
+  "socialvae/cmaes_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_stream_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 14.5
+  },
+  "socialvae/cmaes_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_stream_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.7
+  },
+  "socialvae/cmaes_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/cmaes_stream_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.7
+  },
+  "socialvae/default": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/default.pkl",
+   "spec": [
+    "weights",
+    null
+   ],
+   "git": "886b90a",
+   "seconds": 42.2
+  },
+  "socialvae/ppo_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_orca_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.1
+  },
+  "socialvae/ppo_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_orca_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.6
+  },
+  "socialvae/ppo_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_orca_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 15.6
+  },
+  "socialvae/ppo_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_replay_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.5
+  },
+  "socialvae/ppo_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_replay_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.1
+  },
+  "socialvae/ppo_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_replay_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.8
+  },
+  "socialvae/ppo_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_social_force_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 21.9
+  },
+  "socialvae/ppo_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_social_force_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.2
+  },
+  "socialvae/ppo_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_social_force_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 13.8
+  },
+  "socialvae/ppo_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_socialvae_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.8
+  },
+  "socialvae/ppo_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_socialvae_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.9
+  },
+  "socialvae/ppo_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_socialvae_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.8
+  },
+  "socialvae/ppo_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_stream_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 26.8
+  },
+  "socialvae/ppo_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_stream_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.3
+  },
+  "socialvae/ppo_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/ppo_stream_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.7
+  },
+  "socialvae/random_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/random_s0.pkl",
+   "spec": [
+    "random",
+    0
+   ],
+   "git": "886b90a",
+   "seconds": 30.3
+  },
+  "socialvae/random_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/random_s1.pkl",
+   "spec": [
+    "random",
+    1
+   ],
+   "git": "886b90a",
+   "seconds": 35.0
+  },
+  "socialvae/random_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/random_s2.pkl",
+   "spec": [
+    "random",
+    2
+   ],
+   "git": "90c18e2",
+   "seconds": 20.5
+  },
+  "socialvae/v4": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/socialvae/v4.pkl",
+   "spec": [
+    "weights",
+    "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
+   ],
+   "git": "886b90a",
+   "seconds": 25.0
+  },
+  "stream/cmaes_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_orca_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.9
+  },
+  "stream/cmaes_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_orca_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.2
+  },
+  "stream/cmaes_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_orca_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.3
+  },
+  "stream/cmaes_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_replay_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.1
+  },
+  "stream/cmaes_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_replay_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.0
+  },
+  "stream/cmaes_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_replay_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.9
+  },
+  "stream/cmaes_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_social_force_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.2
+  },
+  "stream/cmaes_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_social_force_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.2
+  },
+  "stream/cmaes_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_social_force_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.0
+  },
+  "stream/cmaes_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_socialvae_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.7
+  },
+  "stream/cmaes_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_socialvae_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.5
+  },
+  "stream/cmaes_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_socialvae_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.5
+  },
+  "stream/cmaes_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_stream_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.8
+  },
+  "stream/cmaes_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_stream_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.7
+  },
+  "stream/cmaes_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/cmaes_stream_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.7
+  },
+  "stream/default": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/default.pkl",
+   "spec": [
+    "weights",
+    null
+   ],
+   "git": "886b90a",
+   "seconds": 39.6
+  },
+  "stream/ppo_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_orca_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.1
+  },
+  "stream/ppo_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_orca_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.3
+  },
+  "stream/ppo_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_orca_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.1
+  },
+  "stream/ppo_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_replay_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.8
+  },
+  "stream/ppo_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_replay_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.2
+  },
+  "stream/ppo_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_replay_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 27.5
+  },
+  "stream/ppo_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_social_force_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.5
+  },
+  "stream/ppo_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_social_force_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 21.3
+  },
+  "stream/ppo_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_social_force_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.9
+  },
+  "stream/ppo_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_socialvae_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.5
+  },
+  "stream/ppo_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_socialvae_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.3
+  },
+  "stream/ppo_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_socialvae_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.7
+  },
+  "stream/ppo_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_stream_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.2
+  },
+  "stream/ppo_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_stream_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.9
+  },
+  "stream/ppo_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/ppo_stream_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.6
+  },
+  "stream/random_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/random_s0.pkl",
+   "spec": [
+    "random",
+    0
+   ],
+   "git": "886b90a",
+   "seconds": 31.5
+  },
+  "stream/random_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/random_s1.pkl",
+   "spec": [
+    "random",
+    1
+   ],
+   "git": "886b90a",
+   "seconds": 37.0
+  },
+  "stream/random_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/random_s2.pkl",
+   "spec": [
+    "random",
+    2
+   ],
+   "git": "90c18e2",
+   "seconds": 24.3
+  },
+  "stream/v4": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream/v4.pkl",
+   "spec": [
+    "weights",
+    "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
+   ],
+   "git": "886b90a",
+   "seconds": 31.3
+  },
+  "stream_s2/cmaes_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_orca_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.0
+  },
+  "stream_s2/cmaes_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_orca_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.1
+  },
+  "stream_s2/cmaes_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_orca_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.6
+  },
+  "stream_s2/cmaes_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_replay_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 26.4
+  },
+  "stream_s2/cmaes_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_replay_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 29.7
+  },
+  "stream_s2/cmaes_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_replay_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.5
+  },
+  "stream_s2/cmaes_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_social_force_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.9
+  },
+  "stream_s2/cmaes_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_social_force_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.1
+  },
+  "stream_s2/cmaes_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_social_force_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.7
+  },
+  "stream_s2/cmaes_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_socialvae_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.6
+  },
+  "stream_s2/cmaes_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_socialvae_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.4
+  },
+  "stream_s2/cmaes_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_socialvae_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.7
+  },
+  "stream_s2/cmaes_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_stream_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.8
+  },
+  "stream_s2/cmaes_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_stream_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.7
+  },
+  "stream_s2/cmaes_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/cmaes_stream_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.0
+  },
+  "stream_s2/default": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/default.pkl",
+   "spec": [
+    "weights",
+    null
+   ],
+   "git": "886b90a",
+   "seconds": 39.7
+  },
+  "stream_s2/ppo_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_orca_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 28.6
+  },
+  "stream_s2/ppo_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_orca_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.8
+  },
+  "stream_s2/ppo_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_orca_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.2
+  },
+  "stream_s2/ppo_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_replay_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.0
+  },
+  "stream_s2/ppo_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_replay_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 21.5
+  },
+  "stream_s2/ppo_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_replay_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.9
+  },
+  "stream_s2/ppo_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_social_force_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.0
+  },
+  "stream_s2/ppo_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_social_force_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.3
+  },
+  "stream_s2/ppo_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_social_force_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.2
+  },
+  "stream_s2/ppo_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_socialvae_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.7
+  },
+  "stream_s2/ppo_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_socialvae_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 26.2
+  },
+  "stream_s2/ppo_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_socialvae_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.6
+  },
+  "stream_s2/ppo_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_stream_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.8
+  },
+  "stream_s2/ppo_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_stream_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.6
+  },
+  "stream_s2/ppo_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/ppo_stream_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.6
+  },
+  "stream_s2/random_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/random_s0.pkl",
+   "spec": [
+    "random",
+    0
+   ],
+   "git": "886b90a",
+   "seconds": 30.5
+  },
+  "stream_s2/random_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/random_s1.pkl",
+   "spec": [
+    "random",
+    1
+   ],
+   "git": "886b90a",
+   "seconds": 35.6
+  },
+  "stream_s2/random_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/random_s2.pkl",
+   "spec": [
+    "random",
+    2
+   ],
+   "git": "90c18e2",
+   "seconds": 21.1
+  },
+  "stream_s2/v4": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s2/v4.pkl",
+   "spec": [
+    "weights",
+    "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
+   ],
+   "git": "886b90a",
+   "seconds": 32.5
+  },
+  "stream_s3/cmaes_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_orca_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.0
+  },
+  "stream_s3/cmaes_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_orca_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 21.9
+  },
+  "stream_s3/cmaes_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_orca_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 16.9
+  },
+  "stream_s3/cmaes_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_replay_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.4
+  },
+  "stream_s3/cmaes_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_replay_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.6
+  },
+  "stream_s3/cmaes_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_replay_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.7
+  },
+  "stream_s3/cmaes_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_social_force_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 22.9
+  },
+  "stream_s3/cmaes_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_social_force_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.3
+  },
+  "stream_s3/cmaes_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_social_force_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 25.1
+  },
+  "stream_s3/cmaes_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_socialvae_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.4
+  },
+  "stream_s3/cmaes_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_socialvae_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.7
+  },
+  "stream_s3/cmaes_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_socialvae_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.9
+  },
+  "stream_s3/cmaes_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_stream_s0.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.2
+  },
+  "stream_s3/cmaes_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_stream_s1.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.3
+  },
+  "stream_s3/cmaes_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/cmaes_stream_s2.pkl",
+   "spec": [
+    "weights",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/cmaes_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.0
+  },
+  "stream_s3/default": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/default.pkl",
+   "spec": [
+    "weights",
+    null
+   ],
+   "git": "886b90a",
+   "seconds": 25.7
+  },
+  "stream_s3/ppo_orca_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_orca_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.5
+  },
+  "stream_s3/ppo_orca_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_orca_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.2
+  },
+  "stream_s3/ppo_orca_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_orca_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_orca_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.0
+  },
+  "stream_s3/ppo_replay_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_replay_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.6
+  },
+  "stream_s3/ppo_replay_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_replay_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 26.9
+  },
+  "stream_s3/ppo_replay_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_replay_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_replay_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 23.9
+  },
+  "stream_s3/ppo_social_force_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_social_force_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.3
+  },
+  "stream_s3/ppo_social_force_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_social_force_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 21.8
+  },
+  "stream_s3/ppo_social_force_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_social_force_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_social_force_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 17.3
+  },
+  "stream_s3/ppo_socialvae_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_socialvae_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.3
+  },
+  "stream_s3/ppo_socialvae_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_socialvae_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 20.7
+  },
+  "stream_s3/ppo_socialvae_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_socialvae_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_socialvae_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.2
+  },
+  "stream_s3/ppo_stream_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_stream_s0.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s0/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 18.8
+  },
+  "stream_s3/ppo_stream_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_stream_s1.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s1/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 24.1
+  },
+  "stream_s3/ppo_stream_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/ppo_stream_s2.pkl",
+   "spec": [
+    "subgoal",
+    "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/train/ppo_stream_s2/best_policy.yaml"
+   ],
+   "git": "90c18e2",
+   "seconds": 19.6
+  },
+  "stream_s3/random_s0": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/random_s0.pkl",
+   "spec": [
+    "random",
+    0
+   ],
+   "git": "886b90a",
+   "seconds": 24.5
+  },
+  "stream_s3/random_s1": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/random_s1.pkl",
+   "spec": [
+    "random",
+    1
+   ],
+   "git": "886b90a",
+   "seconds": 37.0
+  },
+  "stream_s3/random_s2": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/random_s2.pkl",
+   "spec": [
+    "random",
+    2
+   ],
+   "git": "90c18e2",
+   "seconds": 20.8
+  },
+  "stream_s3/v4": {
+   "file": "/scratch/09865/mmunje/stars-policy-transfer/checkpoints/policy_matrix/eval/stream_s3/v4.pkl",
+   "spec": [
+    "weights",
+    "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
+   ],
+   "git": "886b90a",
+   "seconds": 25.1
+  }
+ }
+}
