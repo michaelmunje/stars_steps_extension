@@ -137,23 +137,24 @@ of 3 seeds with the paired 95% CI excluding 0 unless stated:
    CMA-ES-Replay (+0.021 [-0.004, +0.050]); Replay ties every row except CMA-ES-SocialVAE (worse by 0.087).
 2. **CMA-ES-STREAM† transfers best off its diagonal**: in Replay and ORCA it ties the best row; in the held-out
    STREAM† model seeds 2 and 3 it stays ahead of CMA-ES trained in Social Force (+0.058, +0.062) and SocialVAE
-   (+0.096, +0.124), ahead of v4 in model s2 (+0.040) but not significantly in s3 (+0.027 [-0.003, +0.051]), and ties
-   CMA-ES-ORCA / CMA-ES-Replay there. So the STREAM†-trained policy does not depend on the one model instance it was
+   (+0.096, +0.124), ahead of v4 in model s2 (+0.040) but not significantly in s3 (+0.027 [-0.003, +0.051]); against
+   CMA-ES-ORCA it ties in both (+0.027, +0.016), against CMA-ES-Replay it is ahead in s2 (+0.031) and ties in s3. So the STREAM†-trained policy does not depend on the one model instance it was
    trained in.
-3. **CMA-ES trained in SocialVAE (and to a lesser extent Social Force) learns a cautious policy** that keeps its
-   distance (personal-zone rate 0.10-0.16 vs 0.34 for v4) and causes the least disruption, but drives slower
-   (time to goal 12.9-13.2 s vs 10.5 s) with lower SPL (0.80-0.82 vs 0.89-0.90) and 94-96% success; it is the worst
-   CMA-ES row in Replay, ORCA and STREAM†.
-4. **PPO subgoals do not change the v4 controller measurably.** In 25 PPO cells, PPO minus v4 lies within
-   [-0.026, +0.024]; 4 cells are slightly negative with CIs excluding 0 (PPO-Social Force in ORCA, STREAM† s1/s2/s3),
-   none positive. Validation J rose by +0.01-0.05 over the untrained network (iteration 0 = v4), which did not
+3. **CMA-ES trained in SocialVAE or Social Force learns a distance-keeping policy**: personal-zone rate 0.10-0.13
+   (SocialVAE) and 0.12-0.16 (Social Force) vs 0.30-0.35 for v4, and the lowest disruption D in the reactive columns.
+   The SocialVAE-trained one pays for it: time to goal 12.9-13.2 s vs 10.3-10.7 s for v4, SPL 0.80-0.82 vs
+   0.89-0.91, success 94-96%; it is the worst CMA-ES row in Replay, ORCA and STREAM†. The Social Force-trained one
+   loses less (SPL 0.84-0.87, success ≥ 98%).
+4. **PPO subgoals do not change the v4 controller measurably.** In all 35 PPO cells (5 rows × 7 columns), PPO minus
+   v4 lies within [-0.027, +0.024]; 6 are slightly negative with CIs excluding 0 (4 of them PPO-Social Force), none
+   positive. Validation J rose by +0.01-0.05 over the untrained network (iteration 0 = v4), which did not
    reproduce on test (selection over 40 validations). The training simulator makes no measurable difference for PPO.
 5. **The old v4 remains a strong reference** (it was tuned in a STARS crowd that reacts to the robot): it is beaten
    by the diagonal CMA-ES rows in Social Force (+0.129), ORCA (+0.043), SocialVAE (+0.200) and STREAM† (+0.048),
    and tied in Replay.
 6. Success is 97-100% for every trained row in every column except CMA-ES-SocialVAE (94-96%); collisions ≤ 2.6%
    everywhere for trained rows (random weights: up to 20%). SocialVAE is the hardest column for every policy
-   (lowest J, most collisions); most collisions there are person-on-robot.
+   (lowest J, most collisions).
 
 Notes: D is 0 in Replay by construction. STREAM† pedestrians in recorded STEPS scenes move slower than the
 recordings (mean 0.05 vs 0.19 m/s; mostly people standing in the recording, whom STREAM keeps still; moving ones
