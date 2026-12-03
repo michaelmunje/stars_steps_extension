@@ -1,0 +1,16 @@
+run,config,fold,val_select,select,best_epoch,chosen
+scratch_tsg_s1,lr1e-3_e100,eth,0.41000470519065857,mean_ade,98,False
+scratch_tsg_s1,lr1e-3_e100,hotel,0.426291286945343,mean_ade,98,False
+scratch_tsg_s1,lr1e-3_e100,univ,0.31828346848487854,mean_ade,89,False
+scratch_tsg_s1,lr1e-3_e100,zara1,0.42514199018478394,mean_ade,87,False
+scratch_tsg_s1,lr1e-3_e100,zara2,0.46740517020225525,mean_ade,87,False
+scratch_tsg_s1,lr1e-3_e200,eth,0.3676617741584778,mean_ade,183,True
+scratch_tsg_s1,lr1e-3_e200,hotel,0.37472325563430786,mean_ade,178,True
+scratch_tsg_s1,lr1e-3_e200,univ,0.3045659065246582,mean_ade,138,True
+scratch_tsg_s1,lr1e-3_e200,zara1,0.3690749406814575,mean_ade,193,True
+scratch_tsg_s1,lr1e-3_e200,zara2,0.4015920162200928,mean_ade,182,True
+scratch_tsg_s1,lr3e-4_e100,eth,0.41246849298477173,mean_ade,80,False
+scratch_tsg_s1,lr3e-4_e100,hotel,0.43714216351509094,mean_ade,86,False
+scratch_tsg_s1,lr3e-4_e100,univ,0.352822482585907,mean_ade,95,False
+scratch_tsg_s1,lr3e-4_e100,zara1,0.44995173811912537,mean_ade,42,False
+scratch_tsg_s1,lr3e-4_e100,zara2,0.4552687704563141,mean_ade,77,False

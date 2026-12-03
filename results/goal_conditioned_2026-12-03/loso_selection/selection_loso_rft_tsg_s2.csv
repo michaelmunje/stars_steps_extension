@@ -1,0 +1,6 @@
+run,config,fold,val_select,select,best_epoch,chosen
+loso_rft_tsg_s2,lr5e-5_e12,eth,0.3422378193390592,min_ade,12,True
+loso_rft_tsg_s2,lr5e-5_e12,hotel,0.3592704272455115,min_ade,10,True
+loso_rft_tsg_s2,lr5e-5_e12,univ,0.3020567248471752,min_ade,11,True
+loso_rft_tsg_s2,lr5e-5_e12,zara1,0.34796854106959746,min_ade,7,True
+loso_rft_tsg_s2,lr5e-5_e12,zara2,0.35940078760470834,min_ade,9,True

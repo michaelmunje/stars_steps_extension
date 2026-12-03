@@ -251,8 +251,257 @@ def main(argv=None):
     o.add_argument("--pairs", default="")
     o.add_argument("--subsets", default="beyond,all")
     o.add_argument("--vs-all", type=int, default=99, help="the first N of --ours are paired with every baseline/ref")
+    for name in ("tables", "extra", "speed", "olmd"):
+        sub.add_parser(name).add_argument("--out", type=Path, default=REPO / "results/goal_conditioned_2026-12-03")
     args = p.parse_args(argv)
-    {"select": cmd_select, "openloop": cmd_openloop}[args.cmd](args)
+    {"select": cmd_select, "openloop": cmd_openloop, "tables": cmd_tables, "extra": cmd_extra, "speed": cmd_speed, "olmd": cmd_olmd}[args.cmd](args)
+
+
+
+# ----------------------------------------------------------------------------- closed-loop tables / diagnostics
+
+def _P():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import paper_bench as P
+    import paper_revision as PRV
+    return P, PRV
+
+
+MAIN = ["ground_truth", "cv", "sfm_cvgoal", "orca_cvgoal", "socialvae", "sfm", "orca", "goal_straight",
+        "stream_nogoal_nofilter", "stream_goal_nofilter"]
+ABL = ["stream_goal_nofilter", "stream_goal_nossl", "stream_goal_nonf", "stream_goal_det", "stream_goal_frozen",
+       "stream_goal_norft_nofilter"]
+FOLDED = ["stream_goal_loso", "stream_goal_ethucyonly"]
+SPEED = ["ground_truth", "stream_goal_nofilter", "stream_goal_prog", "stream_goal_gbh", "stream_nogoal_nofilter"]
+
+
+def _with_set(P, set_name, fn):
+    """Run ``fn`` with paper_revision.Realism reading ``set_name`` windows (it hard-codes ETH/UCY)."""
+    orig = P.window_set
+    P.window_set = lambda name, max_windows=None: orig(set_name, max_windows)
+    try:
+        return fn()
+    finally:
+        P.window_set = orig
+
+
+def cmd_tables(args) -> None:
+    P, PRV = _P()
+    ns = argparse.Namespace(out=args.out)
+    for set_name in ("ethucy", "steps"):
+        run = lambda f: _with_set(P, set_name, f)
+        base = [b for b in MAIN if b.startswith(("stream_", "ground"))]
+        run(lambda: PRV.set_table(ns, set_name, MAIN,
+                                  [("stream_goal_nofilter", b) for b in MAIN[1:] if b != "stream_goal_nofilter"] +
+                                  [("stream_nogoal_nofilter", "goal_straight")],
+                                  f"Closed loop, {set_name}: STREAM † (no filter) vs baselines incl. straight-to-goal †",
+                                  f"closed_loop_main_{set_name}.md", realism=True))
+        rows = ABL + (FOLDED if set_name == "ethucy" else [])
+        pairs = [(v, "stream_goal_nofilter") for v in rows[1:]] + \
+            ([("stream_goal_ethucyonly", "stream_goal_loso")] if set_name == "ethucy" else [])
+        run(lambda: PRV.set_table(ns, set_name, rows, pairs, f"Closed loop, {set_name}: one-change ablations of STREAM †",
+                                  f"closed_loop_ablations_{set_name}.md", realism=True))
+        run(lambda: PRV.set_table(ns, set_name, SPEED, [("stream_goal_prog", "stream_goal_nofilter"),
+                                                         ("stream_goal_gbh", "stream_goal_nofilter")],
+                                  f"Closed loop, {set_name}: speed variants of STREAM † (RFT only)",
+                                  f"closed_loop_speed_{set_name}.md", realism=True))
+    PRV.set_table(ns, "ethucy", ["stream_goal_nofilter", "stream_goal_nofilter_repro"],
+                  [("stream_goal_nofilter_repro", "stream_goal_nofilter")],
+                  "Noise floor: identical re-run of STREAM † seed 1", "closed_loop_repro_ethucy.md")
+
+
+def cmd_extra(args) -> None:
+    """Long horizons, density slices and per-scene ADE (no filter rows) from stats / per_window."""
+    P, _ = _P()
+    lines = []
+    for set_name in ("ethucy", "steps"):
+        st = pd.read_csv(args.out / set_name / "metrics/stats.csv")
+        rows = ["cv", "orca", "sfm", "goal_straight", "socialvae", "stream_nogoal_nofilter", "stream_goal_nofilter"]
+        lines += [f"## {set_name}: long horizons and density slices (95% CI)", "",
+                  "| Row | ADE 16 s | ADE 20 s | contact < 0.4 m @ 20 s (%) | ADE 8 s sparse | ADE 8 s medium | ADE 8 s dense |",
+                  "|---|---|---|---|---|---|---|"]
+        for r in rows:
+            def g(metric, h, sl="all", sc=1.0):
+                x = st[(st.row == r) & (st.metric == metric) & (st.horizon_s == h) & (st.slice == sl)]
+                if x.empty:
+                    return "n/a"
+                x = x.iloc[0]
+                d = 3 if sc == 1 else 1
+                return f"{sc * x.value:.{d}f} [{sc * x.ci_low:.{d}f}, {sc * x.ci_high:.{d}f}]"
+            lines.append(f"| {P.LABEL.get(r, r)} | {g('ade', 16.0)} | {g('ade', 20.0)} | {g('contact40', 20.0, sc=100)} | "
+                         + " | ".join(g("ade", 8.0, sl) for sl in P.DENSITY) + " |")
+        lines.append("")
+    per = pd.read_csv(args.out / "ethucy/metrics/per_window.csv.gz")
+    rows_m = {"CV": ["cv"], "ORCA †": ["orca"], "SFM †": ["sfm"], "Straight to goal †": ["goal_straight"],
+              "SocialVAE": ["socialvae"], "STREAM goal-free": [f"stream_nogoal_nofilter_s{k}" for k in P.SEEDS],
+              "STREAM †": [f"stream_goal_nofilter_s{k}" for k in P.SEEDS]}
+    out = []
+    for ds in ["eth", "hotel", "univ", "zara1", "zara2"]:
+        f = per[per.dataset == ds]
+        boot = P.Boot(f[f.method == "ground_truth"])
+        for h in (8.0, 12.0):
+            n_agents = f[(f.method == "ground_truth") & (f.horizon_s == h)].agents.sum()
+            for lab, ms in rows_m.items():
+                e = P.expected(f[f.method.isin(ms) & (f.horizon_s == h)])
+                p_, b = P.ratio_stats(e, boot, "ade")
+                out.append(dict(scene=ds, horizon=h, agents=n_agents, row=lab, ade=p_, lo=P.ci(b)[0], hi=P.ci(b)[1]))
+            for base in ("orca", "sfm", "goal_straight", "socialvae", "stream_nogoal_nofilter"):
+                bm = (lambda k: [f"{base}_s{k}"]) if base.startswith("stream") else (lambda k: [base])
+                ps = [P.paired(f, [f"stream_goal_nofilter_s{k}"], bm(k), "ade", h) for k in P.SEEDS]
+                d, lo, hi = P.paired(f, rows_m["STREAM †"], sum([bm(k) for k in P.SEEDS], []) if base.startswith("stream") else [base], "ade", h)
+                same = all(x[1] * x[2] > 0 for x in ps) and len({np.sign(x[1]) for x in ps}) == 1
+                out.append(dict(scene=ds, horizon=h, row=f"PAIRED STREAM † - {base}", ade=d, lo=lo, hi=hi,
+                                perseed=";".join(f"{x[0]:+.3f}[{x[1]:+.3f},{x[2]:+.3f}]" for x in ps), claim=same))
+    df = pd.DataFrame(out)
+    df.to_csv(args.out / "per_scene_ethucy.csv", index=False)
+    lines += ["## ETH/UCY per-scene closed-loop ADE (no-filter STREAM rows; scene-restricted block bootstrap)", "",
+              "| Scene | horizon | " + " | ".join(rows_m) + " |", "|---|---|" + "---|" * len(rows_m)]
+    for (ds, h), g in df[~df.row.str.startswith("PAIRED")].groupby(["scene", "horizon"], sort=False):
+        lines.append(f"| {ds} ({int(g.agents.iloc[0])} agents) | {h:g} s | " +
+                     " | ".join(f"{r.ade:.3f} [{r.lo:.3f}, {r.hi:.3f}]" for r in g.itertuples()) + " |")
+    lines += ["", "| Scene | horizon | comparison | pooled diff [CI] | per seed | claim |", "|---|---|---|---|---|---|"]
+    for r in df[df.row.str.startswith("PAIRED")].itertuples():
+        lines.append(f"| {r.scene} | {r.horizon:g} s | {r.row.removeprefix('PAIRED ')} | {r.ade:+.3f} [{r.lo:+.3f}, {r.hi:+.3f}] | {r.perseed} | {'yes' if r.claim else 'no'} |")
+    (args.out / "closed_loop_extra.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+def cmd_speed(args) -> None:
+    """Speed by agent category (first 8 s, steps where the recorded track exists, agents with full history)."""
+    P, _ = _P()
+    from simplenavsim.realism import data as D
+    out = []
+    for st in ("ethucy", "steps"):
+        wins = P.window_set(st)
+        tdir = args.out / st / "trajectories"
+        methods = {"real": ["ground_truth_r0"], "cv": ["cv_r0"], "orca †": ["orca_r0"], "straight to goal †": ["goal_straight_r0"]}
+        for v, lab in (("stream_goal_nofilter", "STREAM †"), ("stream_nogoal_nofilter", "STREAM goal-free"),
+                       ("stream_goal_prog", "STREAM † prog. 3"), ("stream_goal_gbh", "STREAM † gbh")):
+            for k in P.SEEDS:
+                methods[f"{lab} s{k}"] = [f"{v}_s{k}_r{r}" for r in range(5)]
+        for lab, files in methods.items():
+            acc = {}
+            for fn in files:
+                with np.load(tdir / f"{fn}.npz") as f:
+                    for w in wins:
+                        t = f[w.scene_id]
+                        full = w.obs_valid.all(1)
+                        start = w.obs[:, -1]
+                        sp = np.linalg.norm(np.diff(np.concatenate([start[:, None], t], 1), axis=1), axis=-1) / D.DT
+                        gsp = np.linalg.norm(np.diff(np.concatenate([start[:, None], w.future], 1), axis=1), axis=-1) / D.DT
+                        v0 = np.linalg.norm(w.obs[:, -1] - w.obs[:, -2], axis=-1) / D.DT
+                        ttg = w.end_step - w.t0
+                        T = min(20, w.steps)
+                        for i in np.flatnonzero(full):
+                            ok = ~np.isnan(gsp[i, :T])
+                            if not ok.any():
+                                continue
+                            cats = ["all", "standing (v0 < 0.2)" if v0[i] < 0.2 else "moving (v0 >= 0.2)"]
+                            if v0[i] >= 0.2:
+                                cats.append("moving, goal " + ("<= 4.8 s" if ttg[i] <= 12 else "4.8-12 s" if ttg[i] <= 30 else "> 12 s"))
+                            for c in cats:
+                                a = acc.setdefault(c, [0.0, 0.0, 0, 0.0, 0.0, 0, 0])
+                                a[0] += sp[i, :T][ok].sum(); a[1] += gsp[i, :T][ok].sum(); a[2] += ok.sum()
+                                if ok[0]:   # first step only where the recorded first future step exists
+                                    a[3] += sp[i, 0]; a[4] += gsp[i, 0]; a[6] += 1
+                                a[5] += 1
+            for c, a in acc.items():
+                out.append({"set": st, "row": lab, "category": c, "agents": a[5] / len(files), "sim_speed": a[0] / a[2],
+                            "real_speed": a[1] / a[2], "sim_first_step": a[3] / max(a[6], 1), "real_first_step": a[4] / max(a[6], 1)})
+            print(st, lab, flush=True)
+    df = pd.DataFrame(out)
+    df.to_csv(args.out / "speed_by_category.csv", index=False)
+    df["model"] = df.row.str.replace(r" s\d$", "", regex=True)
+    g = df.groupby(["set", "category", "model"], sort=False).agg(agents=("agents", "mean"), sim=("sim_speed", "mean"),
+                                                                 sim_sd=("sim_speed", "std"), real=("real_speed", "mean"),
+                                                                 sim1=("sim_first_step", "mean"), real1=("real_first_step", "mean")).reset_index()
+    lines = ["## Closed-loop speed by agent category (first 8 s, steps with a recorded position; m/s)", "",
+             "Mean over the steps where the recorded track exists, agents with a full 3.2 s history; v0 = recorded speed over "
+             "the last observed step; goal = time until the track ends. STREAM rows: mean (sd) over 3 training seeds, each "
+             "pooling 5 rollouts. Descriptive (no CI).", "",
+             "| Set | Category | Row | agents | simulated | recorded | sim. / rec. | first step sim. | first step rec. |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for r in g.itertuples():
+        sd = f" ({r.sim_sd:.3f})" if np.isfinite(r.sim_sd) else ""
+        lines.append(f"| {r.set} | {r.category} | {r.model} | {r.agents:.0f} | {r.sim:.3f}{sd} | {r.real:.3f} | {r.sim / r.real:.2f} | {r.sim1:.3f} | {r.real1:.3f} |")
+    (args.out / "speed_by_category.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+OL_LABEL = {"socialvae_official": "SocialVAE", "moflow_official": "MoFlow", "agentformer_official": "AgentFormer",
+            "trajectron_official": "Trajectron++", "sgan_official": "Social-GAN", "cv": "Constant velocity",
+            "ep_zs_rft_ts@1,2,3": "STREAM goal-free (zero-shot, A' + RFT)", "ep_loso@42,1,2,3": "B (goal-free, LOSO, 4 seeds)",
+            "ep_zs@42,1,2,3": "A (goal-free, zero-shot, 4 seeds)", "ep_loso_ts@1,2,3": "B' (goal-free two-stage, LOSO)",
+            "ep_scratch@0,1,2": "goal-free LOSO from scratch (ETH/UCY only)",
+            "ep_zs_rft_tsg@1,2,3": "**STREAM † zero-shot**", "ep_loso_tsg@1,2,3": "**B'† = STREAM † stage A + LOSO**",
+            "ep_zs_tsg@1,2,3": "STREAM † without RFT (stage A)", "ep_scratch_tsg@1,2,3": "STREAM † ETH/UCY only (LOSO from scratch)",
+            "ep_scratch_rft_tsg@1,2,3": "STREAM † ETH/UCY only + per-fold RFT", "ep_loso_rft_tsg@1,2,3": "B'† + per-fold RFT",
+            **{f"ep_zs_gc_{n}@1,2,3": f"STREAM † {d}" for n, d in (("nossl", "without SSL init"), ("nonf", "without node features"),
+               ("det", "deterministic decoder"), ("frozen", "frozen SSL encoder"), ("prog", "RFT progress weight 3"),
+               ("gbh", "RFT without within-horizon goals"))}}
+OL_COLS = [("mean_ade", "1-sample ADE", 1), ("mean_fde", "1-sample FDE", 1), ("ml_ade", "ADE_ML", 1), ("ml_fde", "FDE_ML", 1),
+           ("min_ade", "minADE20", 1), ("min_fde", "minFDE20", 1), ("min_joint_ade", "scene best-of-20 ADE", 1),
+           ("contact20", "contact < 0.2 m (%)", 100), ("contact40", "contact < 0.4 m (%)", 100), ("nll", "KDE NLL", 1)]
+
+
+def cmd_olmd(args) -> None:
+    d = args.out / "openloop"
+    lines = ["# Open loop, ETH/UCY leave-one-scene-out (standard test files, 4.8 s, K = 20)", "",
+             "Subsets: **beyond** = scored agents whose goal (track end) lies beyond the 12-step horizon (leak-free for goal "
+             "rows; 32,942 of 34,161 agents); **all †** = every scored agent (goal rows may read a goal equal to a supervised "
+             "future position). 5-fold (scene) mean; 95% block bootstrap (blocks of 50 window starts, 2,000 reps; the same "
+             "draws for every row, so differences are paired). Seed-replicated rows = per-agent mean over seeds (seed sd in "
+             "the CSV). Contacts: per (agent, sample) closest approach to other scored agents' same-sample predictions, "
+             "groups excluded. Baselines: official checkpoints (n = 1). STREAM † rows read the oracle goal (†). B and B' "
+             "were selected on val minADE20; B'† and the goal-conditioned scratch runs on val single-sample ADE.", ""]
+    for sub, title in (("beyond", "goal beyond the horizon (leak-free)"), ("all", "all scored agents †")):
+        t = pd.read_csv(d / f"openloop_{sub}.csv")
+        t = t[t.method.isin(OL_LABEL)]
+        lines += [f"## Rows, {title}", "", "| Row | n | " + " | ".join(c[1] for c in OL_COLS) + " |",
+                  "|---|---|" + "---|" * len(OL_COLS)]
+        for r in t.itertuples(index=False):
+            r = r._asdict() if hasattr(r, "_asdict") else dict(zip(t.columns, r))
+            cells = []
+            for k, _, sc in OL_COLS:
+                v = r.get(k, np.nan)
+                cells.append("–" if not np.isfinite(v) else
+                             f"{sc * v:.{1 if sc == 100 else 3}f} [{sc * r[k + '_lo']:.{1 if sc == 100 else 3}f}, {sc * r[k + '_hi']:.{1 if sc == 100 else 3}f}]")
+            lines.append(f"| {OL_LABEL[r['method']]} | {r['seeds']} | " + " | ".join(cells) + " |")
+        pr = pd.read_csv(d / f"openloop_paired_{sub}.csv")
+        ps = pd.read_csv(d / f"openloop_paired_per_seed_{sub}.csv")
+        lines += ["", f"### Paired differences a − b, {title} (pooled [95% CI]; per-seed differences; claim = CI excludes 0 "
+                  "with the same sign in all 3 training seeds)", "",
+                  "| a | b | 1-sample ADE | ADE_ML | minADE20 | contact < 0.2 m (pts) | 1-sample FDE | claim (ss ADE / ML / minADE / c0.2 / ss FDE) |",
+                  "|---|---|---|---|---|---|---|---|"]
+        keys = [("mean_ade", 1), ("ml_ade", 1), ("min_ade", 1), ("contact20", 100), ("mean_fde", 1)]
+        for r in pr.itertuples():
+            q = ps[(ps.a == r.a) & (ps.b == r.b)]
+            cells, claims = [], []
+            for k, sc in keys:
+                v = getattr(r, k, np.nan) if k in pr.columns else np.nan
+                if not np.isfinite(v):
+                    cells.append("–"); claims.append("–"); continue
+                d_ = 1 if sc == 100 else 3
+                per = " ".join(f"{sc * x:+.{d_}f}" for x in q[k]) if k in q else ""
+                cells.append(f"{sc * v:+.{d_}f} [{sc * getattr(r, k + '_lo'):+.{d_}f}, {sc * getattr(r, k + '_hi'):+.{d_}f}] ({per})")
+                ok = len(q) == 3 and all(lo * hi > 0 for lo, hi in zip(q[k + "_lo"], q[k + "_hi"])) and len(set(np.sign(q[k]))) == 1
+                claims.append(("yes" + ("−" if q[k].iloc[0] < 0 else "+")) if ok else ("n/a" if len(q) < 3 else "no"))
+            lines.append(f"| {OL_LABEL.get(r.a, r.a)} | {OL_LABEL.get(r.b, r.b)} | " + " | ".join(cells) + " | " + " / ".join(claims) + " |")
+        lines.append("")
+    # per fold, beyond subset, 1-sample ADE
+    t = pd.read_csv(d / "openloop_beyond.csv")
+    t = t[t.method.isin(OL_LABEL)]
+    folds = ["eth", "hotel", "univ", "zara1", "zara2"]
+    lines += ["## Per held-out scene (goal beyond horizon): 1-sample ADE / FDE at 4.8 s", "",
+              "| Row | " + " | ".join(folds) + " |", "|---|" + "---|" * 5]
+    for _, r in t.iterrows():
+        lines.append(f"| {OL_LABEL[r.method]} | " + " | ".join(f"{r[f'mean_ade@{f}']:.3f} / {r[f'mean_fde@{f}']:.3f}" for f in folds) + " |")
+    lines += ["", "## Per horizon (goal beyond horizon): 1-sample ADE / FDE", "", "| Row | 1.2 s | 2.4 s | 3.6 s | 4.8 s |", "|---|---|---|---|---|"]
+    for _, r in t.iterrows():
+        lines.append(f"| {OL_LABEL[r.method]} | " + " | ".join(f"{r[f'mean_ade@{h}']:.3f} / {r[f'mean_fde@{h}']:.3f}" for h in (3, 6, 9))
+                     + f" | {r.mean_ade:.3f} / {r.mean_fde:.3f} |")
+    (args.out / "openloop.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":

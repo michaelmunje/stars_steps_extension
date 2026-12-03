@@ -565,7 +565,7 @@ def cmd_stats(args) -> None:
             [(a, b) for a in ("stream_goal_nofilter", "stream_nogoal_nofilter")
              for b in ("sfm", "orca", "cv", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas")] + \
             [("stream_goal_nofilter", "stream_nogoal_nofilter"), ("stream_goal_nofilter", "goal_straight"),
-             ("stream_nogoal_nofilter", "goal_straight")] + \
+             ("stream_nogoal_nofilter", "goal_straight"), ("stream_goal_ethucyonly", "stream_goal_loso")] + \
             [(v, "stream_goal_rerun") for v in ("stream_goal_ttc10", "stream_goal_ttc15", "stream_goal_orcapub", "stream_goal_orcagen")]
     have = {model_of(m)[0] for m in per.method.unique()}
     out = []
