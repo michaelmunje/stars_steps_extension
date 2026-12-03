@@ -63,6 +63,17 @@ REVISION = {"stream_nogoal_nofilter": {"filter": False, "base": "stream_nogoal",
             "stream_goal_rerun": {},
             "stream_goal_ttc10": {"ttc": 1.0}, "stream_goal_ttc15": {"ttc": 1.5}, "stream_goal_iid": {"rho": 0.0},
             "stream_goal_orcapub": {"orca": "published"}, "stream_goal_orcagen": {"orca": "published", "radius": 0.3}}
+# Goal-conditioned evidence (results/goal_conditioned_2026-12-03): one-change variants of STREAM † without the filter
+# (pretraining / RFT runs gc_*), LOSO models with one checkpoint per ETH/UCY fold ("{fold}": the window's held-out
+# scene; ETH/UCY only) and RFT variants for the speed study. All without the soft ORCA filter, paired with
+# stream_goal_nofilter.
+LOSO = "../../forecast_bench/loso/"
+GC = {"stream_goal_nossl": "gc_rft_nossl_s{k}", "stream_goal_nonf": "gc_rft_nonf_s{k}", "stream_goal_det": "gc_rft_det_s{k}",
+      "stream_goal_frozen": "gc_rft_frozen_s{k}", "stream_goal_norft_nofilter": "ep_tsg_pre4_s{k}",
+      "stream_goal_prog": "gc_rft_prog_s{k}", "stream_goal_gbh": "gc_rft_gbh_s{k}",
+      "stream_goal_nofilter_repro": "ep_rft_tsg_s{k}",   # identical re-run of stream_goal_nofilter (code check)
+      "stream_goal_ethucyonly": LOSO + "ep_scratch_rft_tsg_s{k}/{fold}", "stream_goal_loso": LOSO + "ep_loso_rft_tsg_s{k}/{fold}"}
+REVISION.update({v: {"filter": False, "base": "stream_goal_nofilter", "ckpt": c} for v, c in GC.items()})
 VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()})
 LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM †", "orca": "ORCA †",
          "sfm_cvgoal": "SFM, CV goal", "orca_cvgoal": "ORCA, CV goal", "socialvae": "SocialVAE rolled out (@4)",
@@ -77,7 +88,18 @@ LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM
          "stream_goal_ttc15": "STREAM-goal †, TTC-gated soft ORCA (T = 1.5 s)",
          "stream_goal_iid": "STREAM-goal †, i.i.d. latent (rho = 0)",
          "stream_goal_orcapub": "STREAM-goal †, soft ORCA with published ORCA parameters (r = 0.15 m)",
-         "stream_goal_orcagen": "STREAM-goal †, soft ORCA with published ORCA parameters (r = 0.3 m)"}
+         "stream_goal_orcagen": "STREAM-goal †, soft ORCA with published ORCA parameters (r = 0.3 m)",
+         "goal_straight": "Straight to goal † (observed speed)",
+         "stream_goal_nossl": "STREAM † without SSL init (end-to-end encoder)",
+         "stream_goal_nonf": "STREAM † without node motion features (edge-only SSL encoder)",
+         "stream_goal_det": "STREAM † with a deterministic decoder (no CVAE)",
+         "stream_goal_frozen": "STREAM † with the SSL encoder frozen",
+         "stream_goal_norft_nofilter": "STREAM † without RFT (no filter)",
+         "stream_goal_nofilter_repro": "STREAM † without soft ORCA (identical re-run)",
+         "stream_goal_prog": "STREAM †, RFT progress weight 3",
+         "stream_goal_gbh": "STREAM †, RFT without within-horizon goals",
+         "stream_goal_ethucyonly": "STREAM †, ETH/UCY only (LOSO from scratch + per-fold RFT)",
+         "stream_goal_loso": "STREAM †, LOSO fine-tuned (B'†) + per-fold RFT"}
 
 
 # ----------------------------------------------------------------------------- windows
@@ -126,6 +148,7 @@ def make_sim(method: str, set_name: str, device: str):
     sfm_p, (orca_p, orca_r) = S.calibrated(cal["sfm"], "sfm"), S.calibrated(cal["orca"], "orca")
     simple = {"cv": S.cv, "sfm": lambda x, n, **k: S.sfm(x, n, params=sfm_p),
               "orca": lambda x, n, **k: S.orca(x, n, params=orca_p, radius=orca_r),
+              "goal_straight": S.goal_straight,
               "sfm_cvgoal": lambda x, n, **k: S.sfm(H.cv_goal(x), n, params=sfm_p),
               "orca_cvgoal": lambda x, n, **k: S.orca(H.cv_goal(x), n, params=orca_p, radius=orca_r)}
     if method in simple:
@@ -146,6 +169,15 @@ def make_sim(method: str, set_name: str, device: str):
             return fns[dataset](x, n, seed=seed)
         return per_fold
     m = re.fullmatch(r"(stream_[a-z0-9_]+)_s(\d)", method)
+    if m and "{fold}" in VARIANT.get(m.group(1), ""):   # one checkpoint per ETH/UCY fold (no filter)
+        assert set_name == "ethucy" and not REVISION[m.group(1)].get("filter", True), method
+        spec, fns = VARIANT[m.group(1)].format(k=m.group(2), fold="{fold}"), {}
+
+        def per_fold_stream(x, n, seed=0, dataset="", **k):
+            if dataset not in fns:
+                fns[dataset] = S.Stars(RUNS / spec.format(fold=dataset) / "best.pt", device=device).with_oversample(1)
+            return fns[dataset](x, n, seed=seed)
+        return per_fold_stream
     if m and m.group(1) in VARIANT:
         path = RUNS / VARIANT[m.group(1)].format(k=m.group(2)) / "checkpoints/best.pt"
         model = S.Stars(path, device=device).with_oversample(1)
@@ -507,7 +539,7 @@ def kin_table(mdir: Path, horizon: float = 8.0) -> pd.DataFrame:
 def rows_spec(per):
     methods = sorted(per.method.unique())
     spec = []
-    for m in ["ground_truth", "cv", "sfm", "orca", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas"]:
+    for m in ["ground_truth", "cv", "sfm", "orca", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas", "goal_straight"]:
         if m in methods:
             spec.append((m, [m]))
     for v in VARIANT:
@@ -531,7 +563,8 @@ def cmd_stats(args) -> None:
              ("stream_goal", "stream_goal_norft")] + [(v, r.get("base", "stream_goal")) for v, r in REVISION.items()] + \
             [(a, b) for a in ("stream_goal_nofilter", "stream_nogoal_nofilter")
              for b in ("sfm", "orca", "cv", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas")] + \
-            [("stream_goal_nofilter", "stream_nogoal_nofilter")] + \
+            [("stream_goal_nofilter", "stream_nogoal_nofilter"), ("stream_goal_nofilter", "goal_straight"),
+             ("stream_nogoal_nofilter", "goal_straight")] + \
             [(v, "stream_goal_rerun") for v in ("stream_goal_ttc10", "stream_goal_ttc15", "stream_goal_orcapub", "stream_goal_orcagen")]
     have = {model_of(m)[0] for m in per.method.unique()}
     out = []

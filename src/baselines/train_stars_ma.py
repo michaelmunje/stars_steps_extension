@@ -180,6 +180,8 @@ def _parser() -> argparse.ArgumentParser:
     forecast = parser.add_argument_group("forecast")
     forecast.add_argument("--encoder-checkpoint", type=Path, help="A --phase ssl checkpoint (frozen/finetune)")
     forecast.add_argument("--encoder-mode", choices=("frozen", "finetune", "scratch"), default="frozen")
+    forecast.add_argument("--freeze-init-encoder", action="store_true",
+                          help="With --init-checkpoint: keep the encoder frozen (e.g. RFT of a frozen-encoder model)")
     forecast.add_argument("--decoder-hidden-dim", type=int)
     forecast.add_argument("--decoder-dropout", type=float)
     forecast.add_argument("--decoder", choices=("deterministic", "cvae", "diffusion", "joint_diffusion", "multihyp",
@@ -761,7 +763,7 @@ def _build_model(args, payload):
                          if key.startswith("encoder.")}
         model.encoder.load_state_dict(encoder_state)
         args.run.log("phase-1 encoder loaded", checkpoint=str(args.encoder_checkpoint), mode=args.encoder_mode)
-    model.freeze_encoder = args.encoder_mode == "frozen"
+    model.freeze_encoder = args.encoder_mode == "frozen" or getattr(args, "freeze_init_encoder", False)
     if model.freeze_encoder:
         for parameter in model.encoder.parameters():
             parameter.requires_grad_(False)

@@ -52,6 +52,10 @@ def protocol_checkpoint(method: str, fold: str, root: Path) -> tuple[Path, bool,
         return RUNS / f"ep_{kind.removeprefix('zs_')}_pre4_s{seed}/checkpoints/best.pt", mode, oversample
     if kind == "zs_rft":
         return RUNS / f"ep_rft_zs_s{seed}/checkpoints/best.pt", mode, oversample
+    if kind == "zs_tsg":   # STREAM † stage A (goal-conditioned two-stage A', no RFT)
+        return RUNS / f"ep_tsg_pre4_s{seed}/checkpoints/best.pt", mode, oversample
+    if kind.startswith("zs_gc_"):   # goal-conditioned one-change variants + RFT (results/goal_conditioned_2026-12-03)
+        return RUNS / f"gc_rft_{kind.removeprefix('zs_gc_')}_s{seed}/checkpoints/best.pt", mode, oversample
     if kind in ("zs_rft_ts", "zs_rft_tsg"):   # STREAM (paper runs): two-stage A' [+ goal] + zero-shot RFT
         return RUNS / f"ep_rft_{kind.removeprefix('zs_rft_')}_s{seed}/checkpoints/best.pt", mode, oversample
     return root / "loso" / f"ep_{kind}_s{seed}" / fold / "best.pt", mode, oversample
