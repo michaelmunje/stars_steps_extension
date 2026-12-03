@@ -121,7 +121,9 @@ def _files(method: str, fold: str):
     return out
 
 
-def openloop(methods: list[str], pairs: list[tuple[str, str]], subset: str, seed: int = 0):
+def openloop(methods: list[str], pairs: list[tuple[str, str]], subsets=("beyond", "all"), seed: int = 0):
+    """Tables and paired differences for every subset. Prediction files are scored once (cache); a seeded method
+    ``stem@1,2,3`` = per-agent mean over its seeds' files; the bootstrap draws are shared by all methods (paired)."""
     from forecast_bench.protocol import blocks
     from forecast_bench.windows import FOLDS, load
     rng = np.random.default_rng(seed)
@@ -135,70 +137,82 @@ def openloop(methods: list[str], pairs: list[tuple[str, str]], subset: str, seed
         weights[fold] = counts[:, blk]
         g = windows["goal"][windows["eval_mask"]]
         beyond = ~((g[:, 2] > 0) & (g[:, 3] <= H))
-        keep = beyond if subset == "beyond" else np.ones(len(g), bool)
-        nagents[fold] = int(keep.sum())
+        keeps = {"beyond": beyond, "all": np.ones(len(g), bool)}
+        for sub in subsets:
+            nagents[sub, fold] = int(keeps[sub].sum())
+        cache = {}
         for method in methods:
             files = _files(method, fold)
             if files is None:
                 continue
-            per = []
+            per = {sub: [] for sub in subsets}
             for p, m in files:
-                pred = np.load(p)["pred"].astype(np.float32)
-                mode = np.load(m)["pred"].astype(np.float32) if m is not None else None
-                per.append(_fold_sums(_per_agent(windows, pred, mode), nw, keep))
-            ks = list(per[0])
-            stats[method, fold] = {k: (np.mean([s[k][0] for s in per], 0), per[0][k][1]) for k in ks}
-            seedstats[method, fold] = [{k: s[k][0].sum() / max(s[k][1].sum(), 1) for k in ks} for s in per]
-            print(subset, fold, method, flush=True)
+                if p not in cache:
+                    pred = np.load(p)["pred"].astype(np.float32)
+                    mode = np.load(m)["pred"].astype(np.float32) if m is not None else None
+                    a = _per_agent(windows, pred, mode)
+                    cache[p] = {sub: _fold_sums(a, nw, keeps[sub]) for sub in subsets}
+                for sub in subsets:
+                    per[sub].append(cache[p][sub])
+            for sub in subsets:
+                ks = list(per[sub][0])
+                stats[sub, method, fold] = {k: (np.mean([x[k][0] for x in per[sub]], 0), per[sub][0][k][1]) for k in ks}
+                seedstats[sub, method, fold] = [{k: x[k][0].sum() / max(x[k][1].sum(), 1) for k in ks} for x in per[sub]]
+            print(fold, method, flush=True)
 
-    def boot(method):
-        out = {}
-        for k in stats[method, FOLDS[0]]:
-            point, reps = [], []
-            for fold in FOLDS:
-                num, den = stats[method, fold][k]
-                point.append(num.sum() / den.sum())
-                reps.append((weights[fold] @ num) / np.maximum(weights[fold] @ den, 1e-9))
-            out[k] = (np.mean(point), np.mean(reps, 0))
-        return out
+    out = {}
+    for sub in subsets:
+        def boot(method):
+            res = {}
+            for k in stats[sub, method, FOLDS[0]]:
+                point, reps = [], []
+                for fold in FOLDS:
+                    num, den = stats[sub, method, fold][k]
+                    point.append(num.sum() / den.sum())
+                    reps.append((weights[fold] @ num) / np.maximum(weights[fold] @ den, 1e-9))
+                res[k] = (np.mean(point), np.mean(reps, 0))
+            return res
 
-    full = [m for m in methods if all((m, f) in stats for f in FOLDS)]
-    booted = {m: boot(m) for m in full}
-    rows, diffs = [], []
-    for m in full:
-        row = {"subset": subset, "method": m, "seeds": len(seedstats[m, FOLDS[0]]), "agents": sum(nagents.values())}
-        for k, (point, reps) in booted[m].items():
-            row[k], row[f"{k}_lo"], row[f"{k}_hi"] = point, *np.percentile(reps, [2.5, 97.5])
-            per_seed = np.mean([[s[k] for s in seedstats[m, f]] for f in FOLDS], 0)
-            row[f"{k}_seed_sd"] = per_seed.std(ddof=1) if len(per_seed) > 1 else np.nan
-            row[f"{k}_per_seed"] = ";".join(f"{v:.4f}" for v in per_seed)
-            for f in FOLDS:
-                num, den = stats[m, f][k]
-                row[f"{k}@{f}"] = num.sum() / den.sum()
-        rows.append(row)
-    for a, b in pairs:
-        if a not in booted or b not in booted:
-            continue
-        row = {"subset": subset, "a": a, "b": b}
-        for k in booted[a]:
-            if k not in booted[b]:
+        full = [m for m in methods if all((sub, m, f) in stats for f in FOLDS)]
+        booted = {m: boot(m) for m in full}
+        rows, diffs = [], []
+        for m in full:
+            row = {"subset": sub, "method": m, "seeds": len(seedstats[sub, m, FOLDS[0]]),
+                   "agents": sum(nagents[sub, f] for f in FOLDS)}
+            for k, (point, reps) in booted[m].items():
+                row[k], row[f"{k}_lo"], row[f"{k}_hi"] = point, *np.percentile(reps, [2.5, 97.5])
+                per_seed = np.mean([[x[k] for x in seedstats[sub, m, f]] for f in FOLDS], 0)
+                row[f"{k}_seed_sd"] = per_seed.std(ddof=1) if len(per_seed) > 1 else np.nan
+                row[f"{k}_per_seed"] = ";".join(f"{v:.4f}" for v in per_seed)
+                for f in FOLDS:
+                    num, den = stats[sub, m, f][k]
+                    row[f"{k}@{f}"] = num.sum() / den.sum()
+            rows.append(row)
+        for a, b in pairs:
+            if a not in booted or b not in booted:
                 continue
-            d = booted[a][k][1] - booted[b][k][1]
-            row[k], row[f"{k}_lo"], row[f"{k}_hi"] = booted[a][k][0] - booted[b][k][0], *np.percentile(d, [2.5, 97.5])
-        diffs.append(row)
-    return pd.DataFrame(rows), pd.DataFrame(diffs)
+            row = {"subset": sub, "a": a, "b": b}
+            for k in booted[a]:
+                if k not in booted[b]:
+                    continue
+                d = booted[a][k][1] - booted[b][k][1]
+                row[k], row[f"{k}_lo"], row[f"{k}_hi"] = booted[a][k][0] - booted[b][k][0], *np.percentile(d, [2.5, 97.5])
+            diffs.append(row)
+        out[sub] = (pd.DataFrame(rows), pd.DataFrame(diffs))
+    return out
 
 
-def per_seed_paired(a: str, b: str, subset: str, seed: int = 0) -> pd.DataFrame:
-    """a - b per training seed of ``a`` (``stem@1,2,3`` -> ``stem@1`` ...; b likewise if seeded): claim rule."""
+def seed_split(a: str, b: str) -> list[tuple[int, str, str]]:
+    """Per-seed versions of a pair: a's seeds 1-3 each against b's same seed (or b itself when b has no seeds)."""
     stem_a, _, sa = a.partition("@")
     stem_b, _, sb = b.partition("@")
     out = []
-    for i, s in enumerate(sa.split(",")):
-        bb = f"{stem_b}@{sb.split(',')[i]}" if sb else b
-        _, d = openloop([f"{stem_a}@{s}", bb], [(f"{stem_a}@{s}", bb)], subset, seed)
-        out.append(d.assign(model_seed=int(s), a=a, b=b))
-    return pd.concat(out)
+    for s in sa.split(","):
+        if not sb:
+            out.append((int(s), f"{stem_a}@{s}", b))
+        elif s in sb.split(","):
+            out.append((int(s), f"{stem_a}@{s}", f"{stem_b}@{s}"))
+    return out
 
 
 BASELINES = ["socialvae_official", "moflow_official", "agentformer_official", "trajectron_official", "sgan_official", "cv"]
@@ -208,16 +222,19 @@ def cmd_openloop(args) -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     ours = [m for m in args.ours.split(";") if m]
     refs = [m for m in args.refs.split(";") if m]
-    methods = BASELINES + refs + ours
-    pairs = [(o, b) for o in ours for b in BASELINES + refs] + [tuple(p.split(":")) for p in args.pairs.split(";") if p]
-    for subset in args.subsets.split(","):
-        table, diff = openloop(methods, pairs, subset)
-        table.to_csv(args.out / f"openloop_{subset}.csv", index=False)
-        diff.to_csv(args.out / f"openloop_paired_{subset}.csv", index=False)
-        if args.per_seed:
-            ps = [per_seed_paired(a, b, subset) for a, b in pairs if "@" in a and len(a.partition("@")[2].split(",")) == 3]
-            if ps:
-                pd.concat(ps).to_csv(args.out / f"openloop_paired_per_seed_{subset}.csv", index=False)
+    pairs = [(o, b) for o in ours[:args.vs_all] for b in BASELINES + refs] + \
+        [tuple(p.split(":")) for p in args.pairs.split(";") if p]
+    split = [(k, x, y, a, b) for a, b in pairs if "@" in a for k, x, y in seed_split(a, b)]
+    methods = list(dict.fromkeys(BASELINES + refs + ours + [m for a, b in pairs for m in (a, b)] +
+                                 [m for _, x, y, _, _ in split for m in (x, y)]))
+    res = openloop(methods, pairs + [(x, y) for _, x, y, _, _ in split], tuple(args.subsets.split(",")))
+    for sub, (table, diff) in res.items():
+        main_ = diff.merge(pd.DataFrame(pairs, columns=["a", "b"]), on=["a", "b"])
+        table.to_csv(args.out / f"openloop_{sub}.csv", index=False)
+        main_.to_csv(args.out / f"openloop_paired_{sub}.csv", index=False)
+        ps = pd.DataFrame(split, columns=["model_seed", "a_seed", "b_seed", "a", "b"])
+        per = diff.rename(columns={"a": "a_seed", "b": "b_seed"}).merge(ps, on=["a_seed", "b_seed"])
+        per.to_csv(args.out / f"openloop_paired_per_seed_{sub}.csv", index=False)
 
 
 def main(argv=None):
@@ -233,7 +250,7 @@ def main(argv=None):
     o.add_argument("--refs", default="ep_zs_rft_ts@1,2,3;ep_loso@42,1,2,3;ep_zs@42,1,2,3", help="';'-separated")
     o.add_argument("--pairs", default="")
     o.add_argument("--subsets", default="beyond,all")
-    o.add_argument("--per-seed", action="store_true")
+    o.add_argument("--vs-all", type=int, default=99, help="the first N of --ours are paired with every baseline/ref")
     args = p.parse_args(argv)
     {"select": cmd_select, "openloop": cmd_openloop}[args.cmd](args)
 

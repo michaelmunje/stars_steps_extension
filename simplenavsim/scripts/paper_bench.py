@@ -67,7 +67,7 @@ REVISION = {"stream_nogoal_nofilter": {"filter": False, "base": "stream_nogoal",
 # (pretraining / RFT runs gc_*), LOSO models with one checkpoint per ETH/UCY fold ("{fold}": the window's held-out
 # scene; ETH/UCY only) and RFT variants for the speed study. All without the soft ORCA filter, paired with
 # stream_goal_nofilter.
-LOSO = "../../forecast_bench/loso/"
+LOSO = "loso:"   # per-fold checkpoints under experiments/forecast_bench/loso (RUNS may be a symlink: no "..")
 GC = {"stream_goal_nossl": "gc_rft_nossl_s{k}", "stream_goal_nonf": "gc_rft_nonf_s{k}", "stream_goal_det": "gc_rft_det_s{k}",
       "stream_goal_frozen": "gc_rft_frozen_s{k}", "stream_goal_norft_nofilter": "ep_tsg_pre4_s{k}",
       "stream_goal_prog": "gc_rft_prog_s{k}", "stream_goal_gbh": "gc_rft_gbh_s{k}",
@@ -175,7 +175,8 @@ def make_sim(method: str, set_name: str, device: str):
 
         def per_fold_stream(x, n, seed=0, dataset="", **k):
             if dataset not in fns:
-                fns[dataset] = S.Stars(RUNS / spec.format(fold=dataset) / "best.pt", device=device).with_oversample(1)
+                ckpt = REPO / "experiments/forecast_bench/loso" / spec.removeprefix(LOSO).format(fold=dataset) / "best.pt"
+                fns[dataset] = S.Stars(ckpt, device=device).with_oversample(1)
             return fns[dataset](x, n, seed=seed)
         return per_fold_stream
     if m and m.group(1) in VARIANT:

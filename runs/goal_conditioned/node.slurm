@@ -8,7 +8,7 @@
 #SBATCH --signal=B:USR1@150
 #SBATCH --job-name=gc_run
 #SBATCH --output=runs/goal_conditioned/logs/node-%j.out
-# Eight workers (two per GPU) on the shared queue runs/goal_conditioned/queue. 2.5 min before the limit, unfinished
+# Four workers (one per GPU; two per GPU ran out of memory in RFT) on the shared queue runs/goal_conditioned/queue. 2.5 min before the limit, unfinished
 # requests go back to the queue (trainers resume from latest.pt; closed-loop runs keep their finished rollout seeds).
 # Workers exit when no runnable request is left and none is running (a running one may unblock others).
 set -uo pipefail
@@ -25,6 +25,6 @@ requeue() {
 }
 trap requeue USR1
 echo "node $(hostname) job $SLURM_JOB_ID $(date)"; nvidia-smi -L
-for g in 0 1 2 3 0 1 2 3; do CUDA_VISIBLE_DEVICES=$g bash $S/worker.sh $S/queue & sleep 2; done
+for g in 0 1 2 3; do CUDA_VISIBLE_DEVICES=$g bash $S/worker.sh $S/queue & sleep 2; done
 wait
 echo "workers done $(date)"
