@@ -37,6 +37,7 @@ from torch import nn
 from baselines.stars import upstream_model_module
 from baselines.stars_data import EDGE_FEATURE_DIM
 from baselines.stars_ma_graph import NODE_FEATURE_DIM, build_graph, rotate, to_local, to_scene
+from baselines.walkmap import MAP_DIM, ray_features
 
 # STARS "homo" recipe sizes (stars.VAE_RECIPE) plus the new node-motion branch.
 ENCODER_RECIPE = {
@@ -61,6 +62,7 @@ DECODER_RECIPE = {
     "diffusion_scale": 0.1,   # metres; constant-velocity residual steps / this have ~unit scale on STEPS
     "diffusion_social_layers": 0,  # > 0: joint (scene-level) diffusion, social layers inside the denoiser
     "goal": False,            # True: the decoder context also holds each agent's goal (goal_features)
+    "map": False,             # True: the decoder context also holds walkmap.ray_features (walkability rays)
     "refine": 0,              # > 0: future-aware social refinement rounds (TrajectoryDecoder only)
     "oversample": 1,          # > 1: predict() draws this many times K joint samples and keeps the K with the
                               # fewest non-group close pairs per scene (inference only, needs a GraphBatch)
@@ -259,7 +261,8 @@ class TrajectoryDecoder(nn.Module):
         self.recipe = recipe
         hidden, self.latent_dim = int(recipe["hidden_dim"]), int(recipe["latent_dim"])
         self.prediction_steps = int(prediction_steps)
-        context = representation_dim + NODE_FEATURE_DIM + (GOAL_DIM if recipe["goal"] else 0)
+        context = representation_dim + NODE_FEATURE_DIM + (GOAL_DIM if recipe["goal"] else 0) + \
+            (MAP_DIM if recipe.get("map") else 0)
         # Multi-hypothesis head: the "latent" is the one-hot mode index (no prior/posterior), and a mode head
         # gives each agent's mode probabilities from its context.
         self.modes = int(recipe.get("modes", 0))
@@ -567,6 +570,9 @@ class StarsMultiAgentForecaster(nn.Module):
         context = self.decoder.context(representation, data.node_attr)
         if self.decoder_recipe["goal"]:
             context = torch.cat([context, goal_features(data).to(context.dtype)], dim=-1)
+        if self.decoder_recipe.get("map"):
+            rays = ray_features(getattr(self, "map_bank", None), data.origin, data.heading, getattr(data, "map_ref", None))
+            context = torch.cat([context, rays.to(context.dtype)], dim=-1)
         return {"context": context, "edge_emb": out["edge_emb"]}
 
     def sample_latent(self, context: torch.Tensor, samples: int, *, mean: bool = False) -> torch.Tensor | None:

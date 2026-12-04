@@ -50,6 +50,9 @@ class WindowStore:
     # position of the node's track in its recording, valid, and that position's step after the last
     # observed step (``GOAL_COLUMNS``). None for stores built without goals.
     goal: torch.Tensor | None = None  # [M, 4] float32
+    # Optional walkability-map reference per *window* (walkmap.py): map id, cx, cy, rot (graph frame -> map frame).
+    # Not cached with the store; attached after loading (train_stars_ma --walk-maps).
+    map_ref: torch.Tensor | None = None  # [W, 4] float64
 
     def __len__(self) -> int:
         return int(self.ptr.numel() - 1)
@@ -64,7 +67,8 @@ class WindowStore:
 
     def to(self, device) -> "WindowStore":
         return WindowStore(*(getattr(self, name).to(device) for name in _TENSORS), names=list(self.names),
-                           goal=None if self.goal is None else self.goal.to(device))
+                           goal=None if self.goal is None else self.goal.to(device),
+                           map_ref=None if self.map_ref is None else self.map_ref.to(device))
 
     def select(self, windows: torch.Tensor) -> "WindowStore":
         """A store of only ``windows`` (in that order)."""
@@ -75,7 +79,8 @@ class WindowStore:
         ptr[1:] = sizes.cumsum(0)
         return WindowStore(self.obs_xy[nodes], self.obs_valid[nodes], self.future[nodes], self.future_valid[nodes],
                            ptr, self.dataset[windows], self.sample_index[windows], list(self.names),
-                           goal=None if self.goal is None else self.goal[nodes])
+                           goal=None if self.goal is None else self.goal[nodes],
+                           map_ref=None if self.map_ref is None else self.map_ref[windows])
 
     def state(self) -> dict:
         state = {**{name: getattr(self, name).cpu() for name in _TENSORS}, "names": list(self.names)}
@@ -107,8 +112,12 @@ def concat_stores(stores: list[WindowStore]) -> WindowStore:
     goals = [store.goal is not None for store in stores]
     if any(goals) and not all(goals):
         raise ValueError("Cannot concatenate stores with and without goals")
+    maps = [store.map_ref is not None for store in stores]
+    if any(maps) and not all(maps):
+        raise ValueError("Cannot concatenate stores with and without map references")
     return WindowStore(cat("obs_xy"), cat("obs_valid"), cat("future"), cat("future_valid"), torch.cat(ptr),
-                       torch.cat(datasets), cat("sample_index"), names, goal=cat("goal") if all(goals) else None)
+                       torch.cat(datasets), cat("sample_index"), names, goal=cat("goal") if all(goals) else None,
+                       map_ref=cat("map_ref") if all(maps) and stores else None)
 
 
 def _ranges(starts: torch.Tensor, sizes: torch.Tensor) -> torch.Tensor:
@@ -329,6 +338,7 @@ class GraphBatch:
     radius: float | None = None
     dt: float = 0.4
     goal: torch.Tensor | None = None  # [Nt, 3] scene-frame goal x, y and valid (None: no goals)
+    map_ref: torch.Tensor | None = None  # [Nt, 4] walkability map id, cx, cy, rot (walkmap.py; None: no map)
     # STARS-fidelity options (ablation ladder; defaults = the multi-agent graph): see ``batched_graph``
     resample: int | None = None
     heading_backfill: bool = True
@@ -360,7 +370,7 @@ class GraphBatch:
         return GraphBatch(**graph, future=self.future, future_valid=self.future_valid, is_target=self.is_target,
                           batch=self.batch, ptr=self.ptr, node_mask=self.node_mask, dataset=self.dataset,
                           windows=self.windows, knn=self.knn, radius=self.radius, dt=self.dt, goal=self.goal,
-                          resample=self.resample, heading_backfill=self.heading_backfill, target_slot=self.target_slot)
+                          map_ref=self.map_ref, resample=self.resample, heading_backfill=self.heading_backfill, target_slot=self.target_slot)
 
 
 def batched_graph(xy: torch.Tensor, valid: torch.Tensor, node_mask: torch.Tensor, *, dt: float,
@@ -485,6 +495,7 @@ def build_batch(store: WindowStore, windows: torch.Tensor, *, dt: float, knn: in
                       batch=torch.repeat_interleave(torch.arange(B, device=store.ptr.device), sizes), ptr=ptr,
                       node_mask=node_mask, dataset=store.dataset[windows], windows=windows, knn=knn, radius=radius,
                       dt=dt, goal=None if store.goal is None else store.goal[nodes, :3], resample=resample,
+                      map_ref=None if store.map_ref is None else torch.repeat_interleave(store.map_ref[windows], sizes, 0),
                       heading_backfill=heading_backfill, target_slot=target_slot)
 
 
@@ -543,7 +554,7 @@ def per_target_store(store: WindowStore, *, targets: str, max_graph_nodes: int |
 
 def graph_batch_from_padded(xy: torch.Tensor, valid: torch.Tensor, node_mask: torch.Tensor, *, dt: float,
                             knn: int | None, radius: float | None, prediction_steps: int = 12,
-                            goal: torch.Tensor | None = None) -> GraphBatch:
+                            goal: torch.Tensor | None = None, map_ref: torch.Tensor | None = None) -> GraphBatch:
     """A ``GraphBatch`` from padded observed windows ``xy [B, N, T, 2]`` / ``valid [B, N, T]``.
 
     Used for inference outside the datasets (e.g. pedestrians in a simulator); futures are empty.
@@ -562,7 +573,8 @@ def graph_batch_from_padded(xy: torch.Tensor, valid: torch.Tensor, node_mask: to
                       is_target=is_target, batch=torch.repeat_interleave(torch.arange(B, device=xy.device), sizes),
                       ptr=ptr, node_mask=node_mask, dataset=torch.zeros(B, dtype=torch.long, device=xy.device),
                       windows=torch.arange(B, device=xy.device), knn=knn, radius=radius, dt=dt,
-                      goal=None if goal is None else goal[node_mask].to(xy.dtype))
+                      goal=None if goal is None else goal[node_mask].to(xy.dtype),
+                      map_ref=None if map_ref is None else map_ref[node_mask])
 
 
 def _scatter_padded(values: torch.Tensor, node_mask: torch.Tensor, fill) -> torch.Tensor:

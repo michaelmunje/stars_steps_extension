@@ -74,6 +74,11 @@ GC = {"stream_goal_nossl": "gc_rft_nossl_s{k}", "stream_goal_nonf": "gc_rft_nonf
       "stream_goal_nofilter_repro": "ep_rft_tsg_s{k}",   # identical re-run of stream_goal_nofilter (code check)
       "stream_goal_ethucyonly": LOSO + "ep_scratch_rft_tsg_s{k}/{fold}", "stream_goal_loso": LOSO + "ep_loso_rft_tsg_s{k}/{fold}"}
 REVISION.update({v: {"filter": False, "base": "stream_goal_nofilter", "ckpt": c} for v, c in GC.items()})
+# Walkability study (results/walkability_2026-12-04): STREAM † + walkability rays (short RFT fine-tune of
+# ep_rft_tsg_s{k}, zero-initialised map inputs) and the identical fine-tune without maps (control); no filter.
+WALK = {"stream_goal_map": "wm_ft_map_s{k}", "stream_goal_ftctl": "wm_ft_nomap_s{k}"}
+WALK_BANK = REPO / "experiments/walkability/eval_bank.pt"
+REVISION.update({v: {"filter": False, "base": "stream_goal_nofilter", "ckpt": c} for v, c in WALK.items()})
 VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()})
 LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM †", "orca": "ORCA †",
          "sfm_cvgoal": "SFM, CV goal", "orca_cvgoal": "ORCA, CV goal", "socialvae": "SocialVAE rolled out (@4)",
@@ -99,7 +104,9 @@ LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM
          "stream_goal_prog": "STREAM †, RFT progress weight 3",
          "stream_goal_gbh": "STREAM †, RFT without within-horizon goals",
          "stream_goal_ethucyonly": "STREAM †, ETH/UCY only (LOSO from scratch + per-fold RFT)",
-         "stream_goal_loso": "STREAM †, LOSO fine-tuned (B'†) + per-fold RFT"}
+         "stream_goal_loso": "STREAM †, LOSO fine-tuned (B'†) + per-fold RFT",
+         "stream_goal_map": "STREAM † + walkability map (short RFT fine-tune)",
+         "stream_goal_ftctl": "STREAM †, same short RFT fine-tune without map (control)"}
 
 
 # ----------------------------------------------------------------------------- windows
@@ -189,6 +196,12 @@ def make_sim(method: str, set_name: str, device: str):
             model = model.with_executor(H.executor(spec, sfm_p, S.ORCA_PUBLISHED if rev.get("orca") == "published" else orca_p, orca_r))
         if "rho" in rev:
             model.intent_correlation = float(rev["rho"])
+        if model.model.decoder_recipe.get("map"):   # walkability rays: leakage-safe evaluation maps (walkability.py)
+            payload = torch.load(WALK_BANK, map_location="cpu", weights_only=False)
+            from baselines.walkmap import MapBank
+            model.model.map_bank = MapBank.from_state(payload["bank"], device)
+            index = payload["index"]
+            model.map_of = (lambda w: index["steps"]) if set_name == "steps" else (lambda w: index[w.scene_id])
         return model
     raise KeyError(method)
 
@@ -280,7 +293,10 @@ def simulate(fn, wins, seed: int, diag: dict | None = None) -> dict:
         cur.append(w)
     groups += [cur] if cur else []
     for g in groups:
-        traj = fn(S.pad(g), D.MAX_STEPS, seed=seed, dataset=g[0].dataset)
+        x = S.pad(g)
+        if getattr(fn, "map_of", None) is not None:
+            x["map_id"] = np.array([fn.map_of(w) for w in g])
+        traj = fn(x, D.MAX_STEPS, seed=seed, dataset=g[0].dataset)
         moved = np.stack(fn.executor.moved, 2) if diag is not None else None          # [B, N, steps]
         for b, w in enumerate(g):
             out[w.scene_id] = np.asarray(traj[b, :len(w.agent_ids), :w.steps], np.float32)
@@ -565,7 +581,7 @@ def cmd_stats(args) -> None:
             [(a, b) for a in ("stream_goal_nofilter", "stream_nogoal_nofilter")
              for b in ("sfm", "orca", "cv", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas")] + \
             [("stream_goal_nofilter", "stream_nogoal_nofilter"), ("stream_goal_nofilter", "goal_straight"),
-             ("stream_nogoal_nofilter", "goal_straight"), ("stream_goal_ethucyonly", "stream_goal_loso")] + \
+             ("stream_nogoal_nofilter", "goal_straight"), ("stream_goal_ethucyonly", "stream_goal_loso"), ("stream_goal_map", "stream_goal_ftctl")] + \
             [(v, "stream_goal_rerun") for v in ("stream_goal_ttc10", "stream_goal_ttc15", "stream_goal_orcapub", "stream_goal_orcagen")]
     have = {model_of(m)[0] for m in per.method.unique()}
     out = []
