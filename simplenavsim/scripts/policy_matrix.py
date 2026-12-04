@@ -178,8 +178,9 @@ def cmd_eval(args):
                  "ped_mask": batch.ped_mask.cpu().numpy(), "ped_radius": _np(batch.ped_radius),
                  "ped_ref": batch.ped_ref.half().cpu().numpy(), "ped_valid": batch.ped_valid.cpu().numpy(),
                  "cf_ped_pos": cf.ped_pos.half().cpu().numpy(), "cf_ped_active": cf.ped_active.cpu().numpy()}
-        scene_file.with_suffix(".tmp").write_bytes(pickle.dumps(scene))
-        scene_file.with_suffix(".tmp").replace(scene_file)
+        tmp = scene_file.with_suffix(f".{os.getpid()}.tmp")          # concurrent evaluations of one simulator
+        tmp.write_bytes(pickle.dumps(scene))
+        tmp.replace(scene_file)
     for label in todo:
         t0 = time.time()
         policy, values = C.build_policy(label, controller, cm["optimize"], device)
@@ -195,7 +196,7 @@ def cmd_eval(args):
                         "ped_pos": run.ped_pos.half().cpu().numpy(), "ped_active": run.ped_active.cpu().numpy()},
                "dt": run.dt, "robot_radius": env.robot.radius, "seconds": time.time() - t0,
                "git": os.popen(f"git -C {C.ROOT} rev-parse --short HEAD").read().strip()}
-        tmp = out / f"{label}.tmp"
+        tmp = out / f"{label}.{os.getpid()}.tmp"
         tmp.write_bytes(pickle.dumps(res))
         tmp.replace(out / f"{label}.pkl")
         s = res["metrics"]
