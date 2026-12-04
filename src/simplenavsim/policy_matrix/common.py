@@ -24,10 +24,17 @@ from simplenavsim.policy_matrix.reward import episode_objective, extra_metrics
 
 FORCES = load_yaml(CONFIG_DIR / "pedestrians.yaml")["social_force"]
 STREAM = "experiments/stars_ma/runs/ep_rft_tsg_s{k}/checkpoints/best.pt"
-TRAIN_SIMS = ("replay", "social_force", "orca", "socialvae", "stream")
-EVAL_SIMS = TRAIN_SIMS + ("stream_s2", "stream_s3")       # the last two: supplementary (other STREAM model seeds)
+STREAM_NOGOAL = "experiments/stars_ma/runs/ep_rft_ts_s{k}/checkpoints/best.pt"
+TRAIN_SIMS = ("replay", "social_force", "orca", "socialvae", "stream", "stream_nogoal")
+# supplementary evaluation-only columns: other model seeds of the two STREAM variants
+EVAL_SIMS = TRAIN_SIMS + ("stream_s2", "stream_s3", "stream_nogoal_s2", "stream_nogoal_s3")
 SIM_NAMES = {"replay": "Replay", "social_force": "Social Force", "orca": "ORCA", "socialvae": "SocialVAE",
-             "stream": "STREAM†", "stream_s2": "STREAM† (model s2)", "stream_s3": "STREAM† (model s3)"}
+             "stream": "STREAM†", "stream_s2": "STREAM† (model s2)", "stream_s3": "STREAM† (model s3)",
+             "stream_nogoal": "STREAM goal-free", "stream_nogoal_s2": "STREAM goal-free (model s2)",
+             "stream_nogoal_s3": "STREAM goal-free (model s3)"}
+# two-block view: crowds whose pedestrians have no destination input vs. crowds that walk to a destination
+BLOCKS = {"goal-free crowds": ("replay", "socialvae", "stream_nogoal"),
+          "goal-driven crowds": ("social_force", "orca", "stream")}
 OUT = Path(os.environ.get("PM_OUT", ROOT / "checkpoints/policy_matrix"))
 CONFIG = CONFIG_DIR / "cmaes_crowd_principles.yaml"
 V4 = "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
@@ -45,8 +52,9 @@ def pedestrians(sim: str, device) -> dict:
     if sim == "socialvae":
         return {"model": "socialvae_crowd", "socialvae_crowd": {"checkpoint": "steps", "device": dev}}
     if sim.startswith("stream"):
-        k = int(sim.removeprefix("stream_s") or 1) if sim != "stream" else 1
-        return {"model": "stream_crowd", "stream_crowd": {"checkpoint": STREAM.format(k=k), "device": dev}}
+        base, _, k = sim.partition("_s") if sim[-3:-1] == "_s" else (sim, "", "1")
+        path = STREAM_NOGOAL if base == "stream_nogoal" else STREAM
+        return {"model": "stream_crowd", "stream_crowd": {"checkpoint": path.format(k=int(k)), "device": dev}}
     raise KeyError(sim)
 
 

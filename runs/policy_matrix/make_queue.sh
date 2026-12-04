@@ -6,8 +6,8 @@
 cd /scratch/09865/mmunje/stars-policy-transfer
 S=runs/policy_matrix; Q=$S/queue; T=checkpoints/policy_matrix/train
 P=simplenavsim/scripts/policy_matrix.py
-SIMS="replay social_force orca socialvae stream"
-COLS="replay social_force orca socialvae stream stream_s2 stream_s3"
+SIMS="replay social_force orca socialvae stream stream_nogoal"
+COLS="replay social_force orca socialvae stream stream_s2 stream_s3 stream_nogoal stream_nogoal_s2 stream_nogoal_s3"
 GO="# needs: $PWD/$S/GO"
 req() { [[ -e $Q/$1.done || -e $Q/$1.req || -n $(ls $Q/$1.running.* 2>/dev/null) ]] && return; printf "%s\n" "${@:2}" > $Q/$1.req; }
 for s in 0 1 2; do

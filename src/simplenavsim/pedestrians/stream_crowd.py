@@ -1,5 +1,8 @@
 """STREAM† crowd: the goal-conditioned, rollout-fine-tuned STARS forecaster moves the pedestrians.
 
+A goal-free checkpoint (``ep_rft_ts_s*``, "STREAM goal-free") runs the same loop with no goal input for any node;
+pedestrians still leave on reaching the end of their reference (simulator bookkeeping, not a model input).
+
 Same closed loop as ``stars_crowd`` (and as ``simplenavsim.realism.sim.Stars``, the paper's STREAM
 rollout): every pedestrian follows its reference for 3.2 s (the 8-step history at 0.4 s), then every
 0.4 s all model-driven pedestrians are forecast jointly and walk the forecast's first step (spread over
@@ -50,8 +53,9 @@ class StreamCrowdModel(StarsCrowdModel):
                  max_overrun: float = 10.0, replan_every: int = 4) -> None:
         super().__init__(checkpoint, device=device, replan_every=replan_every, include_robot=include_robot,
                          seed=seed, amp=amp, intent_correlation=intent_correlation)
-        if not self.model.decoder_recipe.get("goal"):
-            raise ValueError(f"{checkpoint} is not goal-conditioned")
+        # goal-free checkpoint (e.g. ep_rft_ts_s1): no node gets a goal input (the robot included); everything
+        # else (latent noise, hand-over, leaving rule) is identical
+        self.goal_input = bool(self.model.decoder_recipe.get("goal"))
         self.arrival_distance, self.max_overrun = float(arrival_distance), float(max_overrun)
 
     def reset(self, batch):
@@ -97,7 +101,7 @@ class StreamCrowdModel(StarsCrowdModel):
         packed = torch.gather(node_mask.to(dev), 1, order)
         graph = graph_batch_from_padded(take(xy.float()), take(valid), packed, dt=self.dt_model, knn=self.knn,
                                         radius=self.radius, prediction_steps=self.model.prediction_steps,
-                                        goal=take(goal.float()))
+                                        goal=take(goal.float()) if self.goal_input else None)
         with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16,
                                              enabled=self.amp and dev.type == "cuda"):
             encoded = self.model.encode(graph)
