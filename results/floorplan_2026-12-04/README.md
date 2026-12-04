@@ -1,7 +1,12 @@
 # GDC floor plan as a physical-environment input for STREAM † (2026-12-04)
 
-**Status: checkpoint A (plan extracted and aligned to the STEPS frame). Waiting for the user to confirm the
-alignment. No training has been run.**
+**Status (2026-12-04 17:10):**
+
+* Checkpoint A is done and the user confirmed the alignment.
+* Checkpoint B is **incomplete: stopped by the usage guard** (exit 1, week usage 26 % > 25 %).
+  * Training is about 2/3 through RFT (epochs 7-8 of 12).
+  * No closed-loop or probe evaluation has run, so there are **no results and no conclusions** for the map
+    question yet. See section 5.
 
 Paths are relative to `/scratch/09865/mmunje/stars-final/`.
 
@@ -169,3 +174,112 @@ python simplenavsim/scripts/floorplan_figs.py figures
 ```
 
 The scripts write to `experiments/floorplan/` (git-ignored), which has been copied here.
+
+
+## 5. Checkpoint B: map-conditioned STREAM † (in progress, stopped by the usage guard)
+
+User decisions (2026-12-04):
+
+* The alignment is confirmed: mirrored, 6.0°.
+* The single line at STEPS x ≈ 0 is **not** a wall. It is walkable in the model's map. The wall-violation metric
+  is reported both without it (primary) and with it (secondary).
+* Furniture is not added (limitation).
+* Added: an eval-only, test-time **wall constraint**.
+
+### What is implemented
+
+Commit c6d3174. Every change is off by default; existing checkpoints load unchanged (checked on `ep_rft_tsg_s1`
+and on the rays model `wm_ft_map_s1`).
+
+* **Map input** (`walkmap.map_patches`, `walkmap.PatchEncoder`; decoder recipe `map_kind = "patch"`;
+  `train_stars_ma --walk-maps <bank> --map-kind patch`):
+  * The patch is egocentric, 8 x 8 m at 0.25 m (32 x 32), in the agent's `node_features` frame: rows are the
+    forward axis, columns the left axis.
+  * Each cell holds the obstacle fraction of 2 x 2 sub-samples.
+  * Obstacle means wall or non-floor (`floorplan.steps_grid('model')`, 0.1 m); single thin lines are free.
+  * A 3-layer stride-2 CNN produces a 32-d embedding, which is appended to the decoder context. The CNN belongs to
+    the decoder, so it trains with the decoder parameter group.
+  * The patch is recomputed from the current positions at every encode: every RFT rollout step and every
+    closed-loop step.
+  * Checks:
+    * Frame invariance: identical patches under a graph-frame change.
+    * Orientation: an agent facing the elevator core sees occupancy 0.6-2.7 m ahead.
+    * Map references: `with_map = 1.0` for all 76,675 train and 7,493 val STEPS windows.
+* **Plan map bank:** `experiments/floorplan/plan_bank.pt` (`floorplan.build_plan_bank`), in the walkability
+  bank format. It holds one STEPS map, and every STEPS recording maps to it.
+* **Runs** (`runs/floorplan/`, queue / worker / keeper pattern, 30-min resumable chunks, one worker per GPU,
+  account IRI26025, at most 2 gpu nodes):
+  * Stage A (`pretrain.sh`): `runs/paper_runs/pretrain_goal.sh` exactly (E3 SSL encoder fine-tuned, CVAE,
+    60 epochs, `--goal`), with the data set to **STEPS only**.
+  * RFT (`rft.sh`): `runs/paper_runs/rft.sh` exactly, with STEPS only.
+  * Arms: `nomap`, and `map` (the floor-plan patch from the start, in both stages). Seeds 1-3, breadth-first.
+  * Outputs: `experiments/stars_ma/runs/fp_{pre,rft}_{nomap,map}_s{1,2,3}`.
+* **Test-time wall constraint** (`floorplan.WallConstraint`): an executor used only in closed-loop simulation, as
+  methods `fp_*_wall_s<k>`.
+  * Each executed step is walked in 0.02 m sub-steps against the clearance to plan **wall** cells (the thin line
+    is excluded).
+  * Where the clearance would drop below 0.1 m, the step is cut. The rest of the step slides along the wall: its
+    component into the wall (along the clearance gradient) is removed, and the slide is cut again at 0.1 m.
+  * An agent that starts within 0.1 m of a wall may only move away.
+  * The constraint records the agent-steps it modified and the ones that slid.
+  * Smoke test (undertrained model, 8 windows): 255 wall agent-steps without the constraint, **0 with it**. The
+    figure check (`i_wall_constraint_example`) on smoke output shows the slide.
+* **Evaluation** (`simplenavsim/scripts/floorplan_bench.py`, `floorplan_results_figs.py`), tested end to end on
+  smoke outputs:
+  * Variants: `fp_nomap`, `fp_map`, `fp_nomap_wall`, `fp_map_wall` × 3 training seeds × 5 rollouts on the 600
+    held-out STEPS windows, no soft ORCA filter.
+  * Standard metrics come from `paper_bench`: ADE at 4.8 / 8 / 12 s, contacts, goal reached, freezing, speed W1.
+  * Wall violations (position or 0.4 s segment touching a wall cell): agents ever inside a wall and agent-steps
+    inside, at 4.8 / 8 / 12 / 20 s. Primary uses walls; secondary uses walls plus the thin line.
+  * The constraint's modified and sliding step shares.
+  * Paired block-bootstrap 95 % CIs per training seed for four pairs: map − nomap, nomap_wall − nomap,
+    map_wall − map, map_wall − nomap_wall. The claim rule is the same sign in all 3 seeds.
+* **Floor-plan obstacle probe** (`probe/cases.csv`, `probe/selection.json`):
+  * Selection: `walkability_probe`'s rule, re-targeted to the plan, with 100 cases from 600 windows (190
+    candidates in coverage).
+  * A moving test pedestrian gets a goal 2.5-6 m ahead, behind ≥ 0.2 m of plan obstacle whose crossed cells lie
+    within the camera coverage (+1 m), and a free detour ≤ 2x exists.
+  * Obstacles involved: the stair-hall walls, the elevator core and the south wall.
+  * Metrics: enters a wall, reaches the goal, detour, minimum clearance, time sliding along walls.
+
+### State when stopped
+
+Stage A finished for all 6 runs. The table shows the best validation selection metric (closed-loop-free, macro;
+lower is better) and its epoch.
+
+| seed | nomap | map |
+|---|---|---|
+| 1 | 0.0648 (ep 3) | 0.0646 (ep 36) |
+| 2 | 0.0666 (ep 3) | 0.0657 (ep 6) |
+| 3 | 0.0648 (ep 39) | 0.0654 (ep 3) |
+
+For both arms on STEPS alone, the best epoch is often 3-6: validation plateaus early.
+
+RFT was at epoch 7-8 of 12 for all 6 runs. Its best closed-loop validation ADE so far: nomap 0.106 / 0.107 / 0.100,
+map 0.098 / 0.104 / 0.106 (seeds 1 / 2 / 3). These numbers are **interim and not a result**.
+
+Not run: the closed-loop STEPS evaluation, the probe simulations, the metrics and the result figures
+(requests `1c_eval`, `2c_eval`, `3c_eval`, `4d_metrics` are queued).
+
+### To resume
+
+Nothing needs re-running. RFT resumes from `latest.pt`, and the evaluation requests wait for the RFT `DONE` files.
+
+```
+rm runs/floorplan/STOP_KEEPER
+nohup bash runs/floorplan/keeper.sh >> runs/floorplan/logs/keeper.log 2>&1 &
+```
+
+Expected remaining time: about 2 chunks (~1 h) of RFT, then about 30 min for evaluation, metrics and figures.
+
+Outputs:
+
+* `steps/metrics/{levels,paired}.csv`, `wall_per_window.csv.gz`, `kinematics_*.csv`
+* `probe/{levels,paired,per_case}.csv`
+* `figures/f_steps_bars`, `g_probe_bars`, `h_probe_rollouts`, `i_wall_constraint_example`
+
+Limitations:
+
+* Furniture (tables, the long table) is not in the plan.
+* Doors are passable.
+* The thin line is free in the model's map.

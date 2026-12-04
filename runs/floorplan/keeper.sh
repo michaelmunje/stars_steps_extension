@@ -12,7 +12,7 @@ runnable() {
 }
 while [[ ! -f $G/STOP_KEEPER ]]; do
   MAX=$(cat $G/KEEPER_MAX 2>/dev/null || echo 2)
-  out=$(squeue -u $USER -h -n fp_run -o "%P" 2>/dev/null) || { sleep 120; continue; }
+  out=$(squeue -u $USER -h -n fp_run -t PENDING,RUNNING -o "%P" 2>/dev/null) || { sleep 120; continue; }
   ngpu=$(printf "%s\n" "$out" | grep -cx gpu); ndev=$(printf "%s\n" "$out" | grep -cx gpu-dev)
   if [[ -n "$(runnable)" ]]; then
     for ((i=ngpu; i<MAX; i++)); do sbatch $G/node.slurm >/dev/null 2>&1 && echo "$(date +%H:%M) submitted gpu"; done
