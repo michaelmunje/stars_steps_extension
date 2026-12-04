@@ -294,7 +294,7 @@ def set_table(args, set_name, rows, pairs, title, fname, realism=False, diag_dir
             lines.append(f"| {a} | {b} | modified agent-steps | " + " | ".join(fmt(*x, 2) for x in out) + f" | {claim(out)} |")
     if realism:
         R = Realism(edir / "trajectories")
-        seeded = lambda v: [f"{v}_s{k}" for k in P.SEEDS] if v.startswith("stream_") else [v]
+        seeded = lambda v: [f"{v}_s{k}" for k in P.SEEDS] if P.model_of(f"{v}_s1")[1] else [v]
         lines += ["", "Realism (first 8 s; definitions as experiment 11; STREAM rows = mean of the 3 training seeds):", "",
                   "| Row | mean speed (m/s) | W1 speed (m/s) | W1 NN dist. (m) | stall (%) | diversity @ 8 s (m) |", "|---|---|---|---|---|---|"]
         for v in rows:
@@ -304,7 +304,7 @@ def set_table(args, set_name, rows, pairs, title, fname, realism=False, diag_dir
         lines += ["", "Paired realism differences a - b (same bootstrap draws, per training seed):", "",
                   "| a | b | Quantity | seed 1 | seed 2 | seed 3 | claim |", "|---|---|---|---|---|---|---|"]
         for a, b in pairs:
-            pp = [R.paired(f"{a}_s{k}", f"{b}_s{k}" if b.startswith("stream_") else b) for k in P.SEEDS]
+            pp = [R.paired(f"{a}_s{k}", f"{b}_s{k}" if P.model_of(f"{b}_s1")[1] else b) for k in P.SEEDS]
             for q in ("mean_speed", "w1_speed", "w1_nn", "stall_pct", "diversity_8s"):
                 out = [x[q] for x in pp]
                 if all(np.isfinite(x[0]) for x in out):

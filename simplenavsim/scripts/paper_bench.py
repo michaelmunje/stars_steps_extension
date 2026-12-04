@@ -80,6 +80,12 @@ WALK = {"stream_goal_map": "wm_ft_map_s{k}", "stream_goal_ftctl": "wm_ft_nomap_s
 WALK_BANK = REPO / "experiments/walkability/eval_bank.pt"
 REVISION.update({v: {"filter": False, "base": "stream_goal_nofilter", "ckpt": c} for v, c in WALK.items()})
 VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()})
+# SocialVAE + closed-loop rollout fine-tuning (results/socialvae_rft_2026-12-04, forecast_bench.finetune_socialvae_rft):
+# per-fold (ETH/UCY) / STEPS checkpoints under experiments/socialvae_rft/<run>/<fold|steps>; x4 = predict 12, execute 4
+# (as the socialvae row), x1 = execute 1 per re-plan (STREAM's schedule). socialvae_rft0: the same code with 0 epochs
+# (the init checkpoints; must reproduce the socialvae row).
+SVRFT_DIR = REPO / "experiments/socialvae_rft"
+SVRFT = {"socialvae_rft": "x4_s{k}", "socialvae_rft_x1": "x1_s{k}", "socialvae_rft0": "x4_e0"}
 LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM †", "orca": "ORCA †",
          "sfm_cvgoal": "SFM, CV goal", "orca_cvgoal": "ORCA, CV goal", "socialvae": "SocialVAE rolled out (@4)",
          "socialvae_orcas": "SocialVAE rolled out (@4) + soft ORCA",
@@ -106,7 +112,9 @@ LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM
          "stream_goal_ethucyonly": "STREAM †, ETH/UCY only (LOSO from scratch + per-fold RFT)",
          "stream_goal_loso": "STREAM †, LOSO fine-tuned (B'†) + per-fold RFT",
          "stream_goal_map": "STREAM † + walkability map (short RFT fine-tune)",
-         "stream_goal_ftctl": "STREAM †, same short RFT fine-tune without map (control)"}
+         "stream_goal_ftctl": "STREAM †, same short RFT fine-tune without map (control)",
+         "socialvae_rft": "SocialVAE + closed-loop RFT (@4)", "socialvae_rft_x1": "SocialVAE + closed-loop RFT (@1)",
+         "socialvae_rft0": "SocialVAE through the RFT code, 0 epochs (@4)"}
 
 
 # ----------------------------------------------------------------------------- windows
@@ -160,19 +168,25 @@ def make_sim(method: str, set_name: str, device: str):
               "orca_cvgoal": lambda x, n, **k: S.orca(H.cv_goal(x), n, params=orca_p, radius=orca_r)}
     if method in simple:
         return simple[method]
-    if method in ("socialvae", "socialvae_orcas"):
+    rft = re.fullmatch(r"(socialvae_rft(?:_x1)?)_s(\d)", method)
+    if method in ("socialvae", "socialvae_orcas") or rft or method == "socialvae_rft0":
         from forecast_bench.closed_loop import receding
         from forecast_bench.predict_socialvae import make_predictor
-        wrap = receding if method == "socialvae" else \
+        wrap = receding if method != "socialvae_orcas" else \
             (lambda f, st: receding_exec(f, st, H.executor(cal["hybrid"]["orcas"], sfm_p, orca_p, orca_r)))
+        stride, variant = 4, (lambda fold: "steps" if fold == "steps" else f"official:{fold}")
+        if rft or method == "socialvae_rft0":   # closed-loop RFT checkpoints (results/socialvae_rft_2026-12-04)
+            run = SVRFT[rft.group(1)].format(k=rft.group(2)) if rft else SVRFT["socialvae_rft0"]
+            stride = 1 if run.startswith("x1") else 4
+            variant = lambda fold: f"ckpt:{SVRFT_DIR / run / fold / 'best.pt'}"
         if set_name == "steps":   # SocialVAE trained on STEPS (in-domain, as STREAM)
-            fn = wrap(make_predictor("steps", device), 4)
+            fn = wrap(make_predictor(variant("steps"), device), stride)
             return lambda x, n, seed=0, dataset="", **k: fn(x, n, seed=seed)
         fns = {}   # ETH/UCY: the official checkpoint of the window's leave-one-scene-out fold
 
         def per_fold(x, n, seed=0, dataset="", **k):
             if dataset not in fns:
-                fns[dataset] = wrap(make_predictor(f"official:{dataset}", device), 4)
+                fns[dataset] = wrap(make_predictor(variant(dataset), device), stride)
             return fns[dataset](x, n, seed=seed)
         return per_fold
     m = re.fullmatch(r"(stream_[a-z0-9_]+)_s(\d)", method)
@@ -445,7 +459,7 @@ def cmd_metrics(args) -> None:
 
 
 def model_of(method: str) -> tuple[str, int | None]:
-    m = re.fullmatch(r"(stream_[a-z0-9_]+)_s(\d)", method)
+    m = re.fullmatch(r"(stream_[a-z0-9_]+|socialvae_rft(?:_x1)?)_s(\d)", method)
     return (m.group(1), int(m.group(2))) if m else (method, None)
 
 
@@ -556,10 +570,11 @@ def kin_table(mdir: Path, horizon: float = 8.0) -> pd.DataFrame:
 def rows_spec(per):
     methods = sorted(per.method.unique())
     spec = []
-    for m in ["ground_truth", "cv", "sfm", "orca", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas", "goal_straight"]:
+    for m in ["ground_truth", "cv", "sfm", "orca", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas", "goal_straight",
+              "socialvae_rft0"]:
         if m in methods:
             spec.append((m, [m]))
-    for v in VARIANT:
+    for v in [*VARIANT, "socialvae_rft", "socialvae_rft_x1"]:
         ms = [m for m in methods if model_of(m)[0] == v]
         if ms:
             spec.append((v, ms))
@@ -582,15 +597,17 @@ def cmd_stats(args) -> None:
              for b in ("sfm", "orca", "cv", "sfm_cvgoal", "orca_cvgoal", "socialvae", "socialvae_orcas")] + \
             [("stream_goal_nofilter", "stream_nogoal_nofilter"), ("stream_goal_nofilter", "goal_straight"),
              ("stream_nogoal_nofilter", "goal_straight"), ("stream_goal_ethucyonly", "stream_goal_loso"), ("stream_goal_map", "stream_goal_ftctl")] + \
-            [(v, "stream_goal_rerun") for v in ("stream_goal_ttc10", "stream_goal_ttc15", "stream_goal_orcapub", "stream_goal_orcagen")]
+            [(v, "stream_goal_rerun") for v in ("stream_goal_ttc10", "stream_goal_ttc15", "stream_goal_orcapub", "stream_goal_orcagen")] + \
+            [(a, b) for a in ("socialvae_rft", "socialvae_rft_x1") for b in ("socialvae", "stream_goal_nofilter", "stream_nogoal_nofilter")] + \
+            [("socialvae_rft_x1", "socialvae_rft"), ("socialvae_rft0", "socialvae")]
     have = {model_of(m)[0] for m in per.method.unique()}
     out = []
     for a, b in pairs:
         if a not in have or b not in have:
             continue
         for k in SEEDS:
-            am = [f"{a}_s{k}"]
-            bm = [f"{b}_s{k}"] if b.startswith("stream_") else [b]
+            am = [f"{a}_s{k}"] if model_of(f"{a}_s{k}")[1] else [a]
+            bm = [f"{b}_s{k}"] if model_of(f"{b}_s{k}")[1] else [b]
             if not set(am) <= set(per.method) or not set(bm) <= set(per.method):
                 continue
             for h in REPORT_H:

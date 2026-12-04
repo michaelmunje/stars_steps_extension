@@ -36,9 +36,10 @@ STEPS = ROOT / "experiments/pretrained/socialvae_transfer_v1_steps_0/checkpoints
 
 
 def load_model(variant: str, device: str) -> torch.nn.Module:
-    """``official:<fold>`` or ``steps``."""
-    if variant == "steps":
-        payload = torch.load(STEPS, map_location="cpu", weights_only=False)
+    """``official:<fold>``, ``steps`` or ``ckpt:<path>`` (a ``finetune_socialvae_rft`` checkpoint)."""
+    if variant == "steps" or variant.startswith("ckpt:"):
+        payload = torch.load(STEPS if variant == "steps" else variant.removeprefix("ckpt:"), map_location="cpu",
+                             weights_only=False)
         arch = payload["architecture"]
         model = build(torch.device(device), prediction_steps=arch["prediction_steps"],
                       neighborhood_radius=arch["neighborhood_radius"], hidden_dim=arch["hidden_dim"])
