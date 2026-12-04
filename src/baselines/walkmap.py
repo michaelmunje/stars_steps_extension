@@ -31,6 +31,10 @@ import torch
 RES, DILATE, DENSIFY, MAX_GAP = 0.25, 0.3, 0.05, 2
 RAYS, RAY_MAX, RAY_STEP = 16, 4.0, 0.125
 MAP_DIM = RAYS + 1
+# Egocentric occupancy patch (map_kind "patch", results/floorplan_2026-12-04): PATCH_CELLS x PATCH_CELLS cells of
+# PATCH_RES m centred on the agent, rows / columns along its heading / left; each cell = the obstacle fraction of
+# PATCH_SUB x PATCH_SUB sub-samples (so walls thinner than a cell are not lost). Encoded by walkmap.PatchEncoder.
+PATCH_CELLS, PATCH_RES, PATCH_SUB, PATCH_DIM = 32, 0.25, 2, 32
 
 
 @dataclass
@@ -199,6 +203,42 @@ def ray_features(bank: MapBank | None, origin: torch.Tensor, heading: torch.Tens
     first = torch.where(occ.any(-1), r[occ.float().argmax(-1)], torch.full_like(occ[..., 0], RAY_MAX, dtype=torch.float64))
     here = bank.occupied(mid, world)
     return torch.cat([first / RAY_MAX, here[:, None].double()], -1).to(origin.dtype)
+
+
+@torch.no_grad()
+def map_patches(bank: MapBank | None, origin: torch.Tensor, heading: torch.Tensor, ref: torch.Tensor | None) -> torch.Tensor:
+    """``[N, 1, PATCH_CELLS, PATCH_CELLS]`` obstacle fractions around each agent in its own frame (row = forward
+    axis, column = left axis, both from -4 m to +4 m); zeros without a map (map id < 0, no bank)."""
+    N = origin.shape[0]
+    if bank is None or ref is None or not len(bank):
+        return origin.new_zeros(N, 1, PATCH_CELLS, PATCH_CELLS)
+    ref = ref.to(origin.device).double()
+    world = to_world(origin.detach().double(), ref)                               # [N, 2]
+    wh = heading.detach().double() - ref[:, 3]
+    n = PATCH_CELLS * PATCH_SUB
+    u = (torch.arange(n, device=origin.device, dtype=torch.float64) + 0.5) * (PATCH_RES / PATCH_SUB) - PATCH_CELLS * PATCH_RES / 2
+    fx, ly = torch.meshgrid(u, u, indexing="ij")                                  # forward, left [n, n]
+    c, s = torch.cos(wh)[:, None, None], torch.sin(wh)[:, None, None]
+    pts = torch.stack([world[:, 0, None, None] + c * fx - s * ly, world[:, 1, None, None] + s * fx + c * ly], -1)
+    mid = ref[:, 0].round().long()[:, None, None].expand(N, n, n)
+    occ = bank.occupied(mid, pts).to(origin.dtype)                                # [N, n, n]
+    occ = occ.view(N, PATCH_CELLS, PATCH_SUB, PATCH_CELLS, PATCH_SUB).mean((2, 4))
+    return occ[:, None]
+
+
+class PatchEncoder(torch.nn.Module):
+    """Small CNN: [N, 1, 32, 32] occupancy patch -> [N, PATCH_DIM]."""
+
+    def __init__(self, out_dim: int = PATCH_DIM):
+        super().__init__()
+        nn = torch.nn
+        self.net = nn.Sequential(nn.Conv2d(1, 16, 3, stride=2, padding=1), nn.GELU(),     # 16
+                                 nn.Conv2d(16, 32, 3, stride=2, padding=1), nn.GELU(),    # 8
+                                 nn.Conv2d(32, 32, 3, stride=2, padding=1), nn.GELU(),    # 4
+                                 nn.Flatten(), nn.Linear(32 * 4 * 4, out_dim))
+
+    def forward(self, patch: torch.Tensor) -> torch.Tensor:
+        return self.net(patch)
 
 
 def expand_state_for_map(state: dict, old_context: int) -> dict:

@@ -148,3 +148,123 @@ class Similarity:
     def load(cls, path: Path) -> "Similarity":
         d = json.loads(Path(path).read_text())
         return cls(d["theta"], d["tx"], d["ty"], d["scale"], d["reflect"])
+
+
+# ----------------------------------------------------------------------------- STEPS-frame grids for models / metrics
+
+STEPS_OCC = ROOT / "experiments/floorplan/steps_frame_occupancy_0p1.npz"
+PLAN_BANK = ROOT / "experiments/floorplan/plan_bank.pt"
+
+
+def steps_grid(kind: str = "model"):
+    """``walkmap.Grid`` in the STEPS frame (0.1 m) from the aligned plan.
+
+    * ``model``: obstacle = wall or behind (non-floor); single thin lines are walkable (user decision 2026-12-04).
+    * ``wall``: obstacle = wall only (wall-violation metric, primary; test-time wall constraint).
+    * ``wall_thin``: wall or single thin line (wall-violation metric, secondary)."""
+    from baselines.walkmap import Grid
+
+    z = np.load(STEPS_OCC)
+    cls = z["cls"]
+    obstacle = {"model": np.isin(cls, (WALL, BEHIND)), "wall": cls == WALL, "wall_thin": np.isin(cls, (WALL, THIN))}[kind]
+    return Grid(float(z["x0"]), float(z["y0"]), float(z["res"]), obstacle, ~obstacle, np.ones_like(obstacle))
+
+
+def build_plan_bank(path: Path = PLAN_BANK) -> None:
+    """MapBank with the single STEPS map (``steps_grid('model')``) and an index in the walkability format (every
+    STEPS recording -> map 0 for all time folds; ``steps`` -> 0), usable with ``train_stars_ma --walk-maps``."""
+    import pandas as pd
+    import torch
+    from baselines.walkmap import MapBank
+
+    recs = pd.read_csv(ROOT / "datasets/steps/split_manifests/grouped-seed42.csv")
+    recs = recs[recs.dataset == "steps"].recording
+    index = {"steps": 0, **{f"edges|steps|{r}": [] for r in recs}, **{f"steps|{r}|0": 0 for r in recs}}
+    torch.save({"bank": MapBank([steps_grid("model")]).state(), "index": index,
+                "rule": {"source": "results/floorplan_2026-12-04 (aligned GDC plan, wall + behind, 0.1 m)"}}, path)
+
+
+class WallConstraint:
+    """Test-time wall constraint (closed-loop executor, ``sim.Stars.with_executor``; off unless requested).
+
+    Each executed step ``cur -> nxt`` (``nxt`` = the plan's first step, or an inner executor's output) is walked in
+    ``SUB`` m sub-steps against the signed clearance ``d`` = distance to the nearest wall cell (``steps_grid('wall')``;
+    the single line at STEPS x ~ 0 is not a wall). The step is cut where ``d`` would drop below ``CLEAR`` and the
+    rest of it slides along the wall: its component along the outward normal (gradient of ``d``) is removed when it
+    points into the wall, and the slide is cut again (no second slide) where it would go below ``CLEAR``. Agents
+    already closer than ``CLEAR`` (e.g. starting inside a wall) may only move to larger ``d``. Records, per step,
+    which agents were modified (> 1 mm) and which slid."""
+
+    CLEAR, SUB = 0.1, 0.02
+
+    def __init__(self, inner=None, grid=None):
+        from scipy.ndimage import distance_transform_edt
+        self.inner = inner
+        g = grid or steps_grid("wall")
+        self.x0, self.y0, self.res = g.x0, g.y0, g.res
+        out = distance_transform_edt(~g.obstacle) * g.res
+        inside = distance_transform_edt(g.obstacle) * g.res
+        self.d = (out - inside).astype(np.float64)               # > 0 free, < 0 inside a wall cell
+        gy, gx = np.gradient(self.d, g.res)
+        self.gx, self.gy = gx, gy
+        self.modified, self.slid = [], []
+
+    def _lookup(self, img, p):
+        from scipy.ndimage import map_coordinates
+        c = np.stack([(p[..., 1] - self.y0) / self.res - 0.5, (p[..., 0] - self.x0) / self.res - 0.5])
+        return map_coordinates(img, c.reshape(2, -1), order=1, mode="nearest").reshape(p.shape[:-1])
+
+    def start(self, x):
+        self.agents = np.asarray(x["agents"], bool)
+        self.modified, self.slid = [], []
+        return self.inner.start(x) if self.inner is not None else None
+
+    def _walk(self, a, b, d0):
+        """Furthest point along a -> b (sub-steps) keeping d >= CLEAR (or d not decreasing when d0 < CLEAR)."""
+        L = np.linalg.norm(b - a, axis=-1)
+        n = min(400, max(1, int(np.ceil(L.max() / self.SUB)))) if len(L) else 1   # steps > 8 m: coarser sub-steps
+        t = np.linspace(0, 1, n + 1)[1:]
+        pts = a[:, None] + t[None, :, None] * (b - a)[:, None]          # [M, n, 2]
+        d = self._lookup(self.d, pts)
+        floor = np.minimum(d0, self.CLEAR)[:, None]
+        bad = d < floor - 1e-9
+        first = np.where(bad.any(1), bad.argmax(1), n)                 # index of the first bad sub-step
+        frac = np.where(first > 0, t[np.clip(first - 1, 0, n - 1)], 0.0)
+        frac = np.where(first == n, 1.0, frac)
+        return a + frac[:, None] * (b - a), first < n
+
+    def step(self, state, cur, plan, node_mask):
+        import torch
+        if self.inner is not None:
+            nxt, state = self.inner.step(state, cur, plan, node_mask)
+        else:
+            nxt = plan[:, :, 0]
+        c = cur.detach().double().cpu().numpy()
+        p = nxt.detach().double().cpu().numpy()
+        B, N = c.shape[:2]
+        flat_c, flat_p = c.reshape(-1, 2), p.reshape(-1, 2)
+        act = self.agents[:, :N].reshape(-1) if self.agents.shape[1] >= N else np.ones(B * N, bool)
+        out = flat_p.copy()
+        slid = np.zeros(B * N, bool)
+        idx = np.flatnonzero(act & np.isfinite(flat_p).all(1) & np.isfinite(flat_c).all(1))
+        if len(idx):
+            a, b = flat_c[idx], flat_p[idx]
+            d0 = self._lookup(self.d, a)
+            q, hit = self._walk(a, b, d0)
+            res = b.copy()
+            res[~hit] = b[~hit]
+            if hit.any():
+                h = np.flatnonzero(hit)
+                rest = b[h] - q[h]
+                nrm = np.stack([self._lookup(self.gx, q[h]), self._lookup(self.gy, q[h])], -1)
+                nrm /= np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), 1e-9)
+                into = np.minimum((rest * nrm).sum(-1), 0.0)
+                slide = rest - into[:, None] * nrm
+                q2, _ = self._walk(q[h], q[h] + slide, self._lookup(self.d, q[h]))
+                res[h] = q2
+                slid[idx[h]] = np.linalg.norm(q2 - q[h], axis=-1) > 1e-3
+            out[idx] = res
+        moved = np.linalg.norm(out - flat_p, axis=-1) > 1e-3
+        self.modified.append(moved.reshape(B, N))
+        self.slid.append(slid.reshape(B, N))
+        return torch.as_tensor(out.reshape(B, N, 2), dtype=nxt.dtype, device=nxt.device), state

@@ -184,6 +184,9 @@ def _parser() -> argparse.ArgumentParser:
                           help="Walkability bank (experiments/walkability/train_bank.pt, simplenavsim/scripts/walkability.py): "
                                "adds walkmap.ray_features to the decoder context (zero-initialised when the "
                                "--init-checkpoint has none); off by default")
+    forecast.add_argument("--map-kind", choices=("rays", "patch"), default="rays",
+                          help="With --walk-maps and no --init-checkpoint: the map input of a new decoder (rays = "
+                               "walkmap.ray_features; patch = egocentric occupancy patch + CNN, walkmap.map_patches)")
     forecast.add_argument("--freeze-init-encoder", action="store_true",
                           help="With --init-checkpoint: keep the encoder frozen (e.g. RFT of a frozen-encoder model)")
     forecast.add_argument("--decoder-hidden-dim", type=int)
@@ -843,6 +846,7 @@ def train(args) -> None:
         "wta_epsilon": args.wta_epsilon,
         "mode_ce_weight": args.mode_ce_weight,
         "head": "linear" if args.decoder == "linear" else "gru",
+        **({"map": True, "map_kind": args.map_kind} if args.walk_maps and args.map_kind == "patch" else {}),
         **({"hidden_dim": args.decoder_hidden_dim} if args.decoder_hidden_dim else {}),
         **({"dropout": args.decoder_dropout} if args.decoder_dropout is not None else {}),
     }
