@@ -188,7 +188,7 @@ User decisions (2026-12-04):
 
 ### What is implemented
 
-Commit c6d3174. Every change is off by default; existing checkpoints load unchanged (checked on `ep_rft_tsg_s1`
+Commit 2058753. Every change is off by default; existing checkpoints load unchanged (checked on `ep_rft_tsg_s1`
 and on the rays model `wm_ft_map_s1`).
 
 * **Map input** (`walkmap.map_patches`, `walkmap.PatchEncoder`; decoder recipe `map_kind = "patch"`;
