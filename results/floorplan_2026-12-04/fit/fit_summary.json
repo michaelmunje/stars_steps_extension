@@ -1,0 +1,58 @@
+{
+  "train": {
+    "samples": 10721759,
+    "wall": 0.0006797392107022737,
+    "behind": 2.2384386741018895e-06,
+    "thin": 0.003001932798526809,
+    "per_rec_wall_median": 3.753295862929635e-05,
+    "per_rec_wall_max": 0.05326067589237988,
+    "per_rec_behind_median": 0.0,
+    "per_rec_behind_max": 8.106355382619974e-05
+  },
+  "train_moving": {
+    "samples": 3883682,
+    "wall": 0.00030666774468146466,
+    "behind": 3.347338942786768e-06,
+    "thin": 0.0035219155430336467,
+    "per_rec_wall_median": 0.0,
+    "per_rec_wall_max": 0.008073464702506217,
+    "per_rec_behind_median": 0.0,
+    "per_rec_behind_max": 0.00013481631277384565
+  },
+  "test": {
+    "samples": 1249906,
+    "wall": 0.00021441612409253176,
+    "behind": 4.800360987146233e-06,
+    "thin": 0.003565868153285127,
+    "per_rec_wall_median": 0.0,
+    "per_rec_wall_max": 0.0028885138074440132,
+    "per_rec_behind_median": 0.0,
+    "per_rec_behind_max": 6.65513110608279e-05
+  },
+  "test_moving": {
+    "samples": 496406,
+    "wall": 0.0001611584066268337,
+    "behind": 1.2086880497012526e-05,
+    "thin": 0.0032473418935306986,
+    "per_rec_wall_median": 0.0,
+    "per_rec_wall_max": 0.0008146270818247647,
+    "per_rec_behind_median": 0.0,
+    "per_rec_behind_max": 0.00011926769634444511
+  },
+  "restarts_converged": {
+    "n": 5,
+    "of": 40,
+    "theta_sd_deg": 0.16576703959406516,
+    "t_sd_m": 0.04894389015254431,
+    "scale_sd": 0.0011499896497106986
+  },
+  "second_best_other_basin": {
+    "theta_deg": 275.72545132654784,
+    "reflect": 1,
+    "tx": 65.08661592963529,
+    "ty": -51.789027942938766,
+    "bad": 0.0009848008630797267,
+    "chamfer": 0.5537158846855164,
+    "J": 0.00652195970993489
+  }
+}

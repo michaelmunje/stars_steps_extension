@@ -1,0 +1,65 @@
+{
+  "theta": 0.10503280148794267,
+  "tx": 65.84675644422522,
+  "ty": -50.715330574898935,
+  "scale": 0.9974022252369893,
+  "reflect": -1,
+  "theta_deg": 6.017936235694508,
+  "matrix": [
+    [
+      0.9919056656329982,
+      0.10456743944869593
+    ],
+    [
+      0.10456743944869593,
+      -0.9919056656329982
+    ]
+  ],
+  "convention": "plan_xy = matrix @ steps_xy + [tx, ty]; plan X east, Y north, metres",
+  "objective": {
+    "lambda_": 0.01,
+    "chamfer_cap": 1.0
+  },
+  "residuals": {
+    "train": {
+      "samples": 10721759,
+      "wall": 0.0006797392107022737,
+      "behind": 2.2384386741018895e-06,
+      "thin": 0.003001932798526809,
+      "per_rec_wall_median": 3.753295862929635e-05,
+      "per_rec_wall_max": 0.05326067589237988,
+      "per_rec_behind_median": 0.0,
+      "per_rec_behind_max": 8.106355382619974e-05
+    },
+    "train_moving": {
+      "samples": 3883682,
+      "wall": 0.00030666774468146466,
+      "behind": 3.347338942786768e-06,
+      "thin": 0.0035219155430336467,
+      "per_rec_wall_median": 0.0,
+      "per_rec_wall_max": 0.008073464702506217,
+      "per_rec_behind_median": 0.0,
+      "per_rec_behind_max": 0.00013481631277384565
+    },
+    "test": {
+      "samples": 1249906,
+      "wall": 0.00021441612409253176,
+      "behind": 4.800360987146233e-06,
+      "thin": 0.003565868153285127,
+      "per_rec_wall_median": 0.0,
+      "per_rec_wall_max": 0.0028885138074440132,
+      "per_rec_behind_median": 0.0,
+      "per_rec_behind_max": 6.65513110608279e-05
+    },
+    "test_moving": {
+      "samples": 496406,
+      "wall": 0.0001611584066268337,
+      "behind": 1.2086880497012526e-05,
+      "thin": 0.0032473418935306986,
+      "per_rec_wall_median": 0.0,
+      "per_rec_wall_max": 0.0008146270818247647,
+      "per_rec_behind_median": 0.0,
+      "per_rec_behind_max": 0.00011926769634444511
+    }
+  }
+}
