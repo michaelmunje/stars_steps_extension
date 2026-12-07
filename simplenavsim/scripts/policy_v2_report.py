@@ -298,6 +298,29 @@ def paired_tables(data, summary):
                     cells.append(fmt_ci(m, lo, hi, scale, digits))
                 lines.append(f"| {R[o][0]} ({', '.join(NAMES[c] for c in crowds)}) | " + " | ".join(cells) + " |")
             lines.append("")
+    # the reference evaluation: Replay on the recorded scenes only (non-reactive, closest to real crowds)
+    rec = subsets(data)["recorded"]
+    for learner in learners():
+        ref = f"{learner}_stream"
+        if not complete(data, R[ref][1]):
+            continue
+        lines += [f"### {R[ref][0]} minus other rows, evaluated in Replay on the 130 recorded scenes", "",
+                  "Replay is the training crowd of the Replay rows (not held out for them). Bold = CI excludes 0.", "",
+                  "| vs | " + " | ".join(l for _, l, *_ in PAIR_KEYS) + " |", "|" + " --- |" * (len(PAIR_KEYS) + 1)]
+        for o in [f"{l}_{s}" for l in learners() for s in SIMS if f"{l}_{s}" != ref] + ["v4"]:
+            if not complete(data, R[o][1]):
+                continue
+            cells = []
+            for key, _, scale, digits, subset in PAIR_KEYS:
+                with np.errstate(all="ignore"):
+                    a = np.nanmean(row_scene(data, R[ref][1], ["replay"], key, subset, rec), 0)
+                    b = np.nanmean(row_scene(data, R[o][1], ["replay"], key, subset, rec), 0)
+                m, lo, hi, _ = pboot(a - b)
+                summary.setdefault("paired_replay_recorded", {}).setdefault(f"{ref}-{o}", {})[key] = \
+                    {"mean": m, "lo": lo, "hi": hi, "ref": nanmean(a), "other": nanmean(b)}
+                cells.append(fmt_ci(m, lo, hi, scale, digits))
+            lines.append(f"| {R[o][0]} | " + " | ".join(cells) + " |")
+        lines.append("")
     # learner comparison: CMA-ES minus PPO trained in the same crowd
     for sub in ("base", "hard"):
         mask = subsets(data)[sub]
