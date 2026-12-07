@@ -201,6 +201,8 @@ class Stars:
     oversample: int = 1               # > 1: M rollouts per window, keep the one with the fewest close pairs
     mode: bool = False                # CVAE: latent = prior mean (deterministic rollout)
     executor: object = None           # hybrid: physics that executes each re-forecast (``hybrid.py``)
+    goal_fn: object = None            # goal-conditioned: ``f(k, pos [B, N, 2], goal [B, N, 2]) -> goal`` per step
+                                      # (e.g. floorplan.WaypointGoals; off by default = the fixed oracle goal)
 
     def __post_init__(self):
         from baselines.train_stars_ma import load_forecaster
@@ -231,6 +233,13 @@ class Stars:
         """Deterministic copy: prior-mean latent, a single rollout."""
         other = self.with_oversample(1)
         other.mode = True
+        return other
+
+    def with_goal_fn(self, goal_fn) -> "Stars":
+        """Copy whose goal input is re-computed every step by ``goal_fn`` (results/model_fixes_2026-12-07, W4)."""
+        other = object.__new__(Stars)
+        other.__dict__.update(self.__dict__)
+        other.goal_fn = goal_fn
         return other
 
     def with_executor(self, executor) -> "Stars":
@@ -289,7 +298,10 @@ class Stars:
                 packed = torch.gather(node_mask, 1, order)
                 goals = None
                 if self.model.decoder_recipe.get("goal"):   # goal-conditioned checkpoint: oracle goal as input
-                    goals = take(torch.cat([goal, torch.ones_like(goal[..., :1])], -1))
+                    g = goal
+                    if self.goal_fn is not None:
+                        g = torch.as_tensor(self.goal_fn(k, cur.cpu().numpy(), goal.cpu().numpy()), dtype=goal.dtype, device=dev)
+                    goals = take(torch.cat([g, torch.ones_like(g[..., :1])], -1))
                 refs = None
                 if self.model.decoder_recipe.get("map"):   # walkability rays (walkmap.py): x["map_id"] [B], world frame
                     mid = torch.as_tensor(np.asarray(x.get("map_id", np.full(B, -1))), dtype=torch.float64, device=dev)

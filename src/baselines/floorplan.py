@@ -268,3 +268,104 @@ class WallConstraint:
         self.modified.append(moved.reshape(B, N))
         self.slid.append(slid.reshape(B, N))
         return torch.as_tensor(out.reshape(B, N, 2), dtype=nxt.dtype, device=nxt.device), state
+
+
+class WaypointGoals:
+    """Geodesic waypoint goals for goal-conditioned STREAM (results/model_fixes_2026-12-07, W4; off unless requested via
+    ``sim.Stars.with_goal_fn``). Every step, an agent whose straight line to its goal crosses a plan obstacle
+    (``steps_grid('model')``: wall or non-floor) gets instead the farthest point, within ``AHEAD`` m of path length,
+    of the shortest 8-connected grid path to the goal that it can see in a straight line. The path avoids cells closer
+    than ``INFLATE`` m to an obstacle (start / goal cells there are snapped to the nearest such free cell). Agents with
+    a clear line of sight keep the original goal, so scenes without obstacles in the way are unchanged. No retraining:
+    the model only reads a different goal."""
+
+    AHEAD, INFLATE, LOS_STEP = 4.0, 0.2, 0.05
+
+    def __init__(self, grid=None, ahead: float | None = None):
+        from scipy import sparse
+        from scipy.ndimage import distance_transform_edt
+        g = grid or steps_grid("model")
+        self.g, self.ahead = g, self.AHEAD if ahead is None else ahead
+        ny, nx = g.obstacle.shape
+        self.shape = (ny, nx)
+        free = distance_transform_edt(~g.obstacle) * g.res > self.INFLATE
+        self.free = free
+        _, (self.snap_y, self.snap_x) = distance_transform_edt(~free, return_indices=True)
+        idx = np.arange(ny * nx).reshape(ny, nx)
+        rows, cols, w = [], [], []
+        for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            a = free[max(0, -dy):ny - max(0, dy), max(0, -dx):nx - max(0, dx)]
+            b = free[max(0, dy):, max(0, dx):][:a.shape[0], :a.shape[1]] if dx >= 0 else \
+                free[max(0, dy):, :nx + dx][:a.shape[0], :a.shape[1]]
+            ia = idx[max(0, -dy):ny - max(0, dy), max(0, -dx):nx - max(0, dx)]
+            ib = idx[max(0, dy):, max(0, dx):][:a.shape[0], :a.shape[1]] if dx >= 0 else \
+                idx[max(0, dy):, :nx + dx][:a.shape[0], :a.shape[1]]
+            ok = a & b
+            rows.append(ia[ok])
+            cols.append(ib[ok])
+            w.append(np.full(int(ok.sum()), g.res * (2 ** 0.5 if dx and dy else 1.0)))
+        r, c, w = np.concatenate(rows), np.concatenate(cols), np.concatenate(w)
+        self.graph = sparse.csr_matrix((np.concatenate([w, w]), (np.concatenate([r, c]), np.concatenate([c, r]))),
+                                       shape=(ny * nx, ny * nx))
+        self.cache = {}
+        self.replaced = []       # per call: share of finite agents whose goal was replaced
+
+    def _cell(self, p):
+        ny, nx = self.shape
+        ix = np.clip(np.floor((p[..., 0] - self.g.x0) / self.g.res).astype(np.int64), 0, nx - 1)
+        iy = np.clip(np.floor((p[..., 1] - self.g.y0) / self.g.res).astype(np.int64), 0, ny - 1)
+        return self.snap_y[iy, ix], self.snap_x[iy, ix]
+
+    def _centre(self, iy, ix):
+        return np.stack([self.g.x0 + (ix + 0.5) * self.g.res, self.g.y0 + (iy + 0.5) * self.g.res], -1)
+
+    def _tree(self, goal):
+        from scipy.sparse.csgraph import dijkstra
+        gy, gx = self._cell(goal)
+        key = int(gy) * self.shape[1] + int(gx)
+        if key not in self.cache:
+            if len(self.cache) > 512:
+                self.cache.clear()
+            _, pred = dijkstra(self.graph, directed=False, indices=key, return_predecessors=True)
+            self.cache[key] = pred
+        return key, self.cache[key]
+
+    def visible(self, a, b):
+        """[M] straight segments a -> b free of plan obstacles (``LOS_STEP`` m samples)."""
+        L = np.linalg.norm(b - a, axis=-1)
+        n = max(2, int(np.ceil(np.nanmax(L, initial=0.0) / self.LOS_STEP)) + 1)
+        t = np.linspace(0, 1, n)
+        pts = a[:, None] + t[None, :, None] * (b - a)[:, None]
+        return ~self.g.lookup(pts).any(-1)
+
+    def waypoint(self, pos, goal):
+        key, pred = self._tree(goal)
+        sy, sx = self._cell(pos)
+        node, path = int(sy) * self.shape[1] + int(sx), []
+        while node != key and node >= 0 and len(path) < 20000:
+            path.append(node)
+            node = int(pred[node])
+        if node < 0:                     # unreachable: keep the goal
+            return goal
+        path.append(key)
+        pts = self._centre(*np.divmod(np.array(path), self.shape[1]))
+        arc = np.concatenate([[np.linalg.norm(pts[0] - pos)], np.linalg.norm(np.diff(pts, axis=0), axis=-1)]).cumsum()
+        if arc[-1] <= self.ahead and self.visible(pos[None], goal[None])[0]:
+            return goal
+        cand = np.flatnonzero(arc <= self.ahead)
+        if not len(cand):
+            return pts[0]
+        vis = self.visible(np.repeat(pos[None], len(cand), 0), pts[cand])
+        return pts[cand[np.flatnonzero(vis)[-1]]] if vis.any() else pts[cand[0]]
+
+    def __call__(self, k, pos, goal):
+        pos, goal = np.asarray(pos, float), np.asarray(goal, float)
+        out = goal.copy()
+        flat_p, flat_g, flat_o = pos.reshape(-1, 2), goal.reshape(-1, 2), out.reshape(-1, 2)
+        ok = np.isfinite(flat_p).all(1) & np.isfinite(flat_g).all(1)
+        idx = np.flatnonzero(ok)
+        blocked = idx[~self.visible(flat_p[idx], flat_g[idx])] if len(idx) else idx
+        for i in blocked:
+            flat_o[i] = self.waypoint(flat_p[i], flat_g[i])
+        self.replaced.append(len(blocked) / max(1, len(idx)))
+        return out

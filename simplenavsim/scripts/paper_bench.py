@@ -84,6 +84,9 @@ VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()
 # per-fold (ETH/UCY) / STEPS checkpoints under experiments/socialvae_rft/<run>/<fold|steps>; x4 = predict 12, execute 4
 # (as the socialvae row), x1 = execute 1 per re-plan (STREAM's schedule). socialvae_rft0: the same code with 0 epochs
 # (the init checkpoints; must reproduce the socialvae row).
+# Model fixes (results/model_fixes_2026-12-07, scorecard.py): "stream_ck_<run stem>_s<k>" = checkpoint
+# RUNS/<run stem>_s<k>/checkpoints/best.pt, closed loop without the soft ORCA filter (as stream_goal_nofilter).
+CK = "stream_ck_"
 SVRFT_DIR = REPO / "experiments/socialvae_rft"
 SVRFT = {"socialvae_rft": "x4_s{k}", "socialvae_rft_x1": "x1_s{k}", "socialvae_rft0": "x4_e0"}
 LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM †", "orca": "ORCA †",
@@ -200,6 +203,8 @@ def make_sim(method: str, set_name: str, device: str):
                 fns[dataset] = S.Stars(ckpt, device=device).with_oversample(1)
             return fns[dataset](x, n, seed=seed)
         return per_fold_stream
+    if m and m.group(1).startswith(CK):   # any checkpoint, no filter (scorecard.py): stream_ck_<run>_s<k>
+        return S.Stars(RUNS / f"{m.group(1).removeprefix(CK)}_s{m.group(2)}" / "checkpoints/best.pt", device=device).with_oversample(1)
     if m and m.group(1) in VARIANT:
         path = RUNS / VARIANT[m.group(1)].format(k=m.group(2)) / "checkpoints/best.pt"
         model = S.Stars(path, device=device).with_oversample(1)
