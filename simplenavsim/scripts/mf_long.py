@@ -1,0 +1,145 @@
+"""Long-episode check of the scorecard (results/model_fixes_2026-12-07), with D5's runner (branch long-episodes,
+worktree /scratch/09865/mmunje/stars-longsim, ``simplenavsim/scripts/long_episodes.py``; its code is imported from
+there unchanged, nothing is written to that worktree).
+
+Recorded mode: the 35 non-overlapping 4.8-min windows of the STEPS test recordings, recorded entries, goal = track
+end. Model ``ck_<run stem>_s<k>`` = checkpoint ``experiments/stars_ma/runs/<run stem>_s<k>`` driven by D5's
+``StreamCrowdModel``; rollout seeds 0, 1, 2. Outputs in ``experiments/model_fixes/long`` (git-ignored); the replay,
+the scene file and D5's STREAM † runs (= ``ck_ep_rft_tsg``) are linked from D5's output.
+
+    python simplenavsim/scripts/mf_long.py sim --runs mf_ovl1 --train-seeds 1,2,3
+    python simplenavsim/scripts/mf_long.py stats
+    python simplenavsim/scripts/mf_long.py compare --pairs mf_ovl1:wm_ft_nomap,wm_ft_nomap:ep_rft_tsg
+
+Metrics (D5 definitions): walkers stalled % (≥ 1 m from goal, < 0.2 m in 4 s), frozen walkers (% of walkers,
+stalled ≥ 30 s), stall bout mean (s), dwell median (s), mean speed (m/s), speed W1, NN W1, pairs < 0.3 m.
+``compare``: paired a - b per training seed (rollout seeds averaged per window), 95 % CI over recordings
+(D5's ``paired_boot``); claim = same sign in all 3 training seeds.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+LONGSIM = Path("/scratch/09865/mmunje/stars-longsim")
+HERE = Path(__file__).resolve().parents[2]
+OUT = HERE / "experiments/model_fixes/long"
+os.environ.setdefault("LONG_EP_OUT", str(OUT))
+sys.path = [str(LONGSIM / "src"), str(LONGSIM / "simplenavsim/scripts")] + [p for p in sys.path if "stars-fixes" not in p]
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+import long_episodes as L  # noqa: E402
+from simplenavsim.longsim import crowds as C  # noqa: E402
+
+D5_OUT = LONGSIM / "runs/long_episodes/out"
+RUNS_ABS = "/scratch/09865/mmunje/stars-forecasting/experiments/stars_ma/runs/{run}/checkpoints/best.pt"
+RESULTS = HERE / "results/model_fixes_2026-12-07/long"
+SEEDS = (1, 2, 3)
+
+
+def register(stems):
+    C.RUNS = RUNS_ABS
+    for stem in stems:
+        C.STREAM_RUNS[f"ck_{stem}"] = stem + "_s{k}"
+    L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck_",)
+
+
+def link_d5():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in ("scenes_recorded.npz", "recorded__replay__s0.npz"):
+        if not (OUT / name).exists():
+            (OUT / name).symlink_to(D5_OUT / name)
+    for k in SEEDS:
+        for r in (0, 1, 2):
+            dst = OUT / f"recorded__ck_ep_rft_tsg_s{k}__s{r}.npz"
+            if not dst.exists():
+                dst.symlink_to(D5_OUT / f"recorded__stream_s{k}__s{r}.npz")
+
+
+def cmd_sim(args):
+    link_d5()
+    stems = args.runs.split(",")
+    register(stems)
+    models = [f"ck_{s}_s{k}" for s in stems for k in args.train_seeds.split(",")]
+    L.cmd_sim(argparse.Namespace(mode="recorded", models=",".join(models), seeds=args.seeds, device="auto"))
+
+
+def cmd_stats(args):
+    link_d5()
+    L.cmd_stats(argparse.Namespace(workers=args.workers))
+
+
+METRICS = {"stalled": ("minutes", 100), "speed_mean": ("minutes", 1), "w1_speed": ("minutes", 1), "w1_nn": ("minutes", 1),
+           "overlap_030": ("minutes", 100), "frozen_pct": ("episodes", 1), "stall_mean": ("episodes", 1),
+           "dwell_median": ("episodes", 1)}
+
+
+def tables():
+    mins = pd.read_csv(OUT / "stats/minutes.csv.gz")
+    eps = pd.read_csv(OUT / "stats/episodes.csv.gz")
+    eps["frozen_pct"] = 100 * eps.frozen / eps.walkers.clip(lower=1)
+    per = {"minutes": mins.groupby(["model", "seed", "recording", "window"]).mean(numeric_only=True).reset_index(),
+           "episodes": eps}
+    return per
+
+
+def cmd_compare(args):
+    per = tables()
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    rows = []
+    # levels
+    for stem in sorted({m.rsplit("_s", 1)[0] for m in per["episodes"].model if m.startswith("ck_")} | {"real"}):
+        for metric, (tab, sc) in METRICS.items():
+            f = per[tab]
+            g = f[f.model == "real"] if stem == "real" else f[f.model.str.match(f"{stem}_s\\d$")]
+            if g.empty or metric not in g:
+                continue
+            est, lo, hi = L.cluster_boot(g.assign(v=g[metric] * sc), "v")
+            rows.append({"kind": "level", "a": stem.removeprefix("ck_"), "b": "", "seed": "pooled", "metric": metric,
+                         "value": est, "ci_low": lo, "ci_high": hi})
+    for pair in [p for p in args.pairs.split(",") if p]:
+        a, b = pair.split(":")
+        for k in SEEDS:
+            for metric, (tab, sc) in METRICS.items():
+                f = per[tab]
+                fa, fb = f[f.model == f"ck_{a}_s{k}"], f[f.model == f"ck_{b}_s{k}"]
+                if fa.empty or fb.empty:
+                    continue
+                est, lo, hi = L.paired_boot(fa.assign(v=fa[metric] * sc), fb.assign(v=fb[metric] * sc), "v")
+                rows.append({"kind": "paired", "a": a, "b": b, "seed": k, "metric": metric, "value": est,
+                             "ci_low": lo, "ci_high": hi})
+    df = pd.DataFrame(rows)
+    df.to_csv(RESULTS / f"{args.name}.csv", index=False)
+    lines = ["| row | " + " | ".join(METRICS) + " |", "|---|" + "---|" * len(METRICS)]
+    for a, g in df[df.kind == "level"].groupby("a", sort=False):
+        g = g.set_index("metric")
+        lines.append(f"| {a} | " + " | ".join(f"{g.loc[m, 'value']:.3g} [{g.loc[m, 'ci_low']:.3g}, {g.loc[m, 'ci_high']:.3g}]"
+                                              if m in g.index else "" for m in METRICS) + " |")
+    lines += ["", "| a - b | metric | seed 1 | seed 2 | seed 3 | claim |", "|---|---|---|---|---|---|"]
+    for (a, b, m), g in df[df.kind == "paired"].groupby(["a", "b", "metric"], sort=False):
+        cells = [f"{r.value:+.3g} [{r.ci_low:+.3g}, {r.ci_high:+.3g}]" for r in g.sort_values("seed").itertuples()]
+        claim = "n/a" if len(g) < 3 else "yes (+)" if (g.ci_low > 0).all() else "yes (-)" if (g.ci_high < 0).all() else "no"
+        lines.append(f"| {a} - {b} | {m} | " + " | ".join(cells + [""] * (3 - len(cells))) + f" | {claim} |")
+    (RESULTS / f"{args.name}.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("stage", choices=["sim", "stats", "compare"])
+    p.add_argument("--runs", default="")
+    p.add_argument("--train-seeds", default="1,2,3")
+    p.add_argument("--seeds", default="0,1,2")
+    p.add_argument("--workers", type=int, default=32)
+    p.add_argument("--pairs", default="")
+    p.add_argument("--name", default="long")
+    args = p.parse_args(argv)
+    {"sim": cmd_sim, "stats": cmd_stats, "compare": cmd_compare}[args.stage](args)
+
+
+if __name__ == "__main__":
+    main()
