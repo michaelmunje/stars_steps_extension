@@ -140,16 +140,23 @@ NOROBOT_WINDOWS = 1000
 # ----------------------------------------------------------------------------- simulation
 
 
-def pad(wins, with_robot: bool) -> tuple[dict, np.ndarray | None]:
+def pad(wins, with_robot) -> tuple[dict, np.ndarray | None]:
     """``sim.pad`` inputs; with ``with_robot`` the robot is agent 0 of every window (goal = its last replayed
-    position, never used: its executed steps are overwritten). Returns the inputs and the robot path
-    ``[B, STEPS + 1, 2]`` (current position, then the recorded future)."""
+    position; its executed steps are overwritten). Returns the inputs and the robot path
+    ``[B, STEPS + 1, 2]`` (current position, then the recorded future).
+
+    ``with_robot="mirror"`` (control): the robot's whole path is point-reflected through the centroid of the
+    pedestrians' last observed positions, so a node with the robot's motion is present at the robot's distance
+    from the crowd but at the wrong place."""
     x = S.pad(wins)
     if not with_robot:
         return x, None
     B = len(wins)
     robot_obs = np.stack([w.meta["robot_obs"] for w in wins])            # [B, OBS, 2]
     robot_fut = np.stack([w.meta["robot_future"] for w in wins])         # [B, STEPS, 2]
+    if isinstance(with_robot, str) and with_robot == "mirror":
+        c = np.stack([w.obs[:, -1][w.obs_valid[:, -1]].mean(0) for w in wins])[:, None]   # [B, 1, 2]
+        robot_obs, robot_fut = 2 * c - robot_obs, 2 * c - robot_fut
     x = {"obs": np.concatenate([robot_obs[:, None], x["obs"]], 1),
          "obs_valid": np.concatenate([np.ones((B, 1, D.OBS), bool), x["obs_valid"]], 1),
          "goal": np.concatenate([robot_fut[:, None, -1], x["goal"]], 1),

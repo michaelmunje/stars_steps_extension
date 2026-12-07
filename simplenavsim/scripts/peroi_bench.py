@@ -47,9 +47,9 @@ BASE = {"stream_goal": "ep_rft_tsg_s{k}", "stream_nogoal": "ep_rft_ts_s{k}"}
 
 def parse(method: str):
     """(kind, checkpoint run or None, sees robot)"""
-    m = re.fullmatch(r"(stream_goal|stream_nogoal)(_blind)?_s(\d)", method)
+    m = re.fullmatch(r"(stream_goal|stream_nogoal)(_blind|_mirror)?_s(\d)", method)
     if m:
-        return "stream", BASE[m.group(1)].format(k=m.group(3)), not m.group(2)
+        return "stream", BASE[m.group(1)].format(k=m.group(3)), "mirror" if m.group(2) == "_mirror" else not m.group(2)
     m = re.fullmatch(r"run_(.+?)(_blind)?_s(\d)", method)
     if m:
         return "stream", f"{m.group(1)}_s{m.group(3)}", not m.group(2)
@@ -60,7 +60,7 @@ def make_sim(method: str, device: str, robot_set: bool):
     cal = PB.calibration()
     sfm_p, (orca_p, orca_r) = S.calibrated(cal["sfm"], "sfm"), S.calibrated(cal["orca"], "orca")
     kind, run, sees = parse(method)
-    sees = sees and robot_set
+    sees = sees if robot_set else False
     if kind == "cv":
         return lambda x, n, seed, path: S.cv(x, n), False
     if kind == "sfm":
@@ -74,7 +74,7 @@ def make_sim(method: str, device: str, robot_set: bool):
     if kind == "stream":
         model = S.Stars(RUNS / run / "checkpoints/best.pt", device=device).with_oversample(1)
         if sees:
-            return lambda x, n, seed, path: P.stars_replay(model, x, n, seed, path), True
+            return lambda x, n, seed, path: P.stars_replay(model, x, n, seed, path), sees
         return lambda x, n, seed, path: model(x, n, seed=seed), False
     raise KeyError(method)
 
@@ -138,7 +138,7 @@ def cmd_metrics(args) -> None:
         for w in wins:
             for r in P.agent_rows(trajs[w.scene_id], w):
                 rows.append({"method": method, "seed": int(seed), "scene_id": w.scene_id, "recording": w.recording,
-                             "kind": w.meta["kind"], "block": f"{w.recording}:{w.start // BLOCK}", **r})
+                             "kind": w.meta["kind"], "cohort": len(w.agent_ids), "block": f"{w.recording}:{w.start // BLOCK}", **r})
         print(method, seed, flush=True)
     frame = pd.DataFrame(rows)
     if old is not None:
@@ -170,7 +170,7 @@ def derive(f: pd.DataFrame) -> pd.DataFrame:
 
 
 METRICS = ["ade", "fde", "lat_pred", "lat_real", "lat_err", "clr_pred", "clr_real", "clr_err", "overlap", "overlap_real"]
-KEY = ["scene_id", "recording", "kind", "block", "horizon", "agent", "label"]
+KEY = ["scene_id", "recording", "kind", "cohort", "block", "horizon", "agent", "label"]
 
 
 def expected(f: pd.DataFrame) -> pd.DataFrame:
@@ -221,6 +221,17 @@ def slices(f: pd.DataFrame):
     if "near" in f:
         yield "near", f[f.near]
         yield "near/avoid", f[f.near & (f.label == "avoid")]
+    # lone = the only pedestrian of its window (STREAM's graph has no other pedestrian node); multi = 2+ pedestrians
+    yield "lone", f[f.cohort == 1]
+    m = f[f.cohort >= 2]
+    yield "multi", m
+    for k in ("stationary", "moving"):
+        yield f"multi/{k}", m[m.kind == k]
+    for lab in ("avoid", "neutral", "attract"):
+        yield f"multi/{lab}", m[m.label == lab]
+    if "near" in f:
+        yield "multi/near", m[m.near]
+        yield "multi/near/avoid", m[m.near & (m.label == "avoid")]
 
 
 def rows_spec(methods):
@@ -274,7 +285,10 @@ def cmd_stats(args) -> None:
     print(st[(st.slice == "all") & (st.metric == "ade")].pivot(index="row", columns="horizon_s", values="value").round(3))
 
 
-PAIRS = [("stream_goal", "stream_goal_blind"), ("stream_nogoal", "stream_nogoal_blind"), ("stream_goal", "sfm"),
+PAIRS = [("stream_goal", "stream_goal_blind"), ("stream_nogoal", "stream_nogoal_blind"),
+         ("stream_goal", "stream_goal_mirror"), ("stream_nogoal", "stream_nogoal_mirror"),
+         ("stream_goal_mirror", "stream_goal_blind"), ("stream_nogoal_mirror", "stream_nogoal_blind"),
+         ("sfm", "cv"), ("orca", "cv"), ("stream_goal", "sfm"),
          ("stream_goal", "orca"), ("stream_goal", "cv"), ("stream_goal", "stream_nogoal"), ("stream_nogoal", "cv"),
          ("stream_nogoal", "sfm"), ("stream_nogoal", "orca")]
 

@@ -14,6 +14,8 @@ for set in robot_test norobot_test; do
     for v in stream_goal stream_nogoal; do
       req 1_${set}_${v}_s$s "$B --set $set --methods ${v}_s$s"
       [[ $set == robot_test ]] && req 1_${set}_${v}_blind_s$s "$B --set $set --methods ${v}_blind_s$s"
+      # control added after the first results: the robot's path point-reflected through the crowd centroid
+      [[ $set == robot_test ]] && req 1m_${set}_${v}_mirror_s$s "$B --set $set --methods ${v}_mirror_s$s"
     done
   done
 done
