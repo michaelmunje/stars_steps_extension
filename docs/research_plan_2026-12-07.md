@@ -10,7 +10,7 @@ Goal: test the central hypothesis directly — STREAM, trained on human trajecto
 | D4 | Pretraining data-scaling curve (fractions of the 218.6 h) | `/scratch/09865/mmunje/stars-scaling` / `data-scaling` | launched |
 | D5 | RQ3 prerequisites: floor-plan STREAM inside SimpleNavSim, long episodes (≥ 60 s) with entry/exit spawning, stationary-crowd fidelity | `/scratch/09865/mmunje/stars-longsim` / `long-episodes` | crowd-level done (STREAM right make-up, but freezes over minutes); robot-aware entry done (0 warm-up collisions), atrium CMA-ES pipeline works (~1.5 GPU-day per full run); full atrium policy training on hold until D7 fixes freezing. Branch pushed |
 | D6 | Human preference study labels | user (needs participants / Prolific) | waiting on user |
-| D7 | Model weaknesses: scorecard, diagnoses, one-change fixes (docs/model_weaknesses_2026-12-07.md) | `/scratch/09865/mmunje/stars-fixes` / `model-fixes` | launched |
+| D7 | Model weaknesses: scorecard, diagnoses, one-change fixes (docs/model_weaknesses_2026-12-07.md) | `/scratch/09865/mmunje/stars-fixes` / `model-fixes` | diagnoses done (overlaps = grazes by standing agents in dense windows; under-speed + freezing = standing agents fail to start walking, caused by RFT; RFT collapses rollout spread 1.23→0.15 m); open loop: final model better than old checkpoint; fixes ovl/spd/kl/es + waypoints running |
 | D8 | Data-derived obstacle maps (where people don't walk): tune vs the GDC floor plan, per-timespan maps, train from the start, compare to floor plan / no map | `/scratch/09865/mmunje/stars-obstmaps` / `obstacle-maps` | launched |
 
 Each agent writes `results/<topic>_2026-12-07/README.md` in its worktree and keeps a one-line status in `STATUS` there.
