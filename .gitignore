@@ -54,3 +54,8 @@ research-plan.md
 /results/stars_final_*/closed_loop/*/metrics/per_agent.csv.gz
 /results/stars_final_*/closed_loop/*/metrics/kinematics_8s.npz
 /results/stars_final_*/closed_loop/*/metrics/per_rollout.csv
+
+# obstacle-maps study: rollout files (large)
+results/obstacle_maps_2026-12-07/**/trajectories/
+results/obstacle_maps_2026-12-07/**/wall_diag/
+results/obstacle_maps_2026-12-07/**/*.npz

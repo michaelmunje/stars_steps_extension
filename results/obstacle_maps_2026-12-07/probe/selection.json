@@ -1,0 +1,32 @@
+{
+ "windows": 600,
+ "candidates_any_obstacle": 415,
+ "candidates_in_coverage": 190,
+ "selected": 100,
+ "obstacles": {
+  "tile2_2": 14,
+  "tile0_2": 14,
+  "tile6_14": 14,
+  "tile10_-2": 12,
+  "tile8_14": 12,
+  "tile10_0": 9,
+  "tile-4_14": 9,
+  "tile-2_14": 7,
+  "tile0_14": 5,
+  "tile0_4": 2,
+  "tile10_14": 1,
+  "tile-2_2": 1
+ },
+ "rule": {
+  "seed": 20261204,
+  "min_cross": 0.2,
+  "min_depth": 0.0,
+  "dist": [
+   2.5,
+   6.0
+  ],
+  "goal_clear": 0.5,
+  "max_detour": 2.0,
+  "min_speed": 0.5
+ }
+}

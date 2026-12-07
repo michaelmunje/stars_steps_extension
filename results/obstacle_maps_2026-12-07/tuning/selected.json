@@ -1,0 +1,2 @@
+{"spec": {"cell": 0.25, "k": 5, "dilate": 0.0, "region": "band_ends", "band": 1.0, "end_k": 5, "end_r": 0.5, "min_area": 0.0},
+ "note": "Selected from sweep.csv + sweep_ends.csv by F1 at 0.3 m tolerance vs the plan; optimum is flat (top configs within 0.01 F1); cell 0.25 m = the patch resolution; k = 5 rather than 10 for robustness with less data; no dilation / speckle removal (no gain)."}

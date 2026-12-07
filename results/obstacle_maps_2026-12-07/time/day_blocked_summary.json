@@ -1,0 +1,8 @@
+{
+ "blocked_m2_per_day_mean": 3.098684210526316,
+ "null_m2_per_day_mean": 0.47842105263157897,
+ "null_total_p95": 11.484375,
+ "real_total": 58.875,
+ "days_above_null_p95": 16,
+ "days": 19
+}
