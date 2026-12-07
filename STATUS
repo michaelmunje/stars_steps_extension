@@ -1,1 +1,1 @@
-D5 follow-up: robot-aware entry done (robot smoke: 0 collisions with entry rule, crowd stats unchanged); identity check + CMA-ES atrium pilot waiting for GPU — 2026-12-07 04:11
+D5 follow-up DONE: robot-aware atrium entry (0 warm-up collisions, crowd stats unchanged), robot smoke re-run, CMA-ES atrium pilot runs end to end (~70-85 s/gen) — 2026-12-07 04:56

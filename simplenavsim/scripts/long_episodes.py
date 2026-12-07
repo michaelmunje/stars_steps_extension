@@ -115,7 +115,8 @@ def cmd_sim(args):
               f"S={batch.segments.shape[1]} ({time.time() - t:.0f} s)", flush=True)
         for model in todo:
             t = time.time()
-            env = LightweightEnv(C.make_crowd(model, device, seed=seed))
+            aware = os.environ.get("LONG_EP_ROBOT_AWARE", "1") != "0"     # robot absent here: no effect either way
+            env = LightweightEnv(C.make_crowd(model, device, seed=seed, robot_aware=aware))
             torch.manual_seed(seed)
             run = rollout(env, batch, None, None, robot_present=False)
             pos = run.ped_pos[:, :, ::SUB].float().cpu().numpy()

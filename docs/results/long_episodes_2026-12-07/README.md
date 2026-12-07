@@ -26,6 +26,10 @@ Each conclusion below states the seed rule it meets.
   * STREAM's correct density partly comes from the time-out exit (density is bounded by recorded track ends + 10 s). It does not come from correct exits.
 * **Walls.** STREAM agents are inside plan wall cells on 0.2–0.7 % of agent-steps (real 0.02 %; SFM/ORCA ~0). The map model is lower than its no-map control in 2 of 3 seeds and indistinguishable in the third. **Not a claim.**
 * **SFM/ORCA fail differently.** They rush to the exit at their preferred speed, never pause, and leave about 15 % early (lifetime ratio 0.84–0.86). So they hold half the real crowd and almost none of its standing groups.
+* **Robot in the atrium (follow-up, §6).**
+  * A robot-aware entry rule (delayed entry / early hand-over within 1 m of the robot) removes all warm-up collisions. Robot smoke test: 100 % success in every reactive crowd, up from 96–97 %.
+  * It leaves the crowd statistics unchanged: |Δ| ≤ 0.03 pedestrians with the robot present, and identical without a robot.
+  * A CMA-ES pilot on atrium scenes (synthetic train, recorded test; STREAM† and ORCA crowds) runs end to end at ~70–85 s per generation (16 × 16 episodes of 60 s, one GB200).
 * **Implication for RQ3.** For an atrium simulator, STREAM's crowd composition (density, spacing, standing groups) is far closer to the real one than SFM/ORCA's. Its long-horizon weakness is *when to start walking again* (resuming after standing). The model needs a fix there (e.g. route-level waypoints / dwell timers, see "Next") before policies trained in 5-min episodes can be trusted to see realistic pedestrian flow.
 
 ## 1. What was built
@@ -193,20 +197,98 @@ Rate matched to each test window; 3 spawn draws. Full table: `tables/minute_leve
 
 ![gif](figures/d_atrium_long.gif)
 
-## 6. Robot smoke test (not a policy evaluation)
+## 6. Robot in atrium scenes: robot-aware entry and smoke test
 
-* Setup: the v4 planner with CMA-ES `cmaes_stream_s0` weights in 60-s recorded atrium episodes (2 per window, 70 episodes), 1,103 wall segments. Run on CPU (`tables/robot_smoke.csv`).
+### 6.1 First run: warm-up collisions
 
-| crowd | success | pedestrian collision | wall collision | path efficiency |
+* Setup: the v4 planner with CMA-ES `cmaes_stream_s0` weights in 60-s recorded atrium episodes (2 per window, 70 episodes), 1,103 wall segments.
+* Every pedestrian collision involved a pedestrian in its first 0–1.5 s: either spawning onto the robot (age 0) or on its recorded warm-up, which ignores the robot.
+* So the rates were identical across crowds: 3/70 collisions for replay / SFM / ORCA and 2/70 for both STREAM checkpoints. 0 wall collisions.
+
+### 6.2 Robot-aware entry (`longsim.crowds.RobotAwareEntry`, on by default)
+
+* **Delayed entry.** A pedestrian due to enter whose next 3.2 s of reference pass within 1.0 m of the robot's current position enters one step later. This is re-checked every step. The pedestrian then enters where its recorded track is at that time, or is skipped if delayed past the end of its track.
+* **Early hand-over.** A pedestrian still on its recorded warm-up whose reference position is within 1.0 m of the robot is handed to the crowd model at once.
+  * SFM / ORCA take over from that step.
+  * STREAM follows its last forecast until the next re-forecast (≤ 0.4 s), where it becomes model-driven. With fewer than 3.2 s of history it is a node with a partial history, which the graph supports.
+* **Without a robot the rule never triggers.**
+  * Robot-free runs are identical with the rule off or on: unit test for SFM, ORCA and STREAM (CPU), and the re-simulation in §6.4.
+  * So §3–§5 stand as they are.
+* This is the simplest of the options considered. Re-timing the whole reference, or placing the robot away from all warm-up tracks, would change entries far from the robot. Here only pedestrians within ~1 m of the robot are affected: 7 delayed entries and 10–11 early hand-overs in 70 one-minute episodes, out of 1,994 pedestrians.
+
+### 6.3 Robot smoke test (entry rule off → on)
+
+Run on CPU; tables `robot_smoke.csv`, `robot_collisions.csv`, `robot_crowd_stats.csv`.
+
+| crowd | success off → on | pedestrian collisions off → on | warm-up collisions off → on | path efficiency off → on |
 |---|---|---|---|---|
-| replay / SFM / ORCA | 95.7 % | 4.3 % (3/70) | 0 | 0.89–0.90 |
-| STREAM† s1 / floor-plan s1 | 97.1 % | 2.9 % (2/70) | 0 | 0.91 |
+| SFM | 95.7 → **100 %** | 3 → 0 | 3 → 0 | 0.894 → 0.928 |
+| ORCA | 95.7 → **100 %** | 3 → 0 | 3 → 0 | 0.896 → 0.929 |
+| STREAM† s1 | 97.1 → **100 %** | 2 → 0 | 2 → 0 | 0.909 → 0.931 |
+| STREAM† floor plan s1 | 97.1 → **100 %** | 2 → 0 | 2 → 0 | 0.909 → 0.931 |
+| replay (ignores the robot by design) | 95.7 | 3 | 3 | 0.895 |
 
-* The robot, the walls, the spawning and the map model run together. The robot never hits a wall.
-* **Every collision involves a pedestrian in its first 0–1.5 s**: either spawning onto the robot (age 0) or during the recorded warm-up, which ignores the robot. This was checked for the 3 SFM collisions, and it is why the rates are identical across crowds.
-* For policy training in atrium scenes, spawning therefore needs a robot-aware rule:
-  * no entry within ~1 m of the robot;
-  * an early hand-over to the model when the robot is close.
+* No wall collisions in any run.
+* All remaining collisions would now come from the policy / crowd model. With this policy there are none in 70 one-minute episodes.
+
+**Crowd statistics with the robot present are unchanged by the rule.** Paired differences on − off are over 70 episodes, with 95 % CI over recordings (`robot_crowd_stats.csv`):
+
+* Density changes by −0.03 to 0.00 pedestrians, out of 10.7–14.9 present.
+* Speed W1, nearest-neighbour W1, stationary share, standing-group share, stalled share and pairs < 0.5 m all change by ≤ 0.001. This is 2–3 orders of magnitude below the model-vs-recording gaps in §3.
+* The rule removes a handful of agent-steps near the robot and nothing else.
+
+### 6.4 Robot-free identity check (GPU)
+
+The §3 benchmark runs (recorded mode, rollout seed 0) were re-simulated on GPU with the current code (`runs/long_episodes/identity.txt`).
+
+* **SFM and ORCA**: bit-identical to the benchmark.
+* **STREAM**: not bit-identical, because STREAM on GPU is not run-to-run deterministic.
+  * A plain repeat on the same node differs from the first run as much as rule off vs. on does: median 1 cm position difference, 99.95 % presence agreement. Trajectories diverge over minutes from float-level differences.
+* The crowd statistics of the re-run match the benchmark well within the spread between rollout seeds:
+
+| | density | speed W1 | NN W1 | occupancy JS | stationary | standing group | stalled |
+|---|---|---|---|---|---|---|---|
+| STREAM† s1: re-run − benchmark | +0.009 | +0.0004 | −0.004 | −0.0001 | −0.0005 | +0.007 | −0.002 |
+| floor plan s1: re-run − benchmark | +0.059 | +0.0005 | +0.006 | +0.0006 | +0.0009 | −0.003 | −0.0006 |
+| spread over rollout seeds 0–2 (STREAM† s1) | 0.10 | 0.002 | 0.019 | 0.003 | 0.005 | 0.007 | 0.015 |
+
+### 6.5 CMA-ES pilot on atrium scenes
+
+`simplenavsim/scripts/atrium_cmaes.py`: the policy-matrix CMA-ES (v4 arc planner, 11 weights, matrix objective including disruption against the robot-absent counterfactual), on `atrium` scenes. Tables: `atrium_cmaes_generations.csv`, `atrium_cmaes_test.csv`.
+
+**Setup.**
+
+* Train: synthetic spawning (re-timed STEPS training tracks), 16 scenes per generation, redrawn every 5 generations.
+* Validation: 16 recorded windows of the STEPS val recordings, every 5 generations.
+* Test: 24 recorded windows of the test recordings.
+* 60-s episodes, robot-aware entry on.
+* Population 16, 10 generations, 1 seed, starting from random weights seed 0 (the matrix convention).
+* Crowds: STREAM† `ep_rft_tsg_s1` and ORCA. Both run on one gpu-dev node, one GPU each.
+
+**Timing per generation** (one GB200; 16 candidates × 16 scenes = 256 robot episodes + 16 counterfactuals):
+
+* STREAM† crowd: 65–108 s, median ~71 s.
+* ORCA crowd: 70–119 s, median ~85 s.
+* A validation pass (2 candidates × 16 scenes) adds ~15 s.
+* 10 generations took ~15 min per crowd. Scene generation is ~1 s per draw.
+* At policy-matrix scale (population 32, 72 scenes, 200 generations), this extrapolates to ~9× the episodes per generation, i.e. roughly 10 min per generation and ~1.5 GPU-days per run on one GPU. Shorter episodes or more GPUs per run would cut that.
+
+**Pipeline result.** Train, validation and test ran end to end for both crowds, with no errors and no wall collisions. The training objective rose: best-candidate J went from 0.55 → 0.71 (STREAM) and 0.59 → 0.66 (ORCA); mean J from 0.30 → 0.48 / 0.58.
+
+Test, 24 held-out recorded windows (J = matrix objective):
+
+| policy (trained in) | in STREAM† crowd: J / success / collision | in ORCA crowd: J / success / collision |
+|---|---|---|
+| hand-tuned v4 defaults | 0.54 / 91.7 % / 0 | 0.67 / 95.8 % / 0 |
+| matrix `cmaes_stream_s0` (200 gens, standard scenes) | **0.67** / 95.8 % / 0 | **0.73** / 95.8 % / 0 |
+| pilot, atrium STREAM† (10 gens) | 0.25 / 70.8 % / 0 | −0.04 / 62.5 % / 12.5 % |
+| pilot, atrium ORCA (10 gens) | 0.33 / 75.0 % / 0 | 0.38 / 75.0 % / 0 |
+
+* As expected for 10 generations from random weights, both pilots remain far below the hand-tuned defaults and the matrix policy. They time out often.
+* For STREAM† no validated candidate beat the random starting point, so the saved "best" policy is the initial random-seed-0 weights.
+* The pilot is a pipeline and timing check, not a result.
+* The matrix STREAM policy, trained on the standard scenes, transfers to the atrium: 96 % success in both crowds, the highest J, and the lowest intimate-zone violations (2 % vs. 13–21 %).
+* A real atrium training run needs the matrix budget, or a warm start from the matrix weights.
 
 ## 7. Limitations
 
@@ -215,7 +297,7 @@ Rate matched to each test window; 3 spawn draws. Full table: `tables/minute_leve
 * **Wall segments vs. raster.** "In walls" uses the plan raster (0.1 m), while the guard uses segments. Thick walls and columns, where an agent can slide into raster cells between segment outlines, make up most of STREAM's residual 0.2 %.
 * **No furniture** in the plan, as in the floor-plan study. The long table and seating areas are open floor.
 * **No robot in the crowd statistics.** The robot's effect on long-horizon crowd behaviour is not measured here.
-* **Entries ignore the robot** during their 3.2 s recorded warm-up (§6).
+* **Robot-aware entry** (§6.2) delays or hands over only pedestrians within ~1 m of the robot. A delayed pedestrian enters further along its recorded track.
 
 ## 8. Next
 
@@ -224,8 +306,7 @@ Rate matched to each test window; 3 spawn draws. Full table: `tables/minute_leve
   * a dwell-time model sampled from STEPS (the synthetic spawner already holds recorded dwell distributions);
   * goal-distance / time-since-stop as an extra decoder input.
 * Then re-run this benchmark (`long_episodes.py sim/stats/report/figures`).
-* Make spawning robot-aware (§6) before RL training in atrium scenes.
-* Train/evaluate policies in `atrium` scenes (`scenario_set(split, ["atrium"], n, duration=…)`): synthetic for train, recorded windows for test.
+* Full CMA-ES / PPO training in `atrium` scenes (`atrium_cmaes.py`, §6.5): synthetic for train, recorded windows for val/test. It needs the matrix budget or a warm start from the matrix weights.
 
 ## Reproduce
 

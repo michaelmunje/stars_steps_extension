@@ -1,0 +1,7 @@
+benchmark vs re-run (entry rule on)   recorded__orca__s0: identical=True max|dpos|=0 m median=0 m presence agree=1.00000
+benchmark vs re-run (entry rule on)   recorded__sfm__s0: identical=True max|dpos|=0 m median=0 m presence agree=1.00000
+benchmark vs re-run (entry rule on)   recorded__stream_map_s1__s0: identical=False max|dpos|=13.3 m median=0.0142 m presence agree=0.99928
+benchmark vs re-run (entry rule on)   recorded__stream_s1__s0: identical=False max|dpos|=13.7 m median=0.00923 m presence agree=0.99944
+entry rule off vs on (same node)      recorded__stream_s1__s0: identical=False max|dpos|=19.9 m median=0.00948 m presence agree=0.99956
+repeat vs run, rule on (same node)    recorded__stream_s1__s0: identical=False max|dpos|=20.4 m median=0.00969 m presence agree=0.99953
+entry rule off vs repeat (same node)  recorded__stream_s1__s0: identical=False max|dpos|=12.7 m median=0.00927 m presence agree=0.99954
