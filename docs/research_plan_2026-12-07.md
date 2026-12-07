@@ -10,5 +10,6 @@ Goal: test the central hypothesis directly — STREAM, trained on human trajecto
 | D4 | Pretraining data-scaling curve (fractions of the 218.6 h) | `/scratch/09865/mmunje/stars-scaling` / `data-scaling` | launched |
 | D5 | RQ3 prerequisites: floor-plan STREAM inside SimpleNavSim, long episodes (≥ 60 s) with entry/exit spawning, stationary-crowd fidelity | `/scratch/09865/mmunje/stars-longsim` / `long-episodes` | launched |
 | D6 | Human preference study labels | user (needs participants / Prolific) | waiting on user |
+| D7 | Model weaknesses: scorecard, diagnoses, one-change fixes (docs/model_weaknesses_2026-12-07.md) | `/scratch/09865/mmunje/stars-fixes` / `model-fixes` | launched |
 
 Each agent writes `results/<topic>_2026-12-07/README.md` in its worktree and keeps a one-line status in `STATUS` there.
