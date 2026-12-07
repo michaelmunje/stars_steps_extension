@@ -15,7 +15,8 @@ distributions and rates, per minute (``BIN`` s bins from t = 0):
   from its goal, and has moved < 0.2 m in the last 4 s. Recorded people do this too (they pause).
 * ``occupancy``: 1 m histogram of positions (for the Jensen-Shannon distance to the recording, i.e. drift).
 
-Per episode (whole horizon): stationary bouts (``dwell`` samples, s), exits (by arrival / time-out), and for
+Per episode (whole horizon): stationary bouts (``dwell`` samples, s), stalled bouts of walkers (``stall``, s, incl.
+the 4 s look-back) and ``frozen`` walkers (a stalled bout >= 30 s), exits (by arrival / time-out), and for
 recorded-mode pairs the fate of recorded standing pedestrians (``standing_kept``, ``standing_drift``).
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ GROUP_R = 1.5
 STALL_STEPS, STALL_MOVE = 10, 0.2
 HIST = (-4.0, 16.0, -5.0, 17.0)
 WARM_STEPS = 8           # 3.2 s
+FROZEN = 30.0            # s: a walker stalled this long counts as frozen
 
 
 def fill_presence(valid: np.ndarray) -> np.ndarray:
@@ -145,8 +147,13 @@ def episode_stats(pos: np.ndarray, active: np.ndarray, goal: np.ndarray, start: 
             "stalled": stalled[:, sl].sum() / max(1, (a & walker[:, None]).sum()),
             "occupancy": occ.astype(np.float32),
         })
-    out = {"minutes": minutes, "dwell": bouts(stat).astype(np.float32),
-           "agents": int(active.any(1).sum())}
+    # frozen walkers: a stalled bout of >= FROZEN s (the stall rule counts the 4 s look-back, so add it)
+    stall_b = [bouts(stalled[i:i + 1]) + STALL_STEPS * DT for i in range(P)]
+    frozen = np.array([len(b) > 0 and b.max() >= FROZEN for b in stall_b], bool)
+    sb = np.concatenate(stall_b) if stall_b else np.zeros(0)
+    out = {"minutes": minutes, "dwell": bouts(stat).astype(np.float32), "stall": sb.astype(np.float32),
+           "agents": int(active.any(1).sum()), "walkers": int((walker & active.any(1)).sum()),
+           "frozen": int((frozen & walker).sum())}
     if real_pos is not None:
         out.update(paired_stats(pos, active, stat, real_pos, real_active, goal, start))
     return out

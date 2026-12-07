@@ -170,6 +170,8 @@ def _stats_job(job):
               "dwell_median": float(np.median(st["dwell"])) if len(st["dwell"]) else np.nan,
               "dwell_long": float(np.mean(st["dwell"] >= 30.0)) if len(st["dwell"]) else np.nan,
               "w1_dwell": S.w1(st["dwell"], rs["dwell"]),
+              "stall_mean": float(np.mean(st["stall"])) if len(st["stall"]) else 0.0,
+              "walkers": st["walkers"], "frozen": st["frozen"],
               "density_drift": rows[-1]["density"] - rows[0]["density"] - (rs["minutes"][-1]["density"] - rs["minutes"][0]["density"])}
         if "exit_walkers" in st:
             ep.update({k: st[k] for k in ("exit_walkers", "exit_timeout", "exit_arrived", "standing_agents",
@@ -273,11 +275,13 @@ def cmd_report(args):
     pd.DataFrame(rows).to_csv(tables / "per_seed_levels.csv", index=False)
     # episode-level
     rows = []
-    epm = ["dwell_mean", "dwell_median", "dwell_long", "w1_dwell", "density_drift", "agents"]
+    epm = ["dwell_mean", "dwell_median", "dwell_long", "w1_dwell", "density_drift", "agents", "stall_mean"]
     for (mode, fam), g in eps.groupby(["mode", "family"]):
         for v in epm:
             est, lo, hi = cluster_boot(g, v)
             rows.append({"mode": mode, "model": fam, "metric": v, "value": est, "lo": lo, "hi": hi})
+        est, lo, hi = _ratio_boot(g, "frozen", "walkers")
+        rows.append({"mode": mode, "model": fam, "metric": "frozen_share", "value": est, "lo": lo, "hi": hi})
         if "exit_walkers" in g and g.exit_walkers.notna().any() and fam != "real":
             for num, den, name in (("exit_timeout", "exit_walkers", "exit_timeout_share"),
                                    ("exit_arrived", "exit_walkers", "exit_arrived_share"),
