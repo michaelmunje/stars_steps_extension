@@ -29,6 +29,9 @@ N_ALL = 175538
 FRACTIONS = {"p01": 0.01, "p05": 0.05, "p10": 0.10, "h15": 31.9 / 218.6, "p25": 0.25, "w44": 76675 / N_ALL, "p50": 0.50}
 SEEDS = (1, 2, 3)
 REPEAT_CAP = 20
+# STEPS windows hold fewer agents (~19 nodes) than the 4-dataset mix (~31), so 2 passes over STEPS-only gave 718
+# optimizer steps per epoch against 1,358 for the full data: STEPS-only uses 4 passes (~1,436 steps per epoch).
+REPEAT_OVERRIDE = {"steps_only": 4}
 
 
 def windows() -> pd.DataFrame:
@@ -70,7 +73,7 @@ def main():
         n = sum(kept.values())
         hours = sum(HOURS[d] * kept.get(d, 0) / total[d] for d in HOURS)
         rec = {"tag": tag, "seed": k, "windows": n, "fraction_windows": n / N_ALL, "hours": hours,
-               "repeat": int(min(REPEAT_CAP, max(1, round(N_ALL / n)))),
+               "repeat": REPEAT_OVERRIDE.get(tag, int(min(REPEAT_CAP, max(1, round(N_ALL / n))))),
                **{f"windows_{d}": kept.get(d, 0) for d in HOURS}, **{f"units_{d}": len(chunks.get(d, [])) for d in HOURS}}
         (a.out / f"{tag}_k{k}.json").write_text(json.dumps({**rec, "chunks": chunks}, indent=0))
         rows.append(rec)
