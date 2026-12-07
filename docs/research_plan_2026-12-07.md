@@ -1,0 +1,14 @@
+# Research plan after the RSS submission (started 2026-12-07)
+
+Goal: test the central hypothesis directly — STREAM, trained on human trajectories only, is a crowd simulator that responds realistically to a controlled agent / robot and yields better navigation policies.
+
+| # | Direction | Worktree / branch | Status |
+|---|---|---|---|
+| D1 | Controlled-agent test (a recorded human replayed as the "robot") + perturbation probe | `/scratch/09865/mmunje/stars-controlled` / `controlled-agent` | launched |
+| D2 | PeRoI: convert, zero-shot eval (robot as replayed node, robot-blind ablation, by avoid/neutral/attract), then fine-tuning scaling | `/scratch/09865/mmunje/stars-peroi` / `peroi` | launched |
+| D3 | Policy matrix, stronger: PPO rows, Replay row, harder/denser scenes, ranking agreement with recorded crowds | `/scratch/09865/mmunje/stars-policy2` / `policy-v2` | launched |
+| D4 | Pretraining data-scaling curve (fractions of the 218.6 h) | `/scratch/09865/mmunje/stars-scaling` / `data-scaling` | launched |
+| D5 | RQ3 prerequisites: floor-plan STREAM inside SimpleNavSim, long episodes (≥ 60 s) with entry/exit spawning, stationary-crowd fidelity | `/scratch/09865/mmunje/stars-longsim` / `long-episodes` | launched |
+| D6 | Human preference study labels | user (needs participants / Prolific) | waiting on user |
+
+Each agent writes `results/<topic>_2026-12-07/README.md` in its worktree and keeps a one-line status in `STATUS` there.
