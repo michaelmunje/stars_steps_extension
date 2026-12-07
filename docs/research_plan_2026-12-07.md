@@ -8,7 +8,7 @@ Goal: test the central hypothesis directly — STREAM, trained on human trajecto
 | D2 | PeRoI: convert, zero-shot eval (robot as replayed node, robot-blind ablation, by avoid/neutral/attract), then fine-tuning scaling | `/scratch/09865/mmunje/stars-peroi` / `peroi` | launched |
 | D3 | Policy matrix, stronger: PPO rows, Replay row, harder/denser scenes, ranking agreement with recorded crowds | `/scratch/09865/mmunje/stars-policy2` / `policy-v2` | launched |
 | D4 | Pretraining data-scaling curve (fractions of the 218.6 h) | `/scratch/09865/mmunje/stars-scaling` / `data-scaling` | launched |
-| D5 | RQ3 prerequisites: floor-plan STREAM inside SimpleNavSim, long episodes (≥ 60 s) with entry/exit spawning, stationary-crowd fidelity | `/scratch/09865/mmunje/stars-longsim` / `long-episodes` | launched |
+| D5 | RQ3 prerequisites: floor-plan STREAM inside SimpleNavSim, long episodes (≥ 60 s) with entry/exit spawning, stationary-crowd fidelity | `/scratch/09865/mmunje/stars-longsim` / `long-episodes` | crowd-level done (STREAM right make-up, but freezes over minutes); robot-aware entry done (0 warm-up collisions), atrium CMA-ES pipeline works (~1.5 GPU-day per full run); full atrium policy training on hold until D7 fixes freezing |
 | D6 | Human preference study labels | user (needs participants / Prolific) | waiting on user |
 | D7 | Model weaknesses: scorecard, diagnoses, one-change fixes (docs/model_weaknesses_2026-12-07.md) | `/scratch/09865/mmunje/stars-fixes` / `model-fixes` | launched |
 
