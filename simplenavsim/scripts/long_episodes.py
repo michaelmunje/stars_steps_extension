@@ -341,40 +341,119 @@ def _ratio_boot(g, num, den, n=2000, seed=0):
 
 # ----------------------------------------------------------------------------- robot smoke runs
 
+ROBOT_STATS = ("density", "speed_mean", "w1_speed", "w1_nn", "stationary", "standing_group", "stalled",
+               "overlap_050", "wall")
+
+
+def robot_scenes(per_window: int, duration: float = 60.0):
+    sc = []
+    for i, (rec, t0) in enumerate(windows()):
+        for j in range(per_window):
+            rng = np.random.default_rng([100 + j, i])
+            sc.append(A.atrium_scenario(rng, name=f"atrium-robot-{rec}-{t0:.1f}-{j}", seed=i, dt=DT, duration=duration,
+                                        split="test", mode="recorded", recording=rec, t0=t0 + duration * j))
+    return sc
+
+
+def collision_attribution(run, model) -> list[dict]:
+    """For each pedestrian collision: the nearest active pedestrian at the end step, its age (s since entry) and
+    whether it was still on its recorded warm-up (age < 3.2 s and not handed over early)."""
+    out = []
+    early = getattr(model, "early", None)
+    for b in torch.nonzero(run.ped_collision).flatten().tolist():
+        e = int(run.end_step[b])
+        d = torch.linalg.norm(run.ped_pos[b, :, e] - run.robot_pose[b, e, :2], dim=-1)
+        d = torch.where(run.ped_active[b, :, e], d, torch.full_like(d, 1e9))
+        p = int(d.argmin())
+        entered = int(torch.nonzero(run.ped_active[b, p])[0])
+        age = (e - entered) * run.dt
+        handed = bool(early[b, p]) if early is not None else False
+        out.append({"episode": b, "ped": p, "age_s": age, "distance": float(d[p]),
+                    "warmup": bool(age < C.WARMUP_STEPS * run.dt and not handed), "early_handover": handed,
+                    "robot_v": float(run.robot_v[b, e])})
+    return out
+
+
 def cmd_robot(args):
     """The v4 planner (CMA-ES STREAM seed-0 weights) driving across the atrium among each crowd, 60 s episodes on
-    recorded windows: shows that walls and spawning work with a robot; not a policy evaluation."""
+    recorded windows, with the robot-aware entry off and on: robot outcomes, which collisions involve a pedestrian
+    still on its recorded warm-up, and crowd statistics (vs. the recording) to show the entry rule leaves the crowd
+    unchanged. Not a policy evaluation."""
     import pandas as pd
     from simplenavsim.policy_matrix import common as PM
     from simplenavsim.core.metrics import all_metrics
     device = torch.device(args.device if args.device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu"))
     config = PM.base_config()
-    rows = []
-    sc = []
-    for i, (rec, t0) in enumerate(windows()):
-        for j in range(args.per_window):
-            rng = np.random.default_rng([100 + j, i])
-            sc.append(A.atrium_scenario(rng, name=f"atrium-robot-{rec}-{t0:.1f}-{j}", seed=i, dt=DT, duration=60.0,
-                                        split="test", mode="recorded", recording=rec, t0=t0 + 60.0 * j))
+    sc = robot_scenes(args.per_window)
     batch = collate(sc, device)
-    for model in args.models.split(","):
-        env = LightweightEnv(C.make_crowd(model, device, seed=0), *_robot_sim(config))
-        policy = PM.controller_for(env, config, device)
-        _, values = PM.build_policy(args.policy, policy, [], device)
-        t = time.time()
-        run = rollout(env, batch, policy, policy.parameter_tensor([values] * batch.size, batch.size, device))
-        m = all_metrics(run, None, batch, env.robot.radius, env.robot.max_speed, env.sim.goal_tolerance)
-        row = {"model": model, "episodes": batch.size, "seconds": time.time() - t}
-        for k in ("success", "collision", "timeout", "path_efficiency", "intimate", "personal"):
-            if k in m:
+    real_ref = batch.ped_ref[:, :, ::SUB].cpu().numpy()
+    real_act = np.stack([S.fill_presence(v) for v in batch.ped_valid[:, :, ::SUB].cpu().numpy()])
+    goal_start = []
+    for s in sc:
+        idx = [np.flatnonzero(v) for v in s.ped_valid]
+        goal_start.append((np.array([s.ped_ref[i, ix[-1]] for i, ix in enumerate(idx)]).reshape(-1, 2),
+                           np.array([s.ped_ref[i, ix[0]] for i, ix in enumerate(idx)]).reshape(-1, 2)))
+    grids = (A.obstacle_grid("wall"), A.obstacle_grid("model"))
+    real_stats = [S.episode_stats(real_ref[b, :len(s.ped_radius)], real_act[b, :len(s.ped_radius)], *goal_start[b],
+                                  grids=grids)["minutes"][0] for b, s in enumerate(sc)]
+    rows, crowd, colls = [], [], []
+    flags = {"on": [True], "off": [False], "both": [False, True]}[args.robot_aware]
+    for model_name in args.models.split(","):
+        for flag in flags:
+            model = C.make_crowd(model_name, device, seed=0, robot_aware=flag)
+            env = LightweightEnv(model, *_robot_sim(config))
+            policy = PM.controller_for(env, config, device)
+            _, values = PM.build_policy(args.policy, policy, [], device)
+            t = time.time()
+            run = rollout(env, batch, policy, policy.parameter_tensor([values] * batch.size, batch.size, device))
+            m = all_metrics(run, None, batch, env.robot.radius, env.robot.max_speed, env.sim.goal_tolerance)
+            att = collision_attribution(run, model)
+            row = {"model": model_name, "robot_aware": flag, "episodes": batch.size, "seconds": time.time() - t}
+            for k in ("success", "collision", "timeout", "path_efficiency"):
                 row[k] = float(m[k].float().mean())
-        row["ped_collision"] = float(run.ped_collision.float().mean())
-        row["wall_collision"] = float(run.obstacle_collision.float().mean())
-        rows.append(row)
-        print(row, flush=True)
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "tables").mkdir(exist_ok=True)
-    pd.DataFrame(rows).to_csv(RESULTS / "tables/robot_smoke.csv", index=False)
+            row["ped_collision"] = float(run.ped_collision.float().mean())
+            row["wall_collision"] = float(run.obstacle_collision.float().mean())
+            row["warmup_collisions"] = sum(a["warmup"] for a in att)
+            row["delayed_entries"] = int(getattr(model, "delayed", torch.zeros(1)).sum())
+            row["early_handovers"] = int(getattr(model, "early", torch.zeros(1)).sum())
+            rows.append(row)
+            colls += [{"model": model_name, "robot_aware": flag, **a} for a in att]
+            print(row, flush=True)
+            pos = run.ped_pos[:, :, ::SUB].cpu().numpy()
+            act = run.ped_active[:, :, ::SUB].cpu().numpy()
+            for b, s in enumerate(sc):
+                n = len(s.ped_radius)
+                mm = S.episode_stats(pos[b, :n], act[b, :n], *goal_start[b], grids=grids)["minutes"][0]
+                r = real_stats[b]
+                crowd.append({"model": model_name, "robot_aware": flag, "episode": b, "recording": s.meta["recording"],
+                              **{k: mm[k] for k in ROBOT_STATS if k in mm and not k.startswith("w1") and k != "speed_mean"},
+                              "speed_mean": float(np.mean(mm["speed"])) if len(mm["speed"]) else np.nan,
+                              "w1_speed": S.w1(mm["speed"], r["speed"]), "w1_nn": S.w1(mm["nn"], r["nn"])})
+    tables = RESULTS / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(tables / "robot_smoke.csv", index=False)
+    pd.DataFrame(colls).to_csv(tables / "robot_collisions.csv", index=False)
+    cdf = pd.DataFrame(crowd)
+    cdf.to_csv(tables / "robot_crowd_per_episode.csv", index=False)
+    out = []
+    for model_name, g in cdf.groupby("model"):
+        for v in ROBOT_STATS:
+            for flag, gf in g.groupby("robot_aware"):
+                est, lo, hi = cluster_boot(gf.rename(columns={"episode": "window"}), v)
+                out.append({"model": model_name, "metric": v, "what": f"robot_aware={flag}", "value": est, "lo": lo, "hi": hi})
+            if g.robot_aware.nunique() == 2:
+                a = g[g.robot_aware].rename(columns={"episode": "window"})
+                b = g[~g.robot_aware].rename(columns={"episode": "window"})
+                est, lo, hi = paired_boot(a, b, v)
+                out.append({"model": model_name, "metric": v, "what": "on - off", "value": est, "lo": lo, "hi": hi})
+    real = pd.DataFrame([{"recording": s.meta["recording"], "window": b, "density": r["density"],
+                          "speed_mean": float(np.mean(r["speed"])) if len(r["speed"]) else np.nan,
+                          **{k: r[k] for k in ("stationary", "standing_group", "stalled", "overlap_050", "wall")}}
+                         for b, (s, r) in enumerate(zip(sc, real_stats))])
+    for v in real.columns[2:]:
+        est, lo, hi = cluster_boot(real, v)
+        out.append({"model": "recording", "metric": v, "what": "recording", "value": est, "lo": lo, "hi": hi})
+    pd.DataFrame(out).to_csv(tables / "robot_crowd_stats.csv", index=False)
 
 
 def _robot_sim(config):
@@ -404,6 +483,7 @@ def main():
     p.add_argument("--models", default="replay,sfm,orca,stream_s1,stream_map_s1")
     p.add_argument("--policy", default="cmaes_stream_s0")
     p.add_argument("--per-window", type=int, default=2)
+    p.add_argument("--robot-aware", choices=("on", "off", "both"), default="both")
     p.add_argument("--device", default="auto")
     p.set_defaults(fn=cmd_robot)
     args = parser.parse_args()

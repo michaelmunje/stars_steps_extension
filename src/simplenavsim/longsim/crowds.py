@@ -11,6 +11,17 @@ Every model gets the same entries, warm-up and exits, so differences come from t
 
 STREAM keeps its own implementation of this lifecycle (``pedestrians.stream_crowd``). SFM / ORCA (goal mode) only
 had the arrival rule; the subclasses here add the warm-up and the time-out. ``replay`` replays the references.
+
+**Robot-aware entry** (``RobotAwareEntry``; on by default, inactive whenever the robot is absent, so robot-free
+crowd runs and the counterfactual are bit-identical to the plain lifecycle). The recorded warm-up ignores the
+robot, so near the robot it is cut short:
+
+* *delayed entry*: a pedestrian due to enter whose next 3.2 s of reference pass within ``SPAWN_CLEAR`` (1.0 m) of
+  the robot's current position enters one step later (re-checked every step; skipped if delayed past the end of
+  its reference);
+* *early hand-over*: a pedestrian in its warm-up whose reference position is within ``HANDOVER`` (1.0 m) of the
+  robot is handed to the crowd model at once (SFM / ORCA: from this step; STREAM: it follows its last forecast
+  until the next re-forecast, where it becomes model-driven).
 """
 from __future__ import annotations
 
@@ -28,15 +39,47 @@ STREAM_RUNS = {"stream": "ep_rft_tsg_s{k}", "stream_map": "fp_rft_map_s{k}", "st
                "stream_nogoal": "ep_rft_ts_s{k}"}
 WARMUP_STEPS = 32           # 3.2 s at dt = 0.1
 MAX_OVERRUN, STATIONARY_OVERRUN, ARRIVAL = 10.0, 0.0, 0.3
+SPAWN_CLEAR, HANDOVER = 1.0, 1.0
 
 
-class WarmupLifecycle:
+class RobotAwareEntry:
+    """Mixin: delayed entry and early hand-over near the robot (see the module docstring). Subclasses keep
+    ``self.age`` (steps since entry) and call ``_robot_gate`` at the start of ``step`` before the age update."""
+
+    robot_aware, warmup_steps = True, WARMUP_STEPS
+
+    def _gate_reset(self, batch):
+        self.early = torch.zeros_like(batch.ped_mask)
+        self.delayed = torch.zeros_like(batch.ped_mask)
+
+    def _robot_gate(self, state, batch, k, robot, robot_present) -> None:
+        if not self.robot_aware or not bool(robot_present.any()):
+            return
+        K, W = batch.steps, self.warmup_steps
+        present = robot_present[:, None]
+        pending = (self.first == k) & batch.ped_mask & ~state.active & ~state.done & present
+        if bool(pending.any()):
+            path = batch.ped_ref[:, :, min(k, K - 1):min(K, k + W + 1)]
+            d = torch.linalg.norm(path - robot.pos[:, None, None], dim=-1).min(-1).values
+            block = pending & (d < SPAWN_CLEAR)
+            first = torch.where(block, self.first + 1, self.first)
+            self.first = torch.where(block & (first > self.last), torch.full_like(first, K), first)
+            self.delayed |= block
+        warm = state.active & (self.age < W) & ~self.early
+        ref = batch.ped_ref[:, :, min(k, K - 1)]
+        near = warm & present & (torch.linalg.norm(ref - robot.pos[:, None], dim=-1) < HANDOVER)
+        self.early |= near
+        self.age = torch.where(near, self.age.clamp(min=W), self.age)
+
+
+class WarmupLifecycle(RobotAwareEntry):
     """Mixin for reference-goal models: recorded warm-up and the overrun exit (see the module docstring)."""
 
     warmup_steps, max_overrun, stationary_overrun = WARMUP_STEPS, MAX_OVERRUN, STATIONARY_OVERRUN
 
     def reset(self, batch):
         state = super().reset(batch)
+        self._gate_reset(batch)
         self.age = torch.zeros_like(batch.ped_mask, dtype=torch.long)
         K = batch.steps
         goal = torch.gather(batch.ped_ref, 2, self.last.clamp(min=0)[:, :, None, None].expand(-1, -1, 1, 2))[:, :, 0]
@@ -45,6 +88,7 @@ class WarmupLifecycle:
         return state
 
     def step(self, state, batch, k, robot, robot_radius, robot_present) -> PedestrianState:
+        self._robot_gate(state, batch, k, robot, robot_present)
         spawn = (self.first == k) & batch.ped_mask & ~state.active & ~state.done
         self.age = torch.where(spawn, torch.zeros_like(self.age), self.age + state.active.long())
         out = super().step(state, batch, k, robot, robot_radius, robot_present)
@@ -86,20 +130,47 @@ class LongOrca(WarmupLifecycle, OrcaModel):
         return super().step(state, batch, k, robot, robot_radius, robot_present)
 
 
-def make_crowd(name: str, device="cpu", seed: int = 0, slots: int = 512):
+def _long_stream_class():
+    from simplenavsim.pedestrians.stream_crowd import StreamCrowdModel
+
+    class LongStream(RobotAwareEntry, StreamCrowdModel):
+        """STREAM with the robot-aware entry (its own lifecycle otherwise unchanged)."""
+
+        name = "stream_crowd_long"
+
+        def reset(self, batch):
+            state = super().reset(batch)
+            self._gate_reset(batch)
+            return state
+
+        def step(self, state, batch, k, robot, robot_radius, robot_present) -> PedestrianState:
+            self._robot_gate(state, batch, k, robot, robot_present)
+            return super().step(state, batch, k, robot, robot_radius, robot_present)
+
+        def _move(self, state, batch, k, kk, warm, *rest):
+            # early hand-over: follow the forecast instead of the reference until the next re-forecast
+            return super()._move(state, batch, k, kk, warm & ~self.early, *rest)
+
+    return LongStream
+
+
+def make_crowd(name: str, device="cpu", seed: int = 0, slots: int = 512, robot_aware: bool = True):
     """``replay`` | ``sfm`` | ``orca`` | ``stream_s<k>`` (STREAM-dagger, all data) | ``stream_map_s<k>`` (STEPS-only
-    with the floor plan) | ``stream_nomap_s<k>`` (its no-map control) | ``stream_nogoal_s<k>``."""
+    with the floor plan) | ``stream_nomap_s<k>`` (its no-map control) | ``stream_nogoal_s<k>``.
+    ``robot_aware``: delayed entry / early hand-over near the robot (``RobotAwareEntry``)."""
     if name == "replay":
         return ReplayModel()
     if name == "sfm":
-        return LongSocialForce(SocialForceParams(**load_yaml(CONFIG_DIR / "pedestrians.yaml")["social_force"]))
-    if name == "orca":
-        return LongOrca(OrcaParams(mode="goal"))
-    base, _, k = name.rpartition("_s")
-    if base in STREAM_RUNS and k.isdigit():
+        model = LongSocialForce(SocialForceParams(**load_yaml(CONFIG_DIR / "pedestrians.yaml")["social_force"]))
+    elif name == "orca":
+        model = LongOrca(OrcaParams(mode="goal"))
+    else:
+        base, _, k = name.rpartition("_s")
+        if not (base in STREAM_RUNS and k.isdigit()):
+            raise KeyError(name)
         from simplenavsim.longsim.atrium import ROOT
-        from simplenavsim.pedestrians.stream_crowd import StreamCrowdModel
         path = ROOT / RUNS.format(run=STREAM_RUNS[base].format(k=int(k)))
-        return StreamCrowdModel(path, device=str(device), seed=seed, slots=slots, max_overrun=MAX_OVERRUN,
-                                stationary_overrun=STATIONARY_OVERRUN, arrival_distance=ARRIVAL)
-    raise KeyError(name)
+        model = _long_stream_class()(path, device=str(device), seed=seed, slots=slots, max_overrun=MAX_OVERRUN,
+                                     stationary_overrun=STATIONARY_OVERRUN, arrival_distance=ARRIVAL)
+    model.robot_aware = bool(robot_aware)
+    return model

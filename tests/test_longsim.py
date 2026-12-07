@@ -21,9 +21,10 @@ HAS_STEPS = (A.STEPS_DIR / "converted").exists()
 MAP_CKPT = ROOT / C.RUNS.format(run="fp_rft_map_s1")
 
 
-def toy_scene(refs, valids, duration=12.0, dt=0.1, segments=None):
+def toy_scene(refs, valids, duration=12.0, dt=0.1, segments=None, robot=(-50.0, -50.0)):
     ref, valid = np.stack(refs).astype(np.float32), np.stack(valids)
-    return Scenario("toy", "atrium", 0, dt, duration, np.array([-50, -50, 0], np.float32), np.array([-40, -50], np.float32),
+    return Scenario("toy", "atrium", 0, dt, duration, np.array([*robot, 0], np.float32),
+                    np.array([robot[0] + 10, robot[1]], np.float32),
                     ref, valid, np.full(len(ref), PED_RADIUS, np.float32), np.ones(len(ref), np.float32),
                     np.zeros((0, 3), np.float32), np.zeros((0, 4), np.float32) if segments is None else segments,
                     {"pedestrian_walls": True})
@@ -193,3 +194,45 @@ def test_episode_stats_against_itself():
     assert abs(m["density"] - active[:, :150].sum() / 150) < 1e-9
     assert len(st["minutes"]) == int(np.ceil(T * S.DT / S.BIN))
     assert S.js_distance(np.array([1.0, 0]), np.array([0, 1.0])) == pytest.approx(1.0)
+
+
+# ----------------------------------------------------------------------------- robot-aware entry
+
+def _crossing_scene():
+    steps = 121
+    late, lv = line([-1.5, 0.0], [4.5, 0.0], 1.0, 7.0, steps)       # enters 1.5 m from the robot, walks through it
+    early, ev = line([-4.0, 0.1], [4.0, 0.1], 0.0, 8.0, steps)      # in its warm-up when it reaches the robot
+    return collate([toy_scene([late, early], [lv, ev], robot=(0.0, 0.0))])
+
+
+@pytest.mark.parametrize("name", ["sfm", "orca"])
+def test_robot_aware_entry_prevents_warmup_collisions(name):
+    batch = _crossing_scene()
+    plain = rollout(LightweightEnv(C.make_crowd(name, robot_aware=False)), batch, None, None)
+    aware_model = C.make_crowd(name)
+    aware = rollout(LightweightEnv(aware_model), batch, None, None)
+    assert bool(plain.ped_collision[0]) and not bool(aware.ped_collision[0])
+    assert bool(aware_model.delayed[0, 0]) and bool(aware_model.early[0, 1])
+    # the delayed pedestrian enters later, where its recorded path no longer comes within 1 m of the robot
+    k = int(torch.nonzero(aware.ped_active[0, 0])[0])
+    assert k > 10 and float(torch.linalg.norm(aware.ped_pos[0, 0, k:k + 32], dim=-1).min()) >= 0.99
+
+
+@pytest.mark.parametrize("name", ["sfm", "orca"] + (["stream_s1"] if (ROOT / C.RUNS.format(run="ep_rft_tsg_s1")).exists() else []))
+def test_robot_aware_entry_is_inactive_without_robot(name):
+    batch = _crossing_scene()
+    runs = [rollout(LightweightEnv(C.make_crowd(name, slots=64, robot_aware=flag)), batch, None, None,
+                    robot_present=False) for flag in (False, True)]
+    assert torch.equal(runs[0].ped_pos, runs[1].ped_pos) and torch.equal(runs[0].ped_active, runs[1].ped_active)
+
+
+@pytest.mark.skipif(not (ROOT / C.RUNS.format(run="ep_rft_tsg_s1")).exists(), reason="STREAM checkpoint missing")
+def test_robot_aware_entry_stream():
+    batch = _crossing_scene()
+    model = C.make_crowd("stream_s1", slots=64)
+    run = rollout(LightweightEnv(model), batch, None, None)
+    # gate triggers; the delayed pedestrian enters clear of the robot. (After the hand-over STREAM may still walk
+    # into a robot that blocks its way: that is the model's zero-shot reaction, not the warm-up.)
+    assert bool(model.delayed[0, 0]) and bool(model.early[0, 1])
+    k = int(torch.nonzero(run.ped_active[0, 0])[0])
+    assert float(torch.linalg.norm(run.ped_pos[0, 0, k])) >= 0.99
