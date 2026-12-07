@@ -195,10 +195,18 @@ Rate matched to each test window; 3 spawn draws. Full table: `tables/minute_leve
 
 ## 6. Robot smoke test (not a policy evaluation)
 
-* Setup: the v4 planner with CMA-ES `cmaes_stream_s0` weights in 60-s recorded atrium episodes (2 per window, 70 episodes), 1,103 wall segments.
-* Success 96–97 % in every crowd. All failures are pedestrian collisions: 0 wall collisions in the CPU check with the replay crowd.
-* `tables/robot_smoke.csv`.
-* The point is that the robot, walls, spawning and the map model run together. Policy training and evaluation in the atrium is the next step (RQ3).
+* Setup: the v4 planner with CMA-ES `cmaes_stream_s0` weights in 60-s recorded atrium episodes (2 per window, 70 episodes), 1,103 wall segments. Run on CPU (`tables/robot_smoke.csv`).
+
+| crowd | success | pedestrian collision | wall collision | path efficiency |
+|---|---|---|---|---|
+| replay / SFM / ORCA | 95.7 % | 4.3 % (3/70) | 0 | 0.89–0.90 |
+| STREAM† s1 / floor-plan s1 | 97.1 % | 2.9 % (2/70) | 0 | 0.91 |
+
+* The robot, the walls, the spawning and the map model run together. The robot never hits a wall.
+* **Every collision involves a pedestrian in its first 0–1.5 s**: either spawning onto the robot (age 0) or during the recorded warm-up, which ignores the robot. This was checked for the 3 SFM collisions, and it is why the rates are identical across crowds.
+* For policy training in atrium scenes, spawning therefore needs a robot-aware rule:
+  * no entry within ~1 m of the robot;
+  * an early hand-over to the model when the robot is close.
 
 ## 7. Limitations
 
@@ -207,6 +215,7 @@ Rate matched to each test window; 3 spawn draws. Full table: `tables/minute_leve
 * **Wall segments vs. raster.** "In walls" uses the plan raster (0.1 m), while the guard uses segments. Thick walls and columns, where an agent can slide into raster cells between segment outlines, make up most of STREAM's residual 0.2 %.
 * **No furniture** in the plan, as in the floor-plan study. The long table and seating areas are open floor.
 * **No robot in the crowd statistics.** The robot's effect on long-horizon crowd behaviour is not measured here.
+* **Entries ignore the robot** during their 3.2 s recorded warm-up (§6).
 
 ## 8. Next
 
@@ -215,6 +224,7 @@ Rate matched to each test window; 3 spawn draws. Full table: `tables/minute_leve
   * a dwell-time model sampled from STEPS (the synthetic spawner already holds recorded dwell distributions);
   * goal-distance / time-since-stop as an extra decoder input.
 * Then re-run this benchmark (`long_episodes.py sim/stats/report/figures`).
+* Make spawning robot-aware (§6) before RL training in atrium scenes.
 * Train/evaluate policies in `atrium` scenes (`scenario_set(split, ["atrium"], n, duration=…)`): synthetic for train, recorded windows for test.
 
 ## Reproduce
