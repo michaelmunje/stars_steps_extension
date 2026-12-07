@@ -49,11 +49,12 @@ def setup(sim, device, max_envs=None):
 def cmd_cmaes(args):
     device = device_from(args.device)
     config, env, controller, evaluator, pool = setup(args.sim, device, args.max_envs)
+    kinds = list(C.HARD_TRAIN_KINDS) if args.hard else None
     cfg = cmaes_config(config, seed=args.seed, num_generations=args.generations, population_size=args.population,
-                       train_per_kind=args.train_per_kind, val_per_kind=args.val_per_kind)
+                       train_per_kind=args.train_per_kind, val_per_kind=args.val_per_kind, kinds=kinds)
     # Seed-study convention: CMA-ES seed s starts from random seed s's weights (train_cmaes.py --random-init s).
     cfg.initial = {**cfg.initial, **random_weights(controller.parameters, cfg.optimize, args.seed)}
-    out = C.OUT / "train" / f"cmaes_{args.sim}_s{args.seed}"
+    out = C.OUT / "train" / f"cmaes{'hard' if args.hard else ''}_{args.sim}_s{args.seed}"
     print(f"cmaes {args.sim} seed {args.seed} -> {out}", flush=True)
     summary = CMAESTrainer(cfg, evaluator, out, pool=pool).run(resume=True)
     print(json.dumps({"best_val_objective": summary["best"]["val_objective"], "generation": summary["best"]["generation"]}))
@@ -161,12 +162,15 @@ def cmd_eval(args):
     device = device_from(args.device)
     config, env, controller, _, pool = setup(args.sim, device)
     cm = config["cmaes"]
-    out = C.OUT / "eval" / args.sim
+    out = C.eval_dir(args.set) / args.sim
     out.mkdir(parents=True, exist_ok=True)
     todo = [p for p in args.policies if not (out / f"{p}.pkl").exists()]
     if not todo:
         return
-    scenes = scenario_set("test", cm["kinds"], args.per_kind, dt=cm["dt"], duration=cm["duration"], pool=pool)
+    kinds, per_kind, start = C.EVAL_SETS[args.set]
+    if args.set == "base":
+        kinds, per_kind = cm["kinds"], args.per_kind
+    scenes = scenario_set("test", kinds, per_kind, start=start, dt=cm["dt"], duration=cm["duration"], pool=pool)
     batch = collate(scenes, device)
     t0 = time.time()
     cf = rollout(env, batch, robot_present=False)
@@ -229,7 +233,10 @@ def main():
         q.add_argument(flag, type=kind, default=default)
     q = sub.choices["eval"]
     q.add_argument("--policies", nargs="+", required=True)
-    q.add_argument("--per-kind", type=int, default=30)
+    q.add_argument("--per-kind", type=int, default=30, help="base set only")
+    q.add_argument("--set", default="base", choices=list(C.EVAL_SETS), help="scene set (policy-v2: hard, rec)")
+    sub.choices["cmaes"].add_argument("--hard", action="store_true",
+                                      help="policy-v2: train on the 9 base + 4 hard kinds (cmaeshard_<sim>_s<seed>)")
     rep = sub.add_parser("report")
     rep.add_argument("--out", type=Path, default=C.ROOT / "docs/results/policy_matrix_2026-11-30")
     rep.add_argument("--seeds", type=int, nargs="+", default=list(C.SEEDS), help="interim status: a subset of seeds")

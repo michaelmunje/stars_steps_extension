@@ -179,6 +179,8 @@ def make_scenario(kind: str, seed: int, *, dt: float = DEFAULT_DT, duration: flo
             speeds.append(speed)
         segments = [[-6.0, half, length + 6.0, half], [-6.0, -half, length + 6.0, -half]]
         return _finish(name, kind, seed, dt, duration, start, goal, walkers, speeds, segments=segments)
+    if kind in HARD_KINDS:
+        return _hard_scenario(kind, rng, name, seed, dt, duration, steps, length, start, goal, pool, split)
     if kind == "recorded":
         if pool is None:
             raise ValueError("recorded scenarios need a RecordingPool (simplenavsim.datasets.trajectory_loader)")
@@ -186,8 +188,107 @@ def make_scenario(kind: str, seed: int, *, dt: float = DEFAULT_DT, duration: flo
     raise ValueError(f"Unknown scenario kind {kind!r}; choose from {KINDS}")
 
 
+# Harder, denser kinds (policy-v2, 2026-12-07). The robot's start / goal are drawn exactly as for the other kinds.
+HARD_KINDS = ("dense_flow_hi", "dense_crossing", "bottleneck_flow", "recorded_dense")
 KINDS = ("empty", "crossing", "head_on", "overtaking", "following", "group_toward", "narrow_passage",
-         "stationary_group", "dense_flow", "recorded")
+         "stationary_group", "dense_flow", "recorded") + HARD_KINDS
+RECORDED_KINDS = ("recorded", "recorded_dense")
+
+
+def _free_point(rng, sample, placed, min_gap: float = 0.7, tries: int = 30):
+    """``sample()`` redrawn until it is ``min_gap`` from every point in ``placed`` (last draw after ``tries``)."""
+    for _ in range(tries):
+        p = np.asarray(sample(), float)
+        if all(np.linalg.norm(p - q) >= min_gap for q in placed):
+            break
+    return p
+
+
+def _hard_scenario(kind, rng, name, seed, dt, duration, steps, length, start, goal, pool, split):
+    """The policy-v2 hard kinds.
+
+    * ``dense_flow_hi``: the two-way corridor (``dense_flow``) at 2-3x the number of people (20-60 instead of
+      10-20), same corridor width (4-6 m) and length; initial positions at least 0.7 m apart.
+    * ``dense_crossing``: two opposing streams (+y and -y) crossing the robot's line in a 3-5 m wide band in the
+      middle of its route; 16-30 people, half in the band area at t = 0, the rest entering over 0-18 s.
+    * ``bottleneck_flow``: the narrow passage (walls 2.0-2.6 m apart, 0.3 L-0.7 L, with entrance walls) with a
+      flow through it: 4-8 people walking toward the robot through the passage (staggered over 0-14 s) and 1-3
+      walking the robot's way ahead of it.
+    * ``recorded_dense``: recorded STEPS windows (test recordings for test): one random recording per scene, then
+      among 24 candidate windows x 6 route angles the route with the most person-time within 1.5 m of the robot's straight line.
+    """
+    if kind == "recorded_dense":
+        if pool is None:
+            raise ValueError("recorded scenarios need a RecordingPool (simplenavsim.datasets.trajectory_loader)")
+        sc = pool.scenario(rng, name=name, seed=seed, dt=dt, duration=duration, split=split, dense=True)
+        sc.kind = kind
+        return sc
+    if kind == "dense_flow_hi":
+        half = rng.uniform(2.0, 3.0)
+        count = int(rng.integers(20, 61))
+        start[1], goal[1] = rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5)
+        walkers, speeds, placed = [], [], []
+        for i in range(count):
+            direction = 1.0 if i % 2 == 0 else -1.0
+            speed = rng.uniform(0.8, 1.4)
+            x_end = length + 6.0 if direction > 0 else -6.0
+            if i < count // 2:
+                def sample():
+                    while True:
+                        x, y = rng.uniform(-4.0, length + 4.0), rng.uniform(-half + 0.4, half - 0.4)
+                        if not (abs(x - start[0]) < 2.5 and abs(y - start[1]) < 2.5):
+                            return x, y
+                x_start, y = _free_point(rng, sample, placed)
+                placed.append(np.array([x_start, y]))
+                t0 = 0.0
+            else:
+                y = rng.uniform(-half + 0.4, half - 0.4)
+                x_start, t0 = (-6.0 if direction > 0 else length + 6.0), rng.uniform(0.0, 20.0)
+            walkers.append(_walker([x_start, y], [x_end, y], speed, t0, dt, steps))
+            speeds.append(speed)
+        segments = [[-6.0, half, length + 6.0, half], [-6.0, -half, length + 6.0, -half]]
+        return _finish(name, kind, seed, dt, duration, start, goal, walkers, speeds, segments=segments)
+    if kind == "dense_crossing":
+        count = int(rng.integers(16, 31))
+        x_lo = rng.uniform(0.3, 0.45) * length
+        x_hi = x_lo + rng.uniform(3.0, 5.0)
+        reach = 8.0
+        walkers, speeds, placed = [], [], []
+        for i in range(count):
+            direction = 1.0 if i % 2 == 0 else -1.0
+            speed = rng.uniform(0.8, 1.4)
+            drift = math.tan(math.radians(rng.uniform(-15.0, 15.0)))   # heading within +-15 deg of the y axis
+            if i < count // 2:
+                x, y = _free_point(rng, lambda: (rng.uniform(x_lo, x_hi), rng.uniform(-reach, reach)), placed)
+                placed.append(np.array([x, y]))
+                t0 = 0.0
+            else:
+                x, y, t0 = rng.uniform(x_lo, x_hi), -direction * reach, rng.uniform(0.0, 18.0)
+            y_end = direction * reach
+            x_end = x + drift * (y_end - y)
+            walkers.append(_walker([x, y], [x_end, y_end], speed, t0, dt, steps))
+            speeds.append(speed)
+        return _finish(name, kind, seed, dt, duration, start, goal, walkers, speeds, band=[x_lo, x_hi])
+    if kind == "bottleneck_flow":
+        width = rng.uniform(2.0, 2.6)
+        x0, x1 = 0.35 * length, 0.65 * length
+        segments = [[x0, width / 2, x1, width / 2], [x0, -width / 2, x1, -width / 2],
+                    [x0, width / 2, x0, width / 2 + 3.0], [x0, -width / 2, x0, -width / 2 - 3.0],
+                    [x1, width / 2, x1, width / 2 + 3.0], [x1, -width / 2, x1, -width / 2 - 3.0]]
+        start[1], goal[1] = 0.0, 0.0
+        lane = width / 2 - 0.4
+        walkers, speeds = [], []
+        for _ in range(int(rng.integers(4, 9))):           # toward the robot, through the passage
+            speed, y = rng.uniform(0.8, 1.2), rng.uniform(-lane, lane)
+            walkers.append(_walker([length + 2.0, y], [-3.0, y], speed, rng.uniform(0.0, 14.0), dt, steps))
+            speeds.append(speed)
+        for _ in range(int(rng.integers(1, 4))):           # the robot's way, ahead of it
+            speed, y = rng.uniform(0.6, 1.0), rng.uniform(-lane, lane)
+            a = [rng.uniform(1.5, x0 - 0.5), y]
+            walkers.append(_walker(a, [length + 4.0, y], speed, 0.0, dt, steps))
+            speeds.append(speed)
+        return _finish(name, kind, seed, dt, duration, start, goal, walkers, speeds, segments=segments, width=width)
+    raise ValueError(kind)
 
 
 def scenario_set(split: str, kinds, per_kind: int, *, start: int = 0, dt: float = DEFAULT_DT,
@@ -196,7 +297,7 @@ def scenario_set(split: str, kinds, per_kind: int, *, start: int = 0, dt: float 
     ``recorded`` is skipped without a ``pool`` (no STEPS data)."""
     offset = SPLIT_OFFSETS[split] + start
     return [make_scenario(kind, offset + i, dt=dt, duration=duration, pool=pool, split=split)
-            for kind in kinds if kind != "recorded" or pool is not None for i in range(per_kind)]
+            for kind in kinds if kind not in RECORDED_KINDS or pool is not None for i in range(per_kind)]
 
 
 def collate(scenarios: list[Scenario], device="cpu") -> ScenarioBatch:

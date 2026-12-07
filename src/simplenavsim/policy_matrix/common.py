@@ -39,6 +39,18 @@ OUT = Path(os.environ.get("PM_OUT", ROOT / "checkpoints/policy_matrix"))
 CONFIG = CONFIG_DIR / "cmaes_crowd_principles.yaml"
 V4 = "checkpoints/simplenavsim/cmaes_crowd_v4/best_policy.yaml"
 SEEDS = (0, 1, 2)
+# policy-v2 (2026-12-07): evaluation scene sets -> (kinds, per kind, seed start); base = the original 270 test scenes
+BASE_KINDS = ("crossing", "head_on", "overtaking", "following", "group_toward", "narrow_passage", "stationary_group",
+              "dense_flow", "recorded")
+HARD_KINDS = ("dense_flow_hi", "dense_crossing", "bottleneck_flow", "recorded_dense")
+EVAL_SETS = {"base": (BASE_KINDS, 30, 0), "hard": (HARD_KINDS, 40, 0), "rec": (("recorded",), 60, 30)}
+# CMA-ES on the harder training distribution: the 9 base kinds + the 4 hard kinds, 8 training scenes per kind
+HARD_TRAIN_KINDS = BASE_KINDS + HARD_KINDS
+V2_OUT = OUT.parent / "policy_v2"
+
+
+def eval_dir(scene_set: str) -> Path:
+    return OUT / "eval" if scene_set == "base" else V2_OUT / f"eval_{scene_set}"
 
 
 def pedestrians(sim: str, device) -> dict:
@@ -117,6 +129,7 @@ def learned_policies() -> dict[str, tuple]:
         for s in SEEDS:
             out[f"cmaes_{sim}_s{s}"] = ("weights", str(OUT / "train" / f"cmaes_{sim}_s{s}" / "best_policy.yaml"))
             out[f"ppo_{sim}_s{s}"] = ("subgoal", str(OUT / "train" / f"ppo_{sim}_s{s}" / "best_policy.yaml"))
+            out[f"cmaeshard_{sim}_s{s}"] = ("weights", str(OUT / "train" / f"cmaeshard_{sim}_s{s}" / "best_policy.yaml"))
     return out
 
 
