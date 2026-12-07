@@ -7,7 +7,8 @@ replay tracks it while avoiding the robot. The robot drives from ``robot_start``
 ``robot_goal`` within ``duration``.
 
 Scenario kinds (``KINDS``): empty, crossing, head_on, overtaking, following, group_toward,
-narrow_passage, stationary_group, dense_flow, recorded. Randomised quantities are drawn from a
+narrow_passage, stationary_group, dense_flow, recorded, atrium (``simplenavsim.longsim.atrium``: the STEPS atrium with
+floor-plan walls and entry / exit spawning, synthetic for train, recorded held-out windows otherwise). Randomised quantities are drawn from a
 ``numpy`` generator seeded by ``(kind, seed)``; ``scenario_set`` gives disjoint seed ranges per
 split so train / validation / test scenarios never coincide. ``recorded`` scenarios take windows of
 real traffic from a ``datasets.trajectory_loader.RecordingPool`` whose recordings are split by
@@ -179,6 +180,10 @@ def make_scenario(kind: str, seed: int, *, dt: float = DEFAULT_DT, duration: flo
             speeds.append(speed)
         segments = [[-6.0, half, length + 6.0, half], [-6.0, -half, length + 6.0, -half]]
         return _finish(name, kind, seed, dt, duration, start, goal, walkers, speeds, segments=segments)
+    if kind == "atrium":
+        # GDC atrium in the STEPS frame with floor-plan walls and entry / exit spawning (simplenavsim.longsim.atrium)
+        from simplenavsim.longsim.atrium import atrium_scenario
+        return atrium_scenario(rng, name=name, seed=seed, dt=dt, duration=duration, split=split)
     if kind == "recorded":
         if pool is None:
             raise ValueError("recorded scenarios need a RecordingPool (simplenavsim.datasets.trajectory_loader)")
@@ -187,7 +192,7 @@ def make_scenario(kind: str, seed: int, *, dt: float = DEFAULT_DT, duration: flo
 
 
 KINDS = ("empty", "crossing", "head_on", "overtaking", "following", "group_toward", "narrow_passage",
-         "stationary_group", "dense_flow", "recorded")
+         "stationary_group", "dense_flow", "recorded", "atrium")
 
 
 def scenario_set(split: str, kinds, per_kind: int, *, start: int = 0, dt: float = DEFAULT_DT,
@@ -234,5 +239,6 @@ def collate(scenarios: list[Scenario], device="cpu") -> ScenarioBatch:
         ped_mask=t(ped_mask), circles=t(circles), circle_mask=t(circle_mask), segments=t(segments),
         segment_mask=t(segment_mask),
         ped_walls=t(np.array([s.meta.get("pedestrian_walls", True) for s in scenarios], bool)),
-        dt=float(dt), names=[s.name for s in scenarios])
+        dt=float(dt), names=[s.name for s in scenarios],
+        map_id=t(np.array([int(s.meta.get("map_id", -1)) for s in scenarios], np.int64)))
 

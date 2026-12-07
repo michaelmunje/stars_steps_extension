@@ -309,9 +309,13 @@ def orca_velocities(pos, vel, pref, active, radius, max_speed, dt: float, p: Orc
     # Static obstacles (hard constraints, first as in RVO2).
     inv_obst = 1.0 / p.time_horizon_obst
     if p.obstacles and segments is not None and segments.shape[1]:
-        S = segments.shape[1]
-        seg = segments[:, None].expand(B, P, S, 4).reshape(N, S, 4)
-        mask = segment_mask[:, None].expand(B, P, S).reshape(N, S)
+        if segments.dim() == 4:   # per-pedestrian candidate segments [B, P, S, 4] (e.g. the nearest few of a big map)
+            S = segments.shape[2]
+            seg, mask = segments.reshape(N, S, 4), segment_mask.reshape(N, S)
+        else:
+            S = segments.shape[1]
+            seg = segments[:, None].expand(B, P, S, 4).reshape(N, S, 4)
+            mask = segment_mask[:, None].expand(B, P, S).reshape(N, S)
         pt, dr, vd = segment_lines(flat(pos), flat(vel), flat(radius), flat(max_speed), seg, mask, inv_obst)
         points.append(pt), directions.append(dr), valids.append(vd)
     if p.obstacles and circles is not None and circles.shape[1]:

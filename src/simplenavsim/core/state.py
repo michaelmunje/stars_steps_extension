@@ -36,6 +36,9 @@ class ScenarioBatch:
     ped_walls: torch.Tensor     # [B] bool: walls also block pedestrians (False: robot arena only)
     dt: float
     names: list[str]
+    # Floor-plan map per scene for map-conditioned learned crowds (``baselines.walkmap.MapBank`` id; -1: none).
+    # Only ``atrium`` scenes (STEPS frame) set it; None means no scene has a map.
+    map_id: torch.Tensor | None = None  # [B] long
 
     @property
     def size(self) -> int:
