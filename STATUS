@@ -1,1 +1,1 @@
-D2 PeRoI: step 2-3 zero-shot eval jobs queued (conversion done)
+D2 PeRoI: conversion + code done; zero-shot STREAM evals (steps 2-3) and 54 fine-tune runs (step 4) queued/running on 2 GPU nodes via runs/peroi/keeper.sh; no results yet
