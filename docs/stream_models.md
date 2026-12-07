@@ -1,0 +1,59 @@
+# STREAM models (weights-v2)
+
+Download `stream_weights_v2.tar.gz` from the [weights-v2 release](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v2) and unpack it at the repository root (`tar xzf stream_weights_v2.tar.gz`). Code: branch [`stars-final`](https://github.com/michaelmunje/stars_steps_extension/tree/stars-final) (models, benchmarks, floor plan) and [`policy-transfer`](https://github.com/michaelmunje/stars_steps_extension/tree/policy-transfer) (robot simulator, see [simulator.md](https://github.com/michaelmunje/stars_steps_extension/blob/policy-transfer/docs/simulator.md)).
+
+| Path (`experiments/stars_ma/runs/…/checkpoints/best.pt`) | Model |
+|---|---|
+| `ep_rft_tsg_s{1,2,3}` | **STREAM† (goal-conditioned)**, main model. Trained on PTDPES, STEPS (train), Grand Central, MADRAS. ETH/UCY never seen. No ORCA filter. |
+| `ep_rft_ts_s{1,2,3}` | **STREAM goal-free**, same recipe without the goal input. |
+| `fp_rft_map_s{1,2,3}` | STREAM† trained on STEPS only, with the aligned GDC floor plan (8 × 8 m egocentric occupancy patch). Needs `experiments/floorplan/plan_bank.pt`. |
+| `fp_rft_nomap_s{1,2,3}` | Its control: identical STEPS-only training without the map. |
+
+Seed 1 is the default; seeds 2–3 are the other training seeds used for the error bars. Each run also has its `config.json`.
+The bundle also includes the 30 policy-matrix robot policies (`checkpoints/policy_matrix/train/{cmaes,ppo}_<sim>_s{0,1,2}`).
+The robot planner's own pedestrian predictor (`cvae_kl01_finetune`) is in [weights-v1](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v1).
+
+All models run at 0.4 s steps, read 8-step (3.2 s) histories, and predict 12 steps (4.8 s). In closed loop they re-predict every step and execute the first predicted step.
+
+## Run (closed loop)
+
+Environment: `uv sync` (or `pip install -e .`), then run from the repo root with `PYTHONPATH=src`.
+
+```python
+import numpy as np
+from simplenavsim.realism.sim import Stars
+
+B, N = 1, 3                                       # batch of scenes, pedestrians per scene
+t = np.arange(8)[:, None] * 0.4
+obs = np.zeros((B, N, 8, 2))                      # world-frame positions (m), last 8 steps, oldest first
+obs[0, 0] = np.hstack([-4 + 1.2 * t, 0 * t])
+obs[0, 1] = np.hstack([4 - 1.2 * t, 0.3 + 0 * t])
+obs[0, 2] = np.hstack([0 * t, -3 + 1.0 * t])
+x = {"obs": obs, "obs_valid": np.ones((B, N, 8), bool), "agents": np.ones((B, N), bool),
+     "goal": np.array([[[6, 0], [-6, 0.3], [0, 4]]], float)}   # world-frame goals; ignored by goal-free
+
+model = Stars("experiments/stars_ma/runs/ep_rft_tsg_s1/checkpoints/best.pt", device="cpu")   # or ep_rft_ts_s1
+traj = model(x, 20, seed=0)                       # [B, N, 20, 2]: positions every 0.4 s (8 s)
+```
+
+- `Stars` is in [`src/simplenavsim/realism/sim.py`](https://github.com/michaelmunje/stars_steps_extension/blob/stars-final/src/simplenavsim/realism/sim.py). Per step it builds the graph from all agents' histories, predicts 12 steps, and executes step 1.
+- The CVAE latent noise follows AR(1) with ρ = 0.8 (`intent_correlation`). `seed` sets the draw, and `with_mode()` gives a deterministic rollout.
+- Optional test-time ORCA filter: `model.with_executor(hybrid.executor(...))`. See `make_sim` in [`simplenavsim/scripts/paper_bench.py`](https://github.com/michaelmunje/stars_steps_extension/blob/stars-final/simplenavsim/scripts/paper_bench.py).
+- Open-loop forecasting: use `baselines.train_stars_ma.load_forecaster` with `encode` / `decode`, as in `Stars._rollout`.
+- Paper benchmark (held-out ETH/UCY, 549 windows): `python simplenavsim/scripts/paper_bench.py sim --set ethucy --methods stream_goal_nofilter_s1,stream_nogoal_nofilter_s1`, then the `metrics` and `stats` commands.
+
+## Floor-plan model (STEPS atrium only)
+
+```python
+import torch
+from baselines import floorplan as FP
+from baselines.walkmap import MapBank
+
+model = Stars("experiments/stars_ma/runs/fp_rft_map_s1/checkpoints/best.pt")
+model.model.map_bank = MapBank.from_state(torch.load(FP.PLAN_BANK, weights_only=False)["bank"], "cpu")
+model = model.with_executor(FP.WallConstraint())   # optional: steps never enter a wall (slide along it)
+x["map_id"] = np.array([0])                         # per scene; map 0 = aligned GDC plan; positions in the STEPS frame
+traj = model(x, 20, seed=0)
+```
+
+Code: [`src/baselines/floorplan.py`](https://github.com/michaelmunje/stars_steps_extension/blob/stars-final/src/baselines/floorplan.py) (plan, patch, `WallConstraint`); benchmark [`simplenavsim/scripts/floorplan_bench.py`](https://github.com/michaelmunje/stars_steps_extension/blob/stars-final/simplenavsim/scripts/floorplan_bench.py); results `results/floorplan_2026-12-04/README.md`. The plan-to-STEPS alignment is `results/floorplan_2026-12-04/transform.json`.
