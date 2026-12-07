@@ -157,6 +157,7 @@ def _stats_job(job):
                              real_pos=real["ref"][b, :n] if paired else None,
                              real_active=real_active[b, :n] if paired else None)
         rs = cache[b]
+        start_row = len(rows)
         for m, r in zip(st["minutes"], rs["minutes"]):
             row = {"mode": mode, "model": model, "seed": seed, "window": b, "recording": str(real["recording"][b]),
                    "minute": m["minute"], **{k: m[k] for k in SCALARS},
@@ -172,7 +173,8 @@ def _stats_job(job):
               "w1_dwell": S.w1(st["dwell"], rs["dwell"]),
               "stall_mean": float(np.mean(st["stall"])) if len(st["stall"]) else 0.0,
               "walkers": st["walkers"], "frozen": st["frozen"],
-              "density_drift": rows[-1]["density"] - rows[0]["density"] - (rs["minutes"][-1]["density"] - rs["minutes"][0]["density"])}
+              # change in density from the first to the last minute, minus the recording's change
+              "density_drift": rows[-1]["density"] - rows[start_row]["density"] - (rs["minutes"][-1]["density"] - rs["minutes"][0]["density"])}
         if "exit_walkers" in st:
             ep.update({k: st[k] for k in ("exit_walkers", "exit_timeout", "exit_arrived", "standing_agents",
                                           "standing_kept_num", "standing_kept_den")})
@@ -363,9 +365,11 @@ def cmd_robot(args):
         run = rollout(env, batch, policy, policy.parameter_tensor([values] * batch.size, batch.size, device))
         m = all_metrics(run, None, batch, env.robot.radius, env.robot.max_speed, env.sim.goal_tolerance)
         row = {"model": model, "episodes": batch.size, "seconds": time.time() - t}
-        for k in ("success", "collision", "ped_collision", "obstacle_collision", "time", "spl"):
+        for k in ("success", "collision", "timeout", "path_efficiency", "intimate", "personal"):
             if k in m:
                 row[k] = float(m[k].float().mean())
+        row["ped_collision"] = float(run.ped_collision.float().mean())
+        row["wall_collision"] = float(run.obstacle_collision.float().mean())
         rows.append(row)
         print(row, flush=True)
     RESULTS.mkdir(parents=True, exist_ok=True)

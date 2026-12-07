@@ -107,6 +107,7 @@ def dwell_cdf():
                 ls="--" if fam == "real" else "-")
     ax.set_xscale("log")
     ax.set_yscale("log")
+    ax.set_ylim(5e-3, 1.2)
     ax.set_xlabel("stationary bout duration (s)", fontsize=9, color=INK2)
     ax.set_ylabel("share of bouts longer", fontsize=9, color=INK2)
     ax.set_title("Dwell times, recorded entries (all seeds pooled)", fontsize=10, color=INK)
@@ -144,9 +145,13 @@ def _tracks(window):
 
 
 def busy_window():
+    """The window with the most walking (agent-steps faster than 0.5 m/s) in the recording."""
     real = np.load(LE.scene_file("recorded", 0))
-    occ = np.array([S.fill_presence(v).sum() for v in real["valid"]])
-    return int(np.argmax(occ))
+    moving = []
+    for ref, v in zip(real["ref"], real["valid"]):
+        sp = np.linalg.norm(np.diff(ref, axis=1), axis=-1) / S.DT
+        moving.append(int(((sp > 0.5) & v[:, 1:] & v[:, :-1]).sum()))
+    return int(np.argmax(moving))
 
 
 def strip(window):
