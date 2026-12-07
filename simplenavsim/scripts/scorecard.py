@@ -50,7 +50,40 @@ ROLLOUTS = 5
 H = {"4.8": 12, "8": 20, "12": 30}
 SPEED_BINS, NN_BINS = np.linspace(0, 4, 401), np.linspace(0, M.NN_CLIP + 1e-6, 201)
 COHESION = 1.5
+LONE = 10.0
 REPS = PB.REPS
+
+
+# Lone-agent test (D2 finding): every walking agent (scored at 8 s, recorded mean speed >= 0.5 m/s over those 8 s)
+# simulated alone (the rest of its cohort removed), up to LONE_MAX per set (seeded). Sets "ethucy_lone", "steps_lone".
+LONE_MAX, LONE_MIN_SPEED = 600, 0.5
+_window_set = PB.window_set
+
+
+def lone_windows(base: str) -> list:
+    from dataclasses import replace
+    out = []
+    for w in _window_set(base):
+        s = w.scored(20)
+        for i in np.flatnonzero(s):
+            p = np.concatenate([w.obs[i, -1:], w.future[i, :20]])
+            if np.linalg.norm(np.diff(p, axis=0), axis=-1).mean() / PB.D.DT < LONE_MIN_SPEED:
+                continue
+            sl = slice(i, i + 1)
+            out.append(replace(w, scene_id=f"{w.scene_id}-a{i}", agent_ids=w.agent_ids[sl], obs=w.obs[sl],
+                               obs_valid=w.obs_valid[sl], future=w.future[sl], future_valid=w.future_valid[sl],
+                               goal=w.goal[sl], end_step=w.end_step[sl], goal_at_boundary=w.goal_at_boundary[sl]))
+    if len(out) > LONE_MAX:
+        keep = np.sort(np.random.default_rng(0).choice(len(out), LONE_MAX, replace=False))
+        out = [out[i] for i in keep]
+    return out
+
+
+def window_set(name: str, max_windows=None):
+    return lone_windows(name.removesuffix("_lone")) if name.endswith("_lone") else _window_set(name, max_windows)
+
+
+PB.window_set = window_set
 
 
 def method(run: str, k: int) -> str:
@@ -62,7 +95,7 @@ def method(run: str, k: int) -> str:
 
 def cmd_sim(args) -> None:
     for set_name in args.set.split(","):
-        methods = [method(r, k) for r in args.runs.split(",") for k in args.seeds]
+        methods = [r if r in REFS else method(r, k) for r in args.runs.split(",") for k in ([0] if r in REFS else args.seeds)]
         if set_name == "ethucy" or not (TRAJ / set_name / "trajectories/ground_truth_r0.npz").exists():
             methods = ["ground_truth"] + methods
         PB.cmd_sim(argparse.Namespace(set=set_name, max_windows=None, out=TRAJ / set_name, methods=",".join(methods),
@@ -100,8 +133,19 @@ def window_row(trajs: np.ndarray, w) -> tuple[dict, np.ndarray, np.ndarray]:
         row[k] = float(np.mean([e[k] for e in extra]))
     s, h = w.scored(20), 20
     hs, hn = np.zeros(len(SPEED_BINS) - 1, np.float32), np.zeros(len(NN_BINS) - 1, np.float32)
-    for c in ("c20", "c40", "spd_sim", "spd_gt", "spd_n", "coh_pairs", "coh_sim", "coh_gt"):
+    for c in ("c20", "c40", "spd_sim", "spd_gt", "spd_n", "coh_pairs", "coh_sim", "coh_gt",
+              "lone_n", "lone_ade", "lone_spd_sim", "lone_spd_gt"):
         row[c] = 0.0
+    # lone agents (D2): scored at 8 s with no other cohort member within LONE m at t0 (alone in the model's graph)
+    last = np.where(w.obs_valid[:, -1:], w.obs[:, -1], np.nan)
+    dd = np.linalg.norm(last[:, None] - last[None], axis=-1)
+    dd[np.arange(len(dd)), np.arange(len(dd))] = np.inf
+    lone = s & (np.nan_to_num(dd, nan=np.inf).min(1) > LONE)
+    if lone.any():
+        row["lone_n"] = float(lone.sum())
+        row["lone_ade"] = float(np.mean([np.linalg.norm(t[lone, :h] - w.future[lone, :h], axis=-1).mean(-1).sum() for t in trajs]))
+        row["lone_spd_sim"] = float(np.mean([_speed(w.obs[lone, -1], t[lone, :h]).sum() for t in trajs]))
+        row["lone_spd_gt"] = float(_speed(w.obs[lone, -1], w.future[lone, :h]).sum())
     for lab, hh in (("4.8", 12), ("8", 20)):
         row[f"spread_{lab}"] = row[f"err_{lab}"] = 0.0
     if s.any():
@@ -165,7 +209,7 @@ def cmd_score(args) -> None:
             out = score_path(set_name, name)
             if out.exists() and not args.force and np.load(out)["rollouts"] == len(files):
                 continue
-            if len(files) < args.min_rollouts:
+            if len(files) < (1 if name in REFS else args.min_rollouts):
                 print(f"skip {name}: {len(files)} rollouts", flush=True)
                 continue
             loaded = [np.load(p) for p in files]
@@ -257,6 +301,8 @@ def metrics(sc: Scored, frame, hs, hn, mask=None) -> dict[str, tuple[float, np.n
         out[f"spread_ratio_{lab}"] = ratio(f"spread_{lab}", f"err_{lab}")
         es = frame[f"err_{lab}"].to_numpy() - 0.5 * frame[f"spread_{lab}"].to_numpy()
         out[f"energy_{lab}"] = ratio(es, f"n_{lab}")
+    out["lone_ade_8"] = ratio("lone_ade", "lone_n")
+    out["lone_speed_ratio"] = ratio("lone_spd_sim", "lone_spd_gt")
     out["cohesion"] = ratio("coh_sim", "coh_pairs", 100)
     out["cohesion_gap"] = ratio(frame["coh_sim"].to_numpy() - frame["coh_gt"].to_numpy(), "coh_pairs", 100)
     return out
@@ -268,11 +314,16 @@ def ci(b):
 
 
 METRICS = ["ade_4.8", "ade_8", "ade_12", "fde_8", "overlap_0.2", "close_0.4", "speed_ratio", "mean_speed", "speed_w1",
-           "nn_w1", "goal_reached", "frozen", "spread_4.8", "spread_8", "spread_ratio_8", "energy_8", "cohesion",
+           "nn_w1", "goal_reached", "frozen", "lone_ade_8", "lone_speed_ratio", "spread_4.8", "spread_8", "spread_ratio_8", "energy_8", "cohesion",
            "cohesion_gap"]
 
 
+REFS = ("cv", "sfm", "orca")   # one deterministic rollout each, linked from results/goal_conditioned_2026-12-03
+
+
 def available(sc: Scored, run: str) -> list[str]:
+    if run in REFS:
+        return [run] if score_path(sc.set, run).exists() else []
     return [method(run, k) for k in SEEDS if score_path(sc.set, method(run, k)).exists()]
 
 
@@ -286,7 +337,7 @@ def cmd_table(args) -> None:
             names = available(sc, run)
             if not names:
                 continue
-            for label, ns in [("pooled", names)] + [(f"s{re.search(r'_s(\d)$', n).group(1)}", [n]) for n in names]:
+            for label, ns in [("pooled", names)] + [(f"s{re.search(r'_s(\d)$', n).group(1)}", [n]) for n in names if re.search(r'_s(\d)$', n)]:
                 vals = metrics(sc, *sc.pooled(ns))
                 for k in METRICS:
                     p, b = vals[k]
@@ -294,7 +345,7 @@ def cmd_table(args) -> None:
                     rows.append({"set": set_name, "run": run, "seed": label, "seeds": len(ns), "metric": k,
                                  "value": p, "ci_low": lo, "ci_high": hi})
         # replay references
-        f = sc.get(available(sc, args.runs.split(",")[0])[0])[0]
+        f = sc.get(available(sc, [r for r in args.runs.split(",") if r not in REFS][0])[0])[0]
         ref = {"overlap_0.2": None, "cohesion": 100 * f["coh_gt"].sum() / max(f["coh_pairs"].sum(), 1),
                "speed_ratio": 1.0, "mean_speed": f["spd_gt"].sum() / f["spd_n"].sum(), "speed_w1": 0.0, "nn_w1": 0.0,
                "spread_ratio_8": 1.0, "frozen": 0.0, "goal_reached": 100.0}
@@ -313,6 +364,7 @@ FMT = {"ade_4.8": ("ADE 4.8 s", 3), "ade_8": ("ADE 8 s", 3), "ade_12": ("ADE 12 
        "mean_speed": ("mean speed", 3), "speed_w1": ("speed W1", 3), "nn_w1": ("NN W1", 3),
        "goal_reached": ("goal %", 1), "frozen": ("frozen %", 1), "spread_4.8": ("spread 4.8 s", 3),
        "spread_8": ("spread 8 s", 3), "spread_ratio_8": ("spread/err 8 s", 3), "energy_8": ("energy 8 s", 3),
+       "lone_ade_8": ("lone ADE 8 s", 3), "lone_speed_ratio": ("lone speed ratio", 3),
        "cohesion": ("group cohesion %", 1), "cohesion_gap": ("cohesion - real (pp)", 1)}
 
 
