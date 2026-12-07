@@ -290,8 +290,12 @@ class Stars:
                 goals = None
                 if self.model.decoder_recipe.get("goal"):   # goal-conditioned checkpoint: oracle goal as input
                     goals = take(torch.cat([goal, torch.ones_like(goal[..., :1])], -1))
+                refs = None
+                if self.model.decoder_recipe.get("map"):   # walkability rays (walkmap.py): x["map_id"] [B], world frame
+                    mid = torch.as_tensor(np.asarray(x.get("map_id", np.full(B, -1))), dtype=torch.float64, device=dev)
+                    refs = take(torch.cat([mid[:, None, None].expand(B, N, 1), torch.zeros((B, N, 3), dtype=torch.float64, device=dev)], -1))
                 graph = graph_batch_from_padded(take(xy), take(valid), packed, dt=DT, knn=self.knn, radius=self.radius,
-                                                prediction_steps=self.model.prediction_steps, goal=goals)
+                                                prediction_steps=self.model.prediction_steps, goal=goals, map_ref=refs)
                 e = take(eps.to(dev))[graph.node_mask]
                 # Mixtures / multi-hypothesis heads: each agent's member / mode is the inverse CDF of its current
                 # member / mode distribution at u = Phi(eps_0), so the choice has the CVAE's AR(1) intent correlation.

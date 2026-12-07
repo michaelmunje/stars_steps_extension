@@ -180,6 +180,15 @@ def _parser() -> argparse.ArgumentParser:
     forecast = parser.add_argument_group("forecast")
     forecast.add_argument("--encoder-checkpoint", type=Path, help="A --phase ssl checkpoint (frozen/finetune)")
     forecast.add_argument("--encoder-mode", choices=("frozen", "finetune", "scratch"), default="frozen")
+    forecast.add_argument("--walk-maps", type=Path,
+                          help="Walkability bank (experiments/walkability/train_bank.pt, simplenavsim/scripts/walkability.py): "
+                               "adds walkmap.ray_features to the decoder context (zero-initialised when the "
+                               "--init-checkpoint has none); off by default")
+    forecast.add_argument("--map-kind", choices=("rays", "patch"), default="rays",
+                          help="With --walk-maps and no --init-checkpoint: the map input of a new decoder (rays = "
+                               "walkmap.ray_features; patch = egocentric occupancy patch + CNN, walkmap.map_patches)")
+    forecast.add_argument("--freeze-init-encoder", action="store_true",
+                          help="With --init-checkpoint: keep the encoder frozen (e.g. RFT of a frozen-encoder model)")
     forecast.add_argument("--decoder-hidden-dim", type=int)
     forecast.add_argument("--decoder-dropout", type=float)
     forecast.add_argument("--decoder", choices=("deterministic", "cvae", "diffusion", "joint_diffusion", "multihyp",
@@ -374,6 +383,8 @@ def load_stores(entries: list[dict], split: str, args, forecasting, *, windows: 
             store = cached_store(source, entry["name"], split, args.obs, args.pred, **{**options, "workers": 0})
         if args.max_scenes:
             store = store.select(torch.arange(min(args.max_scenes, len(store))))
+        if getattr(args, "walk_maps", None):
+            store.map_ref = walk_refs(source, store, entry["name"], split, args)
         if store.goal is not None and getattr(args, "goal_beyond_horizon", False):
             # Leak removal: a goal reached within the forecast horizon equals a supervised future
             # position; such agents get no goal (valid = 0), as at a benchmark goal beyond reach.
@@ -382,6 +393,25 @@ def load_stores(entries: list[dict], split: str, args, forecasting, *, windows: 
     if not stores:
         raise RuntimeError(f"No {split} windows in {[entry['name'] for entry in entries]}")
     return concat_stores(stores)
+
+
+def walk_refs(source, store: WindowStore, name: str, split: str, args) -> torch.Tensor:
+    """Per-window walkability map references (walkability.window_refs), cached next to the bank."""
+    import sys
+    sys.path.insert(0, str(ROOT / "simplenavsim/scripts"))
+    import walkability as WK
+
+    _, index = WK.load_bank(args.walk_maps)
+    path = Path(args.walk_maps).with_name(f"refs-{name}-{split}-{len(store)}-{int(store.sample_index.sum())}.pt")
+    if path.exists():
+        return torch.load(path, weights_only=False)
+    refs = WK.window_refs(source, store.sample_index.cpu(), name, index, workers=args.cache_workers if args.main else 0)
+    if args.main:
+        tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        torch.save(refs, tmp)
+        os.replace(tmp, path)
+    args.run.log(f"walk map refs {name}/{split}", windows=len(refs), with_map=float((refs[:, 0] >= 0).double().mean()))
+    return refs
 
 
 def goal_stats(store: WindowStore) -> dict:
@@ -761,7 +791,7 @@ def _build_model(args, payload):
                          if key.startswith("encoder.")}
         model.encoder.load_state_dict(encoder_state)
         args.run.log("phase-1 encoder loaded", checkpoint=str(args.encoder_checkpoint), mode=args.encoder_mode)
-    model.freeze_encoder = args.encoder_mode == "frozen"
+    model.freeze_encoder = args.encoder_mode == "frozen" or getattr(args, "freeze_init_encoder", False)
     if model.freeze_encoder:
         for parameter in model.encoder.parameters():
             parameter.requires_grad_(False)
@@ -816,6 +846,7 @@ def train(args) -> None:
         "wta_epsilon": args.wta_epsilon,
         "mode_ce_weight": args.mode_ce_weight,
         "head": "linear" if args.decoder == "linear" else "gru",
+        **({"map": True, "map_kind": args.map_kind} if args.walk_maps and args.map_kind == "patch" else {}),
         **({"hidden_dim": args.decoder_hidden_dim} if args.decoder_hidden_dim else {}),
         **({"dropout": args.decoder_dropout} if args.decoder_dropout is not None else {}),
     }
@@ -832,6 +863,14 @@ def train(args) -> None:
         args.encoder_recipe, args.decoder_recipe = dict(init["encoder_recipe"]), dict(init["decoder_recipe"])
         args.goal = bool(args.decoder_recipe.get("goal", False))
         args.init_payload = init
+        if args.walk_maps and not args.decoder_recipe.get("map"):
+            # zero-initialised map inputs: the expanded model computes exactly the init checkpoint's function
+            from baselines.walkmap import expand_state_for_map
+            latent = int(args.decoder_recipe.get("latent_dim", 0)) or int(args.decoder_recipe.get("modes", 0))
+            old_context = init["state_dict"]["decoder.input.weight"].shape[1] - latent
+            init = {**init, "state_dict": expand_state_for_map(init["state_dict"], old_context)}
+            args.decoder_recipe["map"] = True
+            args.init_payload = init
     if args.phase == "ssl" and args.init_checkpoint:
         init = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
         if init.get("model") != "stars_ma" or init.get("phase") != "ssl" or init["graph"] != _graph(args):
@@ -895,6 +934,11 @@ def train(args) -> None:
 
         model, groups = _build_model(args, payload)
         model = model.to(device)
+        if args.walk_maps:
+            import sys
+            sys.path.insert(0, str(ROOT / "simplenavsim/scripts"))
+            import walkability as WK
+            model.map_bank = WK.load_bank(args.walk_maps, device)[0]
         model.encoder.checkpoint_temporal = args.activation_checkpointing
         _maybe_compile(model, args)
         optimizer = torch.optim.AdamW(groups(args.recipe["learning_rate"]), weight_decay=args.recipe["weight_decay"])
