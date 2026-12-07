@@ -1,0 +1,151 @@
+{
+"tag": "p05",
+"seed": 2,
+"windows": 8670,
+"fraction_windows": 0.04939101505087218,
+"hours": 10.317297702097884,
+"repeat": 20,
+"windows_ptdpes": 4198,
+"windows_steps": 4072,
+"windows_grand_central": 250,
+"windows_madras": 150,
+"units_ptdpes": 8,
+"units_steps": 9,
+"units_grand_central": 5,
+"units_madras": 3,
+"chunks": {
+"ptdpes": [
+[
+"01.Trajectories_comparative__csv__09_saturday_Varberg_15fps_30min_yolov10l_final__04523765",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Biberach__speed__08_20250422_evening_Biberach_15_1800sec_HD_yolov10l_final__d00e617c",
+0,
+1000000000
+],
+[
+"01.Trajectories_comparative__csv__09_noon_Varberg_15fps_1800sec_yolov10l_final__94adf52a",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Celanova__speed__74_20250506_morning_Celanova_15_1800sec_HD_yolov10l_final__0637e875",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Assisi__speed__04_20250525_noon_Assisi_15_1800sec_HD_yolov10l_final__25bf9020",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Biberach__speed__08_20250525_noon_Biberach_15_1800sec_HD_yolov10l_final__248f9789",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Varberg__speed__09_20250408_evening_Varberg_15_1800sec_HD_yolov10l_final__363cb970",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Assisi__speed__04_20250408_noon_Assisi_15_1800sec_HD_yolov10l_final__a76e7816",
+0,
+1000000000
+]
+],
+"steps": [
+[
+"atrium_20260821_163001",
+0,
+1000000000
+],
+[
+"atrium_20260820_094501",
+0,
+1000000000
+],
+[
+"atrium_20260828_120001",
+0,
+1000000000
+],
+[
+"atrium_20260824_141501",
+0,
+1000000000
+],
+[
+"atrium_20260903_171501",
+0,
+1000000000
+],
+[
+"atrium_20260909_133001",
+0,
+1000000000
+],
+[
+"atrium_20260827_094501",
+0,
+1000000000
+],
+[
+"atrium_20260911_103001",
+0,
+1000000000
+],
+[
+"atrium_20260828_150001",
+0,
+1000000000
+]
+],
+"grand_central": [
+[
+"grand_central",
+1200,
+1250
+],
+[
+"grand_central",
+1100,
+1150
+],
+[
+"grand_central",
+4150,
+4200
+],
+[
+"grand_central",
+4600,
+4650
+],
+[
+"grand_central",
+750,
+800
+]
+],
+"madras": [
+[
+"TopView_2E",
+100,
+150
+],
+[
+"TopView_1A",
+400,
+450
+],
+[
+"TopView_2D",
+100,
+150
+]
+]
+}
+}

@@ -1,0 +1,56 @@
+{
+"tag": "p01",
+"seed": 3,
+"windows": 2537,
+"fraction_windows": 0.0144527110938942,
+"hours": 3.7747626531215492,
+"repeat": 20,
+"windows_ptdpes": 1695,
+"windows_steps": 742,
+"windows_grand_central": 50,
+"windows_madras": 50,
+"units_ptdpes": 1,
+"units_steps": 3,
+"units_grand_central": 1,
+"units_madras": 1,
+"chunks": {
+"ptdpes": [
+[
+"02.Trajectories_season__Biberach__speed__08_20250401_evening_Biberach_15_1800sec_HD_yolov10l_final__50e0e5d0",
+0,
+1000000000
+]
+],
+"steps": [
+[
+"atrium_20260818_141501",
+0,
+1000000000
+],
+[
+"atrium_20260826_171501",
+0,
+1000000000
+],
+[
+"atrium_20260818_103001",
+0,
+1000000000
+]
+],
+"grand_central": [
+[
+"grand_central",
+2400,
+2450
+]
+],
+"madras": [
+[
+"TopView_2C",
+200,
+250
+]
+]
+}
+}

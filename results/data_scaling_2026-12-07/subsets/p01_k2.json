@@ -1,0 +1,61 @@
+{
+"tag": "p01",
+"seed": 2,
+"windows": 2226,
+"fraction_windows": 0.012681014936936732,
+"hours": 2.434651290522257,
+"repeat": 20,
+"windows_ptdpes": 946,
+"windows_steps": 1180,
+"windows_grand_central": 50,
+"windows_madras": 50,
+"units_ptdpes": 2,
+"units_steps": 3,
+"units_grand_central": 1,
+"units_madras": 1,
+"chunks": {
+"ptdpes": [
+[
+"01.Trajectories_comparative__csv__09_saturday_Varberg_15fps_30min_yolov10l_final__04523765",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Biberach__speed__08_20250422_evening_Biberach_15_1800sec_HD_yolov10l_final__d00e617c",
+0,
+1000000000
+]
+],
+"steps": [
+[
+"atrium_20260821_163001",
+0,
+1000000000
+],
+[
+"atrium_20260820_094501",
+0,
+1000000000
+],
+[
+"atrium_20260828_120001",
+0,
+1000000000
+]
+],
+"grand_central": [
+[
+"grand_central",
+1200,
+1250
+]
+],
+"madras": [
+[
+"TopView_2E",
+100,
+150
+]
+]
+}
+}

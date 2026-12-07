@@ -159,6 +159,13 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--train-fraction", type=float,
                         help="Bagging: train on a random subset of this fraction of the training windows")
     parser.add_argument("--subset-seed", type=int, default=0, help="Seed of the --train-fraction subset")
+    parser.add_argument("--train-subset", type=Path,
+                        help="JSON {'chunks': {dataset: [[recording, start_lo, start_hi], ...]}}: keep only the training "
+                             "windows whose start step lies in one of the dataset's chunks (start_lo <= start < start_hi); "
+                             "datasets not listed keep nothing (data-scaling study, scripts/data_scaling/subsets.py)")
+    parser.add_argument("--train-repeat", type=int, default=1,
+                        help="One training epoch = this many independently shuffled passes over the training windows "
+                             "(keeps optimizer steps per epoch, and so every epoch-based schedule, comparable on a subset)")
     graph = parser.add_argument_group("graph")
     graph.add_argument("--knn", type=int, default=16, help="Sources kept per destination (default 16)")
     graph.add_argument("--radius", type=float, default=10.0, help="Neighbourhood radius in metres (default 10)")
@@ -383,6 +390,8 @@ def load_stores(entries: list[dict], split: str, args, forecasting, *, windows: 
             store = cached_store(source, entry["name"], split, args.obs, args.pred, **{**options, "workers": 0})
         if args.max_scenes:
             store = store.select(torch.arange(min(args.max_scenes, len(store))))
+        if split == "train" and getattr(args, "train_subset", None):
+            store = subset_store(store, source, entry["name"], args)
         if getattr(args, "walk_maps", None):
             store.map_ref = walk_refs(source, store, entry["name"], split, args)
         if store.goal is not None and getattr(args, "goal_beyond_horizon", False):
@@ -393,6 +402,23 @@ def load_stores(entries: list[dict], split: str, args, forecasting, *, windows: 
     if not stores:
         raise RuntimeError(f"No {split} windows in {[entry['name'] for entry in entries]}")
     return concat_stores(stores)
+
+
+def subset_store(store: WindowStore, source, name: str, args) -> WindowStore:
+    """The windows of ``store`` whose (recording, start step) lies in a chunk of ``args.train_subset`` for ``name``."""
+    import json
+    chunks = json.loads(Path(args.train_subset).read_text())["chunks"].get(name, [])
+    by_rec: dict[str, list[tuple[int, int]]] = {}
+    for rec, lo, hi in chunks:
+        by_rec.setdefault(rec, []).append((int(lo), int(hi)))
+    keep = []
+    for i, sample in enumerate(store.sample_index.tolist()):
+        row = source.rows[sample]
+        if any(lo <= row["start_step"] < hi for lo, hi in by_rec.get(row["recording"], ())):
+            keep.append(i)
+    args.run.log(f"{name}/train: subset {Path(args.train_subset).name}", windows=len(keep), of=len(store),
+                 chunks=len(chunks))
+    return store.select(torch.as_tensor(keep, dtype=torch.long))
 
 
 def walk_refs(source, store: WindowStore, name: str, split: str, args) -> torch.Tensor:
@@ -432,6 +458,9 @@ def epoch_batches(store: WindowStore, args, epoch: int, *, train: bool, weights=
     generator = torch.Generator().manual_seed(args.seed * 100003 + epoch)
     batches = node_budget_batches(store.sizes, args.max_nodes, generator=generator, shuffle=train,
                                   weights=weights if train else None, max_graphs=args.max_graphs)
+    for _ in range(1, getattr(args, "train_repeat", 1) if train else 1):   # further passes, same RNG stream
+        batches = batches + node_budget_batches(store.sizes, args.max_nodes, generator=generator, shuffle=True,
+                                                weights=weights, max_graphs=args.max_graphs)
     if train and args.world_size > 1:
         # Every rank takes the same number of steps (DDP); tiny splits repeat batches.
         count = max(args.world_size, len(batches) // args.world_size * args.world_size)

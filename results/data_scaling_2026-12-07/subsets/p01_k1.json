@@ -1,0 +1,61 @@
+{
+"tag": "p01",
+"seed": 1,
+"windows": 1811,
+"fraction_windows": 0.010316854470257153,
+"hours": 2.3896936612773385,
+"repeat": 20,
+"windows_ptdpes": 1025,
+"windows_steps": 686,
+"windows_grand_central": 50,
+"windows_madras": 50,
+"units_ptdpes": 2,
+"units_steps": 3,
+"units_grand_central": 1,
+"units_madras": 1,
+"chunks": {
+"ptdpes": [
+[
+"02.Trajectories_season__Assisi__speed__04_20250329_evening_Assisi_15_1800sec_HD_yolov10l_final__003c4286",
+0,
+1000000000
+],
+[
+"02.Trajectories_season__Celanova__speed__74_20250325_evening_celanova_15_1800sec_HD_yolov10l_final__b77cfda2",
+0,
+1000000000
+]
+],
+"steps": [
+[
+"atrium_20260820_133001",
+0,
+1000000000
+],
+[
+"atrium_20260901_171501",
+0,
+1000000000
+],
+[
+"atrium_20260818_120001",
+0,
+1000000000
+]
+],
+"grand_central": [
+[
+"grand_central",
+2950,
+3000
+]
+],
+"madras": [
+[
+"TopView_2C",
+100,
+150
+]
+]
+}
+}

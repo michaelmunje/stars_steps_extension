@@ -79,6 +79,13 @@ REVISION.update({v: {"filter": False, "base": "stream_goal_nofilter", "ckpt": c}
 WALK = {"stream_goal_map": "wm_ft_map_s{k}", "stream_goal_ftctl": "wm_ft_nomap_s{k}"}
 WALK_BANK = REPO / "experiments/walkability/eval_bank.pt"
 REVISION.update({v: {"filter": False, "base": "stream_goal_nofilter", "ckpt": c} for v, c in WALK.items()})
+# Data-scaling study (results/data_scaling_2026-12-07): STREAM † (SSL + stage A + RFT, the ep_rft_tsg recipe) trained on
+# nested recording-level subsets of the pretraining windows (ds_<tag>_rft_s{k}); no filter, paired with stream_goal_nofilter
+# (= the 100 % run ep_rft_tsg_s{k}).
+DS_TAGS = {"p01": "1 %", "p05": "5 %", "p10": "10 %", "h15": "14.6 % (STEPS hours)", "p25": "25 %",
+           "w44": "43.7 % (STEPS windows)", "p50": "50 %", "steps_only": "STEPS only"}
+REVISION.update({f"stream_goal_ds_{t}": {"filter": False, "base": "stream_goal_nofilter", "ckpt": f"ds_{t}_rft_s{{k}}"}
+                 for t in DS_TAGS})
 VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()})
 # SocialVAE + closed-loop rollout fine-tuning (results/socialvae_rft_2026-12-04, forecast_bench.finetune_socialvae_rft):
 # per-fold (ETH/UCY) / STEPS checkpoints under experiments/socialvae_rft/<run>/<fold|steps>; x4 = predict 12, execute 4
@@ -115,6 +122,7 @@ LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM
          "stream_goal_ftctl": "STREAM †, same short RFT fine-tune without map (control)",
          "socialvae_rft": "SocialVAE + closed-loop RFT (@4)", "socialvae_rft_x1": "SocialVAE + closed-loop RFT (@1)",
          "socialvae_rft0": "SocialVAE through the RFT code, 0 epochs (@4)"}
+LABEL.update({f"stream_goal_ds_{t}": f"STREAM † on {v} of the pretraining data" for t, v in DS_TAGS.items()})
 
 
 # ----------------------------------------------------------------------------- windows

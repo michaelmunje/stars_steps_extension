@@ -44,7 +44,7 @@ def protocol_checkpoint(method: str, fold: str, root: Path) -> tuple[Path, bool,
     """``ep_<kind>_s<seed>[_os4|_mode]`` -> (checkpoint, mode, oversample) for one ETH/UCY fold. Kinds: zs, zs_rft
     (pretraining run), loso, loso_rft, scratch (per-fold checkpoints under ``<root>/loso``)."""
     import re
-    kind, seed, suffix = re.fullmatch(r"ep_([a-z_]+?)_s(\d+)(_os4|_mode)?", method).groups()
+    kind, seed, suffix = re.fullmatch(r"ep_([a-z0-9_]+?)_s(\d+)(_os4|_mode)?", method).groups()
     mode, oversample = suffix == "_mode", 4 if suffix == "_os4" else 1
     if kind == "zs":
         return Path(str(PROTOCOL_PRE).format(seed=seed)), mode, oversample
@@ -56,6 +56,8 @@ def protocol_checkpoint(method: str, fold: str, root: Path) -> tuple[Path, bool,
         return RUNS / f"ep_tsg_pre4_s{seed}/checkpoints/best.pt", mode, oversample
     if kind.startswith("zs_gc_"):   # goal-conditioned one-change variants + RFT (results/goal_conditioned_2026-12-03)
         return RUNS / f"gc_rft_{kind.removeprefix('zs_gc_')}_s{seed}/checkpoints/best.pt", mode, oversample
+    if kind.startswith("zs_ds_"):   # data-scaling study (results/data_scaling_2026-12-07): STREAM † on a data subset
+        return RUNS / f"ds_{kind.removeprefix('zs_ds_')}_rft_s{seed}/checkpoints/best.pt", mode, oversample
     if kind in ("zs_rft_ts", "zs_rft_tsg"):   # STREAM (paper runs): two-stage A' [+ goal] + zero-shot RFT
         return RUNS / f"ep_rft_{kind.removeprefix('zs_rft_')}_s{seed}/checkpoints/best.pt", mode, oversample
     return root / "loso" / f"ep_{kind}_s{seed}" / fold / "best.pt", mode, oversample
