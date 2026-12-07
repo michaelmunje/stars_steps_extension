@@ -257,6 +257,10 @@ def _parser() -> argparse.ArgumentParser:
                           "r = --rft-overlap-radius capped at the pair's closest true approach, observed walking "
                           "groups excluded; per supervised agent-step")
     rft.add_argument("--rft-overlap-radius", type=float, default=0.3)
+    rft.add_argument("--rft-start-oversample", type=float, default=0.0,
+                     help="> 0: training windows with a 'starter' (standing at the last observed step, < 0.2 m/s, and "
+                          "> 1 m from there at the end of its supervised future) are drawn (1 + this) times as often "
+                          "(W2/W3 start-up failure)")
     rft.add_argument("--rft-speed-dist-weight", type=float, default=0.0,
                      help="> 0: 1-D Wasserstein-1 between the executed and the true per-step speeds of the batch's "
                           "supervised agent-steps (sorted-sample match), added to the rollout loss")
@@ -438,6 +442,22 @@ def goal_stats(store: WindowStore) -> dict:
         stats[name] = {"count": int(len(rows)), "goal_valid": float(valid.float().mean()),
                        "track_ends_in_future": float((valid & (rows[:, 3] <= future)).float().mean())}
     return stats
+
+
+def starter_windows(store: WindowStore) -> torch.Tensor:
+    """[W] bool: windows with a node standing at its last observed step (< 0.2 m/s) that is > 1 m from there at its
+    last supervised future step (results/model_fixes_2026-12-07, W2/W3)."""
+    obs, ov = store.obs_xy.cpu(), store.obs_valid.cpu().bool()
+    fut, fv = store.future.cpu(), store.future_valid.cpu().bool()
+    speed = torch.linalg.norm(obs[:, -1] - obs[:, -2], dim=-1) / CANONICAL_DT
+    standing = ov[:, -1] & ov[:, -2] & (speed < 0.2)
+    last = fv.long().cumsum(1).argmax(1)
+    end = fut[torch.arange(len(fut)), last]
+    moved = fv.any(1) & (torch.linalg.norm(end - obs[:, -1], dim=-1) > 1.0)
+    node = (standing & moved).long()
+    ptr = store.ptr.cpu()
+    window = torch.repeat_interleave(torch.arange(len(ptr) - 1), ptr[1:] - ptr[:-1])
+    return torch.zeros(len(ptr) - 1, dtype=torch.long).index_add_(0, window, node) > 0
 
 
 def epoch_batches(store: WindowStore, args, epoch: int, *, train: bool, weights=None) -> list[torch.Tensor]:
@@ -992,6 +1012,12 @@ def train(args) -> None:
             val_store = per_target_store(val_store, targets="one", max_graph_nodes=args.max_graph_nodes,
                                          seed=args.data_seed)[0].to(device)
         weights = window_weights(train_store, {entry["name"]: entry["weight"] for entry in args.train_entries})
+        if getattr(args, "rft_start_oversample", 0.0) > 0:
+            starter = starter_windows(train_store)
+            weights = (torch.ones(len(train_store), dtype=torch.float64) if weights is None else weights) \
+                * (1.0 + args.rft_start_oversample * starter.double())
+            run.log("start oversampling", factor=args.rft_start_oversample, starter_windows=int(starter.sum()),
+                    windows=len(train_store))
         counts = {name: int((train_store.dataset == i).sum()) for i, name in enumerate(train_store.names)}
         run.update(stage="datasets_ready", n_train_windows=len(train_store), n_val_windows=len(val_store),
                    n_train_nodes=int(train_store.ptr[-1]), train_windows_per_dataset=counts,
