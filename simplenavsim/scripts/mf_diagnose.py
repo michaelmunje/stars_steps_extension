@@ -296,7 +296,7 @@ def cmd_freezing(args) -> None:
                                          "neighbours_1m": int((dd[i, :, bstart] < 1.0).sum()),
                                          "real_speed_during": float(gspeed[i, seg].mean())})
     ev = pd.DataFrame(rows)
-    ev.to_csv(out / "w3_freeze_events.csv.gz", index=False)
+    ev.to_csv(SC.TRAJ.parent / "diag/w3_freeze_events.csv.gz", index=False)   # large: git-ignored
     tabs = []
     for (set_name, run), g in ev.groupby(["set", "run"]):
         share = lambda m: 100 * float(m.mean())
