@@ -9,7 +9,7 @@
 # STARS_MA_MODULE=baselines.evaluate_stars_ma to run the evaluator the same way. Submit from the
 # repository root; the log is logs/horizon/<job id>/train.log.
 #SBATCH --partition=gpu
-#SBATCH --account=CDA26011
+#SBATCH --account=IRI26025
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --time=1-00:00:00

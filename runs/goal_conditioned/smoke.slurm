@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #SBATCH --partition=gpu-dev
 #SBATCH --exclusive
-#SBATCH --account=CDA26011
+#SBATCH --account=IRI26025
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --time=00:45:00

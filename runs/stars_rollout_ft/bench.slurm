@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-#SBATCH --partition=debug
-#SBATCH --account=CDA26011
+#SBATCH --partition=gpu
+#SBATCH --account=IRI26025
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --time=00:30:00

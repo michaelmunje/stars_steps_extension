@@ -30,7 +30,7 @@ DT, BODY = 0.4, 0.2
 INK, GREY, FLOOR, ALERT, GOOD = "#2b2d42", "#b9bdc5", "#f7f7f5", "#d1495b", "#2a7f62"
 OKABE_ITO = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#56B4E9", "#E69F00", "#000000"]
 TITLES = {"ground_truth": "Replay", "cv": "Constant velocity", "sfm": "Social Force", "orca": "ORCA", "socialvae": "SocialVAE", "stream_nogoal_s1": "STREAM (ours)",
-          "stream_goal_s1": "STREAM (ours)"}
+          "stream_goal_s1": "STREAM (ours)", "stream_goal_nofilter_s1": "STREAM (ours)"}
 SCENE_NAMES = {"eth": "ETH", "hotel": "ETH Hotel", "univ": "UCY Univ", "zara1": "UCY Zara1", "zara2": "UCY Zara2"}
 ICON = 2.2          # icons drawn larger than life so they read at two-column width
 FS = 7.5            # minimum text size (pt)
@@ -38,6 +38,11 @@ FS = 7.5            # minimum text size (pt)
 COLOURS = {"zara2-crowds_zara02-641": ["#D55E00", "#009E73", "#CC79A7", "#6A4C93", "#56B4E9", "#E69F00"]}
 # Verified per-scene notes: (text, is_good, people the note points at). Checked with --check (displacements / final errors per person).
 NOTES = {
+    "zara2-crowds_zara02-891": {
+        "sfm": ("Walks into the standing group", False, []),
+        "socialvae": ("Pedestrians stall and turn back", False, []),
+        "stream_goal_nofilter_s1": ("Passes around the group", True, []),
+    },
     "zara2-crowds_zara02-641": {
         "sfm": ("Splits the standing group", False, []),
         "orca": ("Splits the standing group", False, []),
@@ -133,7 +138,8 @@ def render(scene: str, seconds: float, methods: list[str], out: Path, tag: str) 
     half = np.maximum(half, [half[1] * 1.15, half[0] * 0.45])
     lim = ((c[0] - half[0], c[0] + half[0]), (c[1] - half[1], c[1] + half[1]))
     grp = groups(w.obs[keep])
-    pal = COLOURS.get(scene, OKABE_ITO)[:len(keep)]
+    base = COLOURS.get(scene, OKABE_ITO)
+    pal = [base[i % len(base)] for i in range(len(keep))]
     notes = NOTES.get(scene, {})
 
     sns.set_theme(context="paper", style="white", font="DejaVu Sans",
@@ -200,9 +206,10 @@ def render(scene: str, seconds: float, methods: list[str], out: Path, tag: str) 
     # legend drawn with the figure's own glyphs, in metres so icons match the panels
     mpi = (lim[0][1] - lim[0][0]) / (first.width * fig.get_figwidth())   # metres per inch
     width_in = (last.x1 - first.x0) * fig.get_figwidth()
-    lax = fig.add_axes([first.x0, 0.0, last.x1 - first.x0, first.y0 - 0.02])
-    h_in = (first.y0 - 0.02) * fig.get_figheight()
-    lax.set_xlim(0, width_in * mpi); lax.set_ylim(-h_in * mpi / 2, h_in * mpi / 2); lax.set_aspect("equal"); lax.axis("off")
+    h_in = 0.2                                                             # legend band height (inches)
+    hb = h_in / fig.get_figheight()
+    lax = fig.add_axes([first.x0, first.y0 - 0.015 - hb, last.x1 - first.x0, hb])
+    lax.set_xlim(0, width_in * mpi); lax.set_ylim(-h_in * mpi / 2, h_in * mpi / 2); lax.axis("off")
     W = width_in * mpi
     x, gap = 0.4, 0.012 * W
 
@@ -221,11 +228,14 @@ def render(scene: str, seconds: float, methods: list[str], out: Path, tag: str) 
     if not replay:
         lax.plot([x, x + 1.6], [0, 0], color=INK, lw=0.9, ls=(0, (2.4, 1.6)), alpha=0.85); x = label(x + 1.9, "recorded")
     lax.plot([x, x + 1.6], [0, 0], color="#56B4E9", lw=0.9, alpha=0.4); x = label(x + 1.9, "observed history (3.2 s)")
-    lax.add_patch(Circle((x + 0.4, 0), 0.4, facecolor="none", edgecolor=ALERT, lw=1.3)); label(x + 1.0, "collide")
+    lax.add_patch(Circle((x + 0.4, 0), 0.4, facecolor="none", edgecolor=ALERT, lw=1.3))
+    x_end = label(x + 1.0, "collide") - 3 * gap
+    shift = (W - x_end) / 2                                                # centre the legend under the panels
+    lax.set_xlim(-shift, W - shift)
     out.mkdir(parents=True, exist_ok=True)
     stem = out / f"qual_{tag}_{ICON_STYLE}_{scene}"
-    fig.savefig(stem.with_suffix(".pdf"), bbox_inches="tight")
-    fig.savefig(stem.with_suffix(".png"), bbox_inches="tight", dpi=300)
+    fig.savefig(stem.with_suffix(".pdf"), bbox_inches="tight", pad_inches=0.03)
+    fig.savefig(stem.with_suffix(".png"), bbox_inches="tight", pad_inches=0.03, dpi=300)
     plt.close(fig)
     return stem.with_suffix(".png")
 
