@@ -110,7 +110,7 @@ def dataset_entries(value) -> list[dict]:
             entries += [{"name": key, **meta, "weight": 1.0} for key, meta in DATASETS.items()
                         if (ROOT / meta["path"]).exists() and key != "atc"]
             continue
-        if name not in DATASETS and "path" not in item:
+        if name not in DATASETS and "path" not in item and "store" not in item:
             raise ValueError(f"Unknown dataset {name!r}; choose {sorted(DATASETS)} or give a path")
         entries.append({**DATASETS.get(name, {}), **item, "name": name, "weight": float(item.get("weight", 1.0))})
     names = [entry["name"] for entry in entries]
@@ -249,6 +249,10 @@ def _parser() -> argparse.ArgumentParser:
     rft.add_argument("--rft-eval-steps", type=int, default=0,
                      help="> 0: validation also reports the simulator-faithful closed loop over this many steps")
     rft.add_argument("--train-batches", type=int, help="Cap training batches per epoch (fresh random subset each epoch)")
+    rft.add_argument("--min-train-batches", type=int,
+                     help="Repeat reshuffled passes over a small training split so an epoch has at least this many steps")
+    rft.add_argument("--robot-node-type", action="store_true",
+                     help="Robot nodes (stores with a robot flag) take node type 0 (STARS's robot slot) instead of human")
     rft.add_argument("--val-batches", type=int, help="Cap validation batches (fixed subset)")
     rft.add_argument("--kl-warmup-epochs", type=int, help="KL weight warm-up epochs (default: the recipe's 10)")
     forecast.add_argument("--collision-radius", type=float, default=0.4,
@@ -357,6 +361,16 @@ def load_stores(entries: list[dict], split: str, args, forecasting, *, windows: 
     """One store with every entry's split (rank 0 builds missing caches; the others wait and load)."""
     stores = []
     for entry in entries:
+        if entry.get("store"):   # a prebuilt WindowStore per split (PeRoI: datasets/peroi/stores/<name>/<split>.pt)
+            path = Path(entry["store"])
+            path = (path if path.is_absolute() else ROOT / path) / f"{split}.pt"
+            if path.exists():
+                store = WindowStore.from_state(torch.load(path, map_location="cpu", weights_only=False))
+                store.names = [entry["name"]]
+                if args.max_scenes:
+                    store = store.select(torch.arange(min(args.max_scenes, len(store))))
+                stores.append(store)
+            continue
         path = Path(entry["path"])
         path = path if path.is_absolute() else ROOT / path
         cfg = Config(seeds=SeedConfig(args.data_seed, args.seed), forecasting=forecasting)
@@ -437,6 +451,15 @@ def epoch_batches(store: WindowStore, args, epoch: int, *, train: bool, weights=
         count = max(args.world_size, len(batches) // args.world_size * args.world_size)
         batches = (batches * math.ceil(count / len(batches)))[:count]
     batches = batches[args.rank::args.world_size]
+    least = getattr(args, "min_train_batches", None)
+    if train and least and batches and len(batches) < least:
+        # Small training sets (PeRoI fractions): repeat reshuffled passes so every epoch has ``least`` steps.
+        extra = []
+        while len(batches) + len(extra) < least:
+            generator.manual_seed(int(generator.initial_seed()) + 7919)
+            extra += node_budget_batches(store.sizes, args.max_nodes, generator=generator, shuffle=True,
+                                         weights=weights, max_graphs=args.max_graphs)[args.rank::args.world_size]
+        batches = (batches + extra)[:least]
     cap = getattr(args, "train_batches" if train else "val_batches", None)
     if cap:
         if not train:  # a fixed, evenly spread subset of the (unshuffled, size-sorted) validation batches
@@ -450,7 +473,8 @@ def _graph(args) -> dict:
     graph = {"knn": args.knn, "radius": args.radius}
     extra = {"resample": getattr(args, "stars_grid", None), "heading_backfill": False if getattr(args, "stars_heading", False) else None,
              "target_slot": True if getattr(args, "target_slot", False) else None,
-             "max_graph_nodes": getattr(args, "max_graph_nodes", None)}
+             "max_graph_nodes": getattr(args, "max_graph_nodes", None),
+             "robot_type": True if getattr(args, "robot_node_type", False) else None}
     return {**graph, **{key: value for key, value in extra.items() if value is not None}}
 
 
@@ -856,8 +880,16 @@ def train(args) -> None:
         init = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
         if init.get("model") != "stars_ma" or init.get("phase") != "forecast":
             raise ValueError(f"{args.init_checkpoint} is not a multi-agent STARS forecast checkpoint")
-        if init["graph"] != {"knn": args.knn, "radius": args.radius}:
+        if {k: init["graph"][k] for k in ("knn", "radius")} != {"knn": args.knn, "radius": args.radius}:
             raise ValueError(f"Graph topology differs from the init checkpoint ({init['graph']})")
+        if getattr(args, "robot_node_type", False) and not init["graph"].get("robot_type"):
+            # New robot node type = STARS's unused robot slot (type 0), started as a copy of the human embedding,
+            # so the initial model computes exactly the init checkpoint's function.
+            state = dict(init["state_dict"])
+            emb = state["encoder.base.node_type_emb.weight"].clone()
+            emb[0] = emb[1]
+            state["encoder.base.node_type_emb.weight"] = emb
+            init = {**init, "state_dict": state}
         if (init["window"]["observation_steps"], init["window"]["prediction_steps"]) != (args.obs, args.pred):
             raise ValueError(f"Window differs from the init checkpoint ({init['window']})")
         args.encoder_recipe, args.decoder_recipe = dict(init["encoder_recipe"]), dict(init["decoder_recipe"])

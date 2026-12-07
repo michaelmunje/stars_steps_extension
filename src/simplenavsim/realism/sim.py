@@ -213,6 +213,7 @@ class Stars:
             self.model, payload = load_forecaster(Path(self.checkpoint), torch.device(self.device))
         self.model.eval()
         self.knn, self.radius = payload["graph"]["knn"], payload["graph"]["radius"]
+        self.robot_type = bool(payload["graph"].get("robot_type", False))   # PeRoI robot node type (x["robot"])
         assert int(payload["window"]["observation_steps"]) == OBS and float(payload["window"]["dt"]) == DT
 
     def with_goal(self, weight: float) -> "Stars":
@@ -294,8 +295,12 @@ class Stars:
                 if self.model.decoder_recipe.get("map"):   # walkability rays (walkmap.py): x["map_id"] [B], world frame
                     mid = torch.as_tensor(np.asarray(x.get("map_id", np.full(B, -1))), dtype=torch.float64, device=dev)
                     refs = take(torch.cat([mid[:, None, None].expand(B, N, 1), torch.zeros((B, N, 3), dtype=torch.float64, device=dev)], -1))
+                robot = None
+                if self.robot_type and "robot" in x:   # [B, N] robot agents take node type 0
+                    robot = take(torch.as_tensor(np.asarray(x["robot"], bool), device=dev)) & packed
                 graph = graph_batch_from_padded(take(xy), take(valid), packed, dt=DT, knn=self.knn, radius=self.radius,
-                                                prediction_steps=self.model.prediction_steps, goal=goals, map_ref=refs)
+                                                prediction_steps=self.model.prediction_steps, goal=goals, map_ref=refs,
+                                                robot=robot)
                 e = take(eps.to(dev))[graph.node_mask]
                 # Mixtures / multi-hypothesis heads: each agent's member / mode is the inverse CDF of its current
                 # member / mode distribution at u = Phi(eps_0), so the choice has the CVAE's AR(1) intent correlation.

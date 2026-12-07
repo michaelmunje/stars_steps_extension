@@ -759,6 +759,9 @@ def closed_loop_rollout(model: StarsMultiAgentForecaster, batch, steps: int, *, 
             z = (mu + torch.exp(0.5 * logvar) * eps.to(mu.dtype))[None]
         local = model.decode(current, encoded, z)[0]
         step = to_scene(local[:, :1].float(), current.origin.float(), current.heading.float())   # [N, 1, 2]
+        replay = getattr(batch, "replay", None)
+        if replay is not None:   # robot nodes (PeRoI): executed step = the recorded position
+            step = torch.where(replay[:, None, None], batch.future[:, k:k + 1].float(), step)
         out.append(step)
         if k + 1 < steps:
             if bptt and (k + 1) % bptt == 0:

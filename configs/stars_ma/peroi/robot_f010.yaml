@@ -1,0 +1,5 @@
+# PeRoI robot-present training fraction 010 % (results/peroi_2026-12-07; stores built by
+# python -m datasets_preprocessing.peroi.stores). Validation = the whole PeRoI robot val split.
+datasets:
+  - name: peroi_robot
+    store: datasets/peroi/stores/robot_f010

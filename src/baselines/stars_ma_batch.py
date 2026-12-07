@@ -53,6 +53,9 @@ class WindowStore:
     # Optional walkability-map reference per *window* (walkmap.py): map id, cx, cy, rot (graph frame -> map frame).
     # Not cached with the store; attached after loading (train_stars_ma --walk-maps).
     map_ref: torch.Tensor | None = None  # [W, 4] float64
+    # Optional per-node robot flag (PeRoI, results/peroi_2026-12-07): robot nodes are context only (their future is
+    # never supervised; future_valid False) and are replayed from ``future`` in closed-loop rollouts.
+    robot: torch.Tensor | None = None  # [M] bool
 
     def __len__(self) -> int:
         return int(self.ptr.numel() - 1)
@@ -68,7 +71,8 @@ class WindowStore:
     def to(self, device) -> "WindowStore":
         return WindowStore(*(getattr(self, name).to(device) for name in _TENSORS), names=list(self.names),
                            goal=None if self.goal is None else self.goal.to(device),
-                           map_ref=None if self.map_ref is None else self.map_ref.to(device))
+                           map_ref=None if self.map_ref is None else self.map_ref.to(device),
+                           robot=None if self.robot is None else self.robot.to(device))
 
     def select(self, windows: torch.Tensor) -> "WindowStore":
         """A store of only ``windows`` (in that order)."""
@@ -80,17 +84,21 @@ class WindowStore:
         return WindowStore(self.obs_xy[nodes], self.obs_valid[nodes], self.future[nodes], self.future_valid[nodes],
                            ptr, self.dataset[windows], self.sample_index[windows], list(self.names),
                            goal=None if self.goal is None else self.goal[nodes],
-                           map_ref=None if self.map_ref is None else self.map_ref[windows])
+                           map_ref=None if self.map_ref is None else self.map_ref[windows],
+                           robot=None if self.robot is None else self.robot[nodes])
 
     def state(self) -> dict:
         state = {**{name: getattr(self, name).cpu() for name in _TENSORS}, "names": list(self.names)}
         if self.goal is not None:
             state["goal"] = self.goal.cpu()
+        if self.robot is not None:
+            state["robot"] = self.robot.cpu()
         return state
 
     @classmethod
     def from_state(cls, state: dict) -> "WindowStore":
-        return cls(*(state[name] for name in _TENSORS), names=list(state["names"]), goal=state.get("goal"))
+        return cls(*(state[name] for name in _TENSORS), names=list(state["names"]), goal=state.get("goal"),
+                   robot=state.get("robot"))
 
 
 _TENSORS = ("obs_xy", "obs_valid", "future", "future_valid", "ptr", "dataset", "sample_index")
@@ -115,9 +123,13 @@ def concat_stores(stores: list[WindowStore]) -> WindowStore:
     maps = [store.map_ref is not None for store in stores]
     if any(maps) and not all(maps):
         raise ValueError("Cannot concatenate stores with and without map references")
+    robot = None
+    if any(store.robot is not None for store in stores):
+        robot = torch.cat([store.robot.cpu() if store.robot is not None else torch.zeros(len(store.obs_xy), dtype=torch.bool)
+                           for store in stores])
     return WindowStore(cat("obs_xy"), cat("obs_valid"), cat("future"), cat("future_valid"), torch.cat(ptr),
                        torch.cat(datasets), cat("sample_index"), names, goal=cat("goal") if all(goals) else None,
-                       map_ref=cat("map_ref") if all(maps) and stores else None)
+                       map_ref=cat("map_ref") if all(maps) and stores else None, robot=robot)
 
 
 def _ranges(starts: torch.Tensor, sizes: torch.Tensor) -> torch.Tensor:
@@ -343,6 +355,8 @@ class GraphBatch:
     resample: int | None = None
     heading_backfill: bool = True
     target_slot: bool = False
+    replay: torch.Tensor | None = None  # [Nt] bool: robot nodes, replayed from ``future`` in closed-loop rollouts
+    robot_type: bool = False            # robot nodes take node type 0 (STARS's robot slot) instead of human
 
     @property
     def num_graphs(self) -> int:
@@ -367,10 +381,13 @@ class GraphBatch:
                               heading_backfill=self.heading_backfill)
         if self.target_slot:
             graph["node_type"][self.ptr[:-1]] = NODE_TYPE_TARGET
+        if self.robot_type and self.replay is not None:
+            graph["node_type"][self.replay] = NODE_TYPE_TARGET
         return GraphBatch(**graph, future=self.future, future_valid=self.future_valid, is_target=self.is_target,
                           batch=self.batch, ptr=self.ptr, node_mask=self.node_mask, dataset=self.dataset,
                           windows=self.windows, knn=self.knn, radius=self.radius, dt=self.dt, goal=self.goal,
-                          map_ref=self.map_ref, resample=self.resample, heading_backfill=self.heading_backfill, target_slot=self.target_slot)
+                          map_ref=self.map_ref, resample=self.resample, heading_backfill=self.heading_backfill, target_slot=self.target_slot,
+                          replay=self.replay, robot_type=self.robot_type)
 
 
 def batched_graph(xy: torch.Tensor, valid: torch.Tensor, node_mask: torch.Tensor, *, dt: float,
@@ -472,7 +489,7 @@ def _batched_graph(xy, valid, node_mask, *, dt, knn, radius, backfill=True):
 
 def build_batch(store: WindowStore, windows: torch.Tensor, *, dt: float, knn: int | None,
                 radius: float | None, resample: int | None = None, heading_backfill: bool = True,
-                target_slot: bool = False) -> GraphBatch:
+                target_slot: bool = False, robot_type: bool = False) -> GraphBatch:
     """Gather ``windows`` of ``store`` (on the store's device) and build their graphs at once.
 
     ``target_slot``: each window's first node (its target, see ``per_target_store``) takes STARS's
@@ -489,6 +506,9 @@ def build_batch(store: WindowStore, windows: torch.Tensor, *, dt: float, knn: in
     ptr[1:] = sizes.cumsum(0)
     if target_slot:
         graph["node_type"][ptr[:-1]] = NODE_TYPE_TARGET
+    replay = None if store.robot is None else store.robot[nodes]
+    if robot_type and replay is not None:
+        graph["node_type"][replay] = NODE_TYPE_TARGET
     is_target = torch.zeros(len(nodes), dtype=torch.bool, device=store.ptr.device)
     is_target[ptr[:-1]] = True
     return GraphBatch(**graph, future=store.future[nodes], future_valid=store.future_valid[nodes], is_target=is_target,
@@ -496,10 +516,10 @@ def build_batch(store: WindowStore, windows: torch.Tensor, *, dt: float, knn: in
                       node_mask=node_mask, dataset=store.dataset[windows], windows=windows, knn=knn, radius=radius,
                       dt=dt, goal=None if store.goal is None else store.goal[nodes, :3], resample=resample,
                       map_ref=None if store.map_ref is None else torch.repeat_interleave(store.map_ref[windows], sizes, 0),
-                      heading_backfill=heading_backfill, target_slot=target_slot)
+                      heading_backfill=heading_backfill, target_slot=target_slot, replay=replay, robot_type=robot_type)
 
 
-GRAPH_OPTIONS = ("resample", "heading_backfill", "target_slot")
+GRAPH_OPTIONS = ("resample", "heading_backfill", "target_slot", "robot_type")
 
 
 def graph_options(graph: dict) -> dict:
@@ -554,15 +574,19 @@ def per_target_store(store: WindowStore, *, targets: str, max_graph_nodes: int |
 
 def graph_batch_from_padded(xy: torch.Tensor, valid: torch.Tensor, node_mask: torch.Tensor, *, dt: float,
                             knn: int | None, radius: float | None, prediction_steps: int = 12,
-                            goal: torch.Tensor | None = None, map_ref: torch.Tensor | None = None) -> GraphBatch:
+                            goal: torch.Tensor | None = None, map_ref: torch.Tensor | None = None,
+                            robot: torch.Tensor | None = None) -> GraphBatch:
     """A ``GraphBatch`` from padded observed windows ``xy [B, N, T, 2]`` / ``valid [B, N, T]``.
 
     Used for inference outside the datasets (e.g. pedestrians in a simulator); futures are empty.
     Every masked-in node must be valid at the last step. ``goal [B, N, 3]``: optional scene-frame
-    goal x, y and valid per node (for goal-conditioned models).
+    goal x, y and valid per node (for goal-conditioned models). ``robot [B, N]``: nodes that take node type 0
+    (robot node-type checkpoints, ``graph["robot_type"]``).
     """
     B, N = node_mask.shape
     graph = batched_graph(xy, valid, node_mask, dt=dt, knn=knn, radius=radius)
+    if robot is not None:
+        graph["node_type"][robot[node_mask]] = NODE_TYPE_TARGET
     sizes = node_mask.sum(dim=1)
     ptr = torch.zeros(B + 1, dtype=torch.long, device=xy.device)
     ptr[1:] = sizes.cumsum(0)
