@@ -173,11 +173,40 @@ def cmd_time(args) -> None:
     save(fig, "c_time_variation")
 
 
+def cmd_results(args) -> None:
+    """d_results: probe (enters a plan wall, reaches the goal) and STEPS windows (agent-steps inside a plan wall at
+    12 s, ADE at 8 s) per arm; bars = mean over the 3 training seeds, dots = seeds."""
+    FF.theme()
+    arms = [("fp_nomap", "no map"), ("fp_map", "floor plan"), ("om_static", "data map\n(static)"), ("om_local", "data map\n(static + today)")]
+    cols = ["#8d99ae", "#3d405b", DATA_C, "#56B4E9"]
+    pl = pd.read_csv(OUT / "probe/levels.csv")
+    sl = pd.read_csv(OUT / "steps/metrics/levels.csv")
+    fig, axes = plt.subplots(1, 4, figsize=(15, 3.4))
+    panels = [("probe", "enters_wall", None, "probe: enters a plan wall"), ("probe", "reached", None, "probe: reaches the goal"),
+              ("steps", "wall_steps", 12.0, "STEPS: agent-steps in a wall (12 s)"), ("steps", "ade", 8.0, "STEPS: ADE at 8 s (m)")]
+    for ax, (src, metric, h, title) in zip(axes, panels):
+        for i, ((arm, lab), c) in enumerate(zip(arms, cols)):
+            if src == "probe":
+                r = pl[(pl.row == arm) & (pl.metric == metric)].iloc[0]
+                mean, seeds = r["mean"], [r[f"s{k}"] for k in (1, 2, 3)]
+            else:
+                f = sl[(sl.metric == metric) & (sl.horizon_s == h)]
+                mean = f[f.row == arm].value.iloc[0]
+                seeds = [f[f.row == f"{arm}_s{k}"].value.iloc[0] for k in (1, 2, 3)]
+            ax.bar(i, mean, color=c, width=0.7)
+            ax.plot([i] * 3, seeds, "o", color=INK, ms=3, zorder=5)
+        ax.set_xticks(range(len(arms)), [a[1] for a in arms], fontsize=FS)
+        ax.set_title(title, fontsize=FS + 1, color=INK)
+        ax.tick_params(labelsize=FS)
+    fig.tight_layout()
+    save(fig, "d_results")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["maps", "amount", "time"])
+    ap.add_argument("stage", choices=["maps", "amount", "time", "results"])
     a = ap.parse_args(argv)
-    {"maps": cmd_maps, "amount": cmd_amount, "time": cmd_time}[a.stage](a)
+    {"maps": cmd_maps, "amount": cmd_amount, "time": cmd_time, "results": cmd_results}[a.stage](a)
 
 
 if __name__ == "__main__":

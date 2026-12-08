@@ -1,1 +1,1 @@
-D8 obstacle maps: steps 1-2 done (data map F1@0.3 0.59 vs plan; day-scale furniture changes found); step 3 training queued (om_pre/rft_{static,local}_s1-3), waiting for GPU
+D8 obstacle maps: DONE (steps 1-3). Data map ~ floor plan on held-out STEPS (fewer wall steps, ADE unchanged); probe: fewer wall entries (22% vs plan 27%) but fewer goals reached (7% vs 19%). Step 4 not run.

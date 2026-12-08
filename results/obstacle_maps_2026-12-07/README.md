@@ -1,7 +1,21 @@
 # Data-derived obstacle maps ("where people do not walk") for STREAM † (2026-12-07)
 
-**Status:** see `STATUS` in the worktree root. Steps 1-2 (map extraction, tuning, time variation) are complete.
-Step 3 (training from the start, 2 arms x 3 seeds) is RESULTS_PENDING. Step 4 (multi-dataset) is not started.
+**Status (2026-12-08): steps 1-3 complete. All 6 runs (2 arms x 3 seeds) and their evaluations finished. Step 4
+(multi-dataset) was not run** (see §4).
+
+**Summary:**
+
+* A trajectory-only map works about as well as the real floor plan as a training input on STEPS.
+  * It recovers 93 % of the plan obstacles in the camera view (within 0.3 m).
+  * Trained from the start, it cuts wall crossings as much as the plan does or more:
+    * probe: 45 % → 22 % (plan: 27 %);
+    * held-out windows: wall agent-steps about 1/5 of no-map.
+  * It leaves ADE unchanged.
+* **Cost: it is more conservative.** On the probe, only 7 % of pedestrians reach a goal behind a wall, against
+  32 % without a map and 19 % with the plan. The data cannot see doorways outside the camera view.
+* There are day-scale moving obstacles (furniture). A "static + blocked earlier today" map captures them, but the
+  per-time map arm did not differ from the static arm on any claimable metric except a smaller minimum clearance
+  in the probe.
 
 Worktree `/scratch/09865/mmunje/stars-obstmaps`, branch `obstacle-maps`. Paths are relative to the worktree.
 
@@ -167,8 +181,125 @@ Evaluation: `simplenavsim/scripts/obstmap_bench.py`, a wrapper around `floorplan
 * Wall violations are counted against the real plan.
 * The `fp_nomap` / `fp_map` trajectories are reused from `results/floorplan_2026-12-04`.
 
-RESULTS_PENDING
+### Results
 
-## 4. Multi-dataset extension
+Rows `fp_nomap` and `fp_map` are the existing floor-plan-study checkpoints and trajectories, so the pairs are
+matched on the same windows. Claim rule: the paired 95 % CI excludes 0 with the same sign in all 3 training seeds.
 
-Not started (only if step 3 shows a benefit and budget allows).
+Files: `steps/metrics/{levels,paired}.csv`, `probe/{levels,paired,per_case}.csv`, `figures/d_results`.
+
+**Floor-plan obstacle probe** (100 cases, 2 rollouts, 3 seeds). Each case gives a moving pedestrian a goal behind a
+plan wall that a short detour can reach. Metrics are means with the case-bootstrap 95 % CI; per-seed values are
+s1 / s2 / s3.
+
+| | enters a plan wall | enters plan obstacle (wall / behind) | reaches the goal | min clearance (m) |
+|---|---|---|---|---|
+| no map (`fp_nomap`) | 45.2 % [36.8, 53.7] | 54.3 % | 32.0 % (30 / 19 / 48) | 0.73 |
+| floor plan (`fp_map`) | 27.0 % [20.3, 33.8] | 39.3 % | 18.5 % (28 / 16 / 12) | 0.87 |
+| **data map, static (`om_static`)** | **22.3 % [16.2, 28.7]** (21 / 24 / 23) | **27.8 %** | **7.2 %** (7 / 9 / 6) | 0.92 |
+| data map, static + today (`om_local`) | 23.7 % [17.0, 31.0] | 30.5 % | 11.8 % (8 / 14 / 14) | 0.83 |
+
+Paired claims:
+
+* `om_static` − no map:
+  * enters wall: −23 / −23 / −23 pp, **yes (−)**;
+  * enters obstacle: −27 / −28 / −25 pp, **yes (−)**;
+  * reached: −23 / −11 / −42 pp, **yes (−)**;
+  * min clearance: +0.17-0.22 m, **yes (+)**.
+* `om_static` − floor plan:
+  * enters wall: −6 / −7 / −2 pp, no claim;
+  * enters obstacle: −12 / −15 / −9 pp, **yes (−)**;
+  * reached: −21 / −7 / −6 pp, **yes (−)**.
+* `om_local` − `om_static`:
+  * no claim on enters wall, enters obstacle, reached or detour;
+  * min clearance −0.06 / −0.08 / −0.10 m, **yes (−)**: it passes closer to obstacles.
+* `om_local` − no map: enters wall and enters obstacle **yes (−)**; reached: no claim.
+* Reproduced: `fp_map` − no map, enters wall **yes (−)**.
+
+Why fewer goals are reached:
+
+* The drop is not caused by goals inside data obstacles. 14 % of the probe goals lie in data-map obstacle cells,
+  and their reach rate is the same as for the other goals.
+* The drop appears for goals behind the south wall (8 % vs 23 % with the plan) and behind the stair-hall walls
+  (7 % vs 22 %). In both cases, the passage the plan offers is a door or opening outside the camera view.
+* The data map closes those passages: the band rule marks every walked-area edge without track ends as obstacle.
+  The model therefore learns that the goal is unreachable and stays out.
+* This is a limitation of the camera coverage, not of the map rule as such: with the plan, the same goals are
+  also reached less often than without a map.
+
+**600 held-out STEPS windows** (5 rollouts × 3 seeds, no ORCA filter):
+
+| | ADE 4.8 / 8 / 12 s | contact40 at 8 s | agents ever in a wall, 12 s | agent-steps in a wall, 12 s | goal reached | frozen |
+|---|---|---|---|---|---|---|
+| no map | 0.097 / 0.123 / 0.143 | 0.50 % | 0.11 % | 0.032 % | 66.1 % | 6.6 % |
+| floor plan | 0.096 / 0.122 / 0.142 | 0.36 % | 0.03 % | 0.005 % | 62.9 % | 6.7 % |
+| **data map, static** | 0.097 / 0.124 / 0.145 | 0.47 % | 0.02 % | 0.003 % | 62.4 % | 6.7 % |
+| data map, static + today | 0.095 / 0.121 / 0.141 | 0.32 % | 0.02 % | 0.004 % | 68.2 % | 6.5 % |
+
+Ground truth: agents ever in a wall 0.02 %, contact40 0.38 %.
+
+* `om_static` − no map:
+  * agent-steps in a wall: **yes (−) at 4.8, 8, 12 and 20 s**;
+  * agents ever in a wall: **yes (−) at 8 and 12 s**;
+  * ADE: no claim (−0.001 / −0.002 / +0.006 m at 8 s);
+  * contacts and goal reached: no claim.
+* `om_static` − floor plan: **no claim on any metric**. Wall rates are equal within the CIs. ADE at 8 s is
+  +0.005 / +0.001 / +0.000 m.
+* `om_local` − `om_static`:
+  * no claim on any metric;
+  * ADE at 8 s is −0.001 / −0.005 / −0.004 m (seed 1 CI includes 0);
+  * goal reached is −0.5 / +8.5 / +9.3 pp.
+* `om_local` − no map: wall rates **yes (−)** at 8 and 12 s, as for the static map.
+
+Sanity checks:
+
+* Training-target current positions inside obstacle cells: static bank 0.0 % (train and val); local bank 1.8 %
+  (train) and 0.5 % (val).
+* The local bank's 1.8 % are mostly seated or standing people at tables placed that day, i.e. agents inside
+  furniture cells. Moving people never walk there by construction, but stationary people may.
+
+## 4. Multi-dataset extension: not run
+
+The plan made step 4 conditional on the data map working on STEPS and on budget. It was not run, for two reasons.
+
+1. **The STEPS result is mixed.**
+   * The data map matches the plan on wall avoidance and leaves ADE unchanged.
+   * But it reaches fewer goals behind walls in the probe. That failure (unobserved doorways closed) would be
+     worse on ETH/UCY, where the camera views are smaller.
+   * There is also no ground truth to separate "blocked" from "out of view" for those datasets.
+2. **Queue latency.** On 2026-12-07 a gpu node took about 10 h to start. A multi-dataset run needs 4 datasets ×
+   stage A + RFT × 3 seeds plus the ETH/UCY evaluation.
+
+If it is run, the leakage-safe sources from `results/walkability_2026-12-04` apply unchanged:
+
+* training maps per recording from other time folds;
+* ETH/UCY maps from the same scene outside the evaluated window ± 20 s, with the cohort removed.
+
+Only the map rule changes: `obstmap.build` with the selected spec instead of `walkmap.build_grid`, and a frame
+taken from the data (`walkmap.grid_frame`). Two caveats:
+
+* The endpoint rule needs a per-dataset check, because `end_k` and `k` are absolute counts and should scale with
+  the amount of data (§1).
+* A doorway fix would come first: for example, keep only the edges of the walked area that people walk along,
+  measured as track direction parallel to the edge.
+
+## 5. Conclusions
+
+1. A map of "where moving people do not walk" is a usable proxy for a physical floor plan in the camera's view.
+   * Restricted to a 1 m band around the walked area, with edges crossed by track starts and ends treated as
+     open, it recovers 93 % of the plan's obstacles within 0.3 m (F1 0.59).
+   * Most of the remaining disagreement is either the body-radius margin along walls or camera-view edges.
+   * It needs hours of data at STEPS density, not minutes: < 0.1 % false blocking needs about 3 h with k = 1.
+2. Trained from the start, the data map gives the same held-out-window benefit as the real plan: fewer
+   wall-crossing agent-steps, unchanged ADE, and no claimable difference from the plan model.
+   * On the obstacle probe it avoids walls at least as well as the plan.
+   * It also reaches far fewer goals behind walls (7 % vs 19 % plan vs 32 % no map), because doorways outside the
+     camera view are closed in a data-derived map.
+3. The atrium does change over time: furniture moves between days (3 m² per day blocked vs 0.5 m² expected by
+   chance; flagged cells stay empty later that day).
+   * Maps built only from a recent time window are much worse than a static map: unvisited ≠ obstacle at short
+     time scales.
+   * "Static + blocked earlier today" is the useful form, but adding it to training changed nothing claimable,
+     except a smaller probe minimum clearance.
+   * Simplicity wins: one static map per scene.
+
