@@ -108,4 +108,94 @@ minADE20 barely moves (0.209 → 0.212), so the open-loop metric hides it. Simul
 energy-score RFT (two rollouts per batch; proper scoring rule, so hedging is no longer optimal) vs the matched
 two-rollout L2 control.
 
-(experiments below)
+### Lone agents (D2 finding; new test sets `ethucy_lone` / `steps_lone`)
+Every walking agent (scored at 8 s, recorded mean speed ≥ 0.5 m/s) simulated alone (rest of the cohort removed);
+600 ETH/UCY / 198 STEPS agents. (The natural "no neighbour within 10 m" slice has only 4 / 20 agents — too few.)
+
+| ETH/UCY lone | ADE 8 s | speed ratio | frozen % |
+|---|---|---|---|
+| STREAM † | 1.78 | 0.54 | 31 |
+| before RFT (`ep_tsg_pre4`) | 1.84 | 0.61 | 12.5 |
+| goal-free STREAM | 1.97 | 0.50 | 23 |
+| CV / SFM † / ORCA † | 1.32 / 1.14 / 1.25 | 0.98 / 0.92 / 0.90 | 2 / 2 / 2 |
+
+STEPS lone: STREAM † 1.93 (speed ratio 0.50) vs SFM 1.81 (0.78). Confirms D2: alone, STREAM † slows to ~half speed and
+is worse than every physics baseline. **Present before RFT** (0.61); RFT mainly adds freezing (12.5 → 31 %).
+
+## 4. One-change experiments (all 3 seeds complete)
+
+Each `mf_<x>` = 6 more RFT epochs of `ep_rft_tsg_s<k>` + one change; control `wm_ft_nomap` = the same without
+change (`es` / `es0` both use 2 rollouts at 1,024 nodes; `es0` is its control).
+
+**Selection caveat (important).** `train_stars_ma` keeps the epoch with the lowest closed-loop val ADE, epoch 0 = the
+initial checkpoint included. For `es` and `spd1` it kept epoch 0 in all seeds (val ADE 0.416 → 0.427), i.e. the
+"selected" checkpoints are byte-identical to STREAM † and every metric is unchanged (also `ovl10` s1, `kl02` s1, `st4` s1,
+`es0` s1 kept epoch 0). The selection rule itself vetoes any change that trades a little ADE for realism. **Primary
+protocol:** every run, candidates and control alike, at its last epoch (`mf_last.py` → `mf_<x>_last`, `mf_ctl_last`).
+Tables: `scorecard/last.{csv,md}` (paired), `scorecard/last_levels.*`, `long/long_last.*`, `controlled/probe_last.*`;
+selected-checkpoint results in `scorecard/candidates.*`, `long/long_selected.*`, `controlled/probe_selected.*`.
+
+Claim = 95 % CI excludes 0 with the same sign in all 3 seeds (Y−/Y+); a/b values pooled.
+
+| change (vs control) | ETH/UCY ADE 8 s | overlap < 0.2 m | close < 0.4 m | speed ratio ETH / STEPS | frozen ETH / STEPS | goal ETH | spread/err 8 s | D1 reaction stop / veer / fast | long: stalled / frozen / speed | lone speed ratio ETH | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ovl1` hinge w 1 | 0.703 / 0.705 n.s. | 7.6 / 8.7 Y− | 20.2 / 21.4 n.s. | n.s. | n.s. | n.s. | n.s. | +3.9/+1.7/+1.3 n.s. | n.s. | 0.53 / 0.51 Y+ | passes (small) |
+| **`ovl10` hinge w 10** | 0.708 / 0.705 n.s. | **4.2 / 8.7 Y−** | **15.2 / 21.4 Y−** | n.s. | n.s. | 83.7 / 87.5 **Y−** | n.s. | **+10 / +10 / +4.5 pp Y+**, clearance gain Y+ | n.s. | n.s. | **adopted** |
+| `spd1` speed-dist. W1 | **0.759 / 0.705 Y+ (worse)** | 9.4 / 8.7 n.s. | 23.4 / 21.4 Y+ | **1.07 / 0.93 Y+; 1.02 / 0.41 Y+** | **3.7 / 9.6 Y−; 2.2 / 6.2 Y−** | 91.0 / 87.5 Y+ | n.s. ETH, Y+ STEPS | veer +5 Y+ | **speed +0.065 Y+, frozen −1.7 Y−**, stalled n.s. | **0.62 / 0.51 Y+**, lone frozen 6 / 39 % | not adopted: ADE +7.7 % |
+| `kl02` KL 0.02 | n.s. | n.s. | n.s. | n.s. | n.s. | 86.7 / 87.5 Y− | n.s. | n.s. | n.s. | 0.56 / 0.51 Y+ | not adopted |
+| `st4` starter ×5 | n.s. | n.s. | 20.0 / 21.4 Y− | 0.91 / 0.93 Y− (worse) | n.s. | n.s. | n.s. | n.s. | frozen −0.7 Y− | n.s. | not adopted |
+| `es` energy score (vs `es0`) | **0.717 / 0.700 Y+ (worse)** | n.s. | n.s. | n.s.; STEPS 0.46 / 0.40 Y+ | n.s. | n.s. | **0.25 / 0.11 Y+ (both sets)**, energy score better Y− | n.s. | n.s. | n.s. | not adopted: ADE +2.4 % |
+
+Readings:
+* **W1 overlaps: fixed by the hinge.** w 10 halves overlaps and cuts close passes by 6 pp with unchanged ADE, and it
+  also makes the crowd react to an abrupt controlled agent (D1 probe: reaction +10 pp for stop / veer, +4.5 pp fast,
+  claim; contact rate n.s.). Cost: goal reached −3.8 pp on ETH/UCY (claim; STEPS n.s.). w 1 is too weak.
+* **W2 / W3 (speed, freezing): only the speed-distribution term moves them** — and by a lot (STEPS speed ratio
+  0.41 → 1.02, freezing −6 / −4 pp, long-episode speed +0.065 m/s and frozen walkers −1.7 pp, lone agents' freezing
+  39 → 6 %) — but ADE rises 7.7 % (claim), so it fails the rule. It overshoots on ETH/UCY (ratio 1.07). A weaker weight
+  (0.3) is queued. None of the changes moves the long-episode stall share (43–44 % vs 23 % real).
+* **W5 diversity: the energy score works as intended** (closed-loop spread / error 0.11 → 0.25 on both sets, the
+  proper energy score improves in all seeds) but single-sample ADE rises 2.4 % (claim), as expected of a proper
+  score vs the L2-optimal mean. It fails the ADE part of the rule; I flag it as a trade-off the user may prefer for a
+  simulator (diversity is what W5 asks for).
+* KL 0.02 does nothing for speed (as predicted by the diagnosis). Oversampling starter windows alone does nothing.
+
+## 5. W4 — geodesic waypoint goals (no retraining; floor-plan models, obstacle probe, 100 cases × 3 seeds × 2)
+
+| arm | enters wall | enters any obstacle | reached goal |
+|---|---|---|---|
+| no map, direct / waypoint / far-waypoint | 45 / **22** / 35 % | 54 / 30 / 44 % | **32** / 12 / 18 % |
+| map, direct / waypoint / far-waypoint | 27 / 14 / 23 % | 39 / 22 / 32 % | 18.5 / 10 / 15 % |
+| no map + wall constraint, direct / waypoint | 0 / 0 | 12 / 9.5 | 10.5 / 9.8 |
+| map + wall constraint, direct / waypoint | 0 / 0 | 14 / 8.7 | 10.5 / 7.7 |
+
+Waypoint − direct (claims): no map: wall entries −20 to −30 pp, obstacle entries −19 to −33 pp, **reached −12 to −26 pp**;
+map: obstacle entries −16 to −20 pp, reached −6 to −11 pp; with the wall constraint, wall-sliding time −0.3 to −0.6 s.
+Far waypoint (`_wpf`, the waypoint direction at the remaining path distance, to remove an "almost arrived" cue): weaker
+on walls, reached still lower than direct (no map, claim).
+**Why reaching does not improve:** the probe agents stop. Mean speed 0.85 m/s in the first 2 s, 0.2–0.4 at 4–6 s,
+0.02–0.05 m/s at 10–12 s — with the direct goal too (median closest approach to the goal 1.2 m direct vs 3.1 m
+waypoint). Routing is not the bottleneck; the stop / start-walking weakness (W2/W3, lone agents) is.
+**Verdict:** keep `WaypointGoals` as an optional test-time adapter for wall realism (fewer wall / off-floor entries); not
+a default (it lowers goal reaching).
+
+## 6. v2 = STREAM † + overlap hinge (w 10)
+
+Only `ovl10` passes the rule, so `ep_rft_tsg_v2_s{1,2,3}` = `mf_ovl10_last_s{k}` (weights copied, `SOURCE.json`;
+recipe: `runs/model_fixes/ft.sh ovl10 <k> --rft-overlap-weight 10`, last of 6 epochs). Its full scorecard is the
+`mf_ovl10_last` rows (identical weights). v2 vs STREAM † (`scorecard/v2_vs_stream.md`, `long/long_v2.md`,
+`controlled/probe_v2.md`):
+* ETH/UCY overlap 8.0 → 4.2 %, close passes 20.2 → 15.2 %, NN-distance W1 0.035 → 0.023, spread / error 0.11 → 0.13
+  (all claim); ADE 4.8 / 8 / 12 s unchanged (0.414 / 0.708 / 1.032, n.s.); goal reached 85.1 → 83.7 (n.s. vs STREAM †;
+  −3.8 claim vs the matched control); STEPS unchanged (ADE n.s.).
+* D1 probe: reaction +8 to +12 pp (stop, veer), +4 to +6 pp (fast), claim in all; contact n.s.
+* Long episodes: n.s. (stall still 43 % vs 23 % real). Lone agents: slightly slower (speed ratio −0.03, claim).
+
+## 7. Next single change (queued 2026-12-08)
+
+Dominant remaining weakness: agents that stop / fail to start (long episodes, freezing, lone agents) — present before
+RFT. Queued (`runs/model_fixes/ss.sh`, `enqueue.d/90_sparse.sh`): from `ep_rft_tsg_s<k>`, 3 epochs teacher-forced
+(`--rft-steps 0`) + 3 epochs RFT, last epoch kept, with sparse (≤ 2 nodes or a node with nobody within 10 m) and
+starter windows drawn 5× as often (`--sparse-start-oversample 4`, arm `ss`) vs the identical schedule without
+oversampling (arm `cs`); 3 seeds; scorecard + lone sets + long episodes + D1 probe. Also queued: `spd03`
+(speed-distribution term at weight 0.3).
