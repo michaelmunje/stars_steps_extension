@@ -210,9 +210,19 @@ worse**); speed ratio ETH/UCY 1.05 vs 0.93, STEPS 0.90 vs 0.41 (claim); STEPS sp
 −4.6 / −3.0 / −1.2 pp and frozen −1.5 / −1.3 / −0.2 pp (2 of 3 seeds); D1 probe n.s. **Not adopted** (ADE rule): half the
 weight keeps most of the speed / freezing gain at less than half the ADE cost (+0.023 vs +0.054 m).
 
-**`ss` vs `cs`** (sparse + starter oversampling, teacher-forced + RFT): training complete; the first evaluation failed
-(the alias `mf_ssB_last` has an upper-case letter, which `paper_bench`'s method pattern rejects) and is re-queued under
-`mf_ssb_last` / `mf_csb_last` (`enqueue.d/91_sparse_eval.sh`). No result yet.
+**`ss` vs `cs`** (sparse / single-agent + starter windows drawn 5x in 3 teacher-forced + 3 RFT epochs, vs the same
+schedule without oversampling; last epoch; evaluated as `mf_ssb_last` / `mf_csb_last`, lower-case aliases of
+`mf_ssB_last` / `mf_csB_last` because `paper_bench` rejects upper-case method names; `scorecard/ss_vs_cs.*`,
+`long/long_ss.*`, `controlled/probe_ss.*`):
+* Lone agents: speed ratio 0.547 vs 0.545 (ETH/UCY), 0.504 vs 0.501 (STEPS), n.s.; frozen 22 vs 29 % / 25 vs 29 % (n.s.).
+* Scorecard: STEPS freezing 6.0 vs 6.3 % (claim), STEPS goal reached 75.5 vs 73.7 % (claim); ETH/UCY ADE 4.8 s +0.003
+  and STEPS ADE 8 s +0.002 (claim, worse); speed, overlaps, spread n.s.
+* Long episodes: mean speed +0.006 to +0.009 m/s (claim, small); stalled −3.6 / −2.5 / −0.9 pp and frozen walkers
+  −1.5 / −1.0 / −0.4 pp (2 of 3 seeds); NN W1 worse (claim). D1 probe n.s.
+* **Not adopted:** it does not fix the lone-agent slowdown (the target), effects are small and ADE is slightly worse.
+  The two-stage schedule itself (`cs` vs `mf_ctl_last`) lowers lone freezing descriptively (39 → 29 % ETH/UCY), not
+  tested as a change. Conclusion: data re-weighting is not enough; the lone / start-up slowdown needs an objective
+  change (the speed-distribution term is the only one that moved it) or an input change.
 
 ### Realism-first variant (recommendation; not trained — user decision)
 The rule (no ADE loss) rejects every change that fixes W2 / W3 / W5, because single-sample ADE rewards the hedged,
