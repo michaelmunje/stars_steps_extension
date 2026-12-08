@@ -303,3 +303,54 @@ taken from the data (`walkmap.grid_frame`). Two caveats:
      except a smaller probe minimum clearance.
    * Simplicity wins: one static map per scene.
 
+## 6. Follow-up (2026-12-08): unobserved space as free at test time (negative)
+
+**Question.** Does the reach drop come from closed out-of-view doorways? Test-time only, no retraining.
+
+**Map.** The selected static map with every obstacle cell outside the convex hull of the walked cells set free
+(`obstmap_study.py bank-free` → `experiments/obstmaps/static_free/bank.pt`; plan scores in
+`tuning/free_edge.csv`). Only obstacles enclosed by observed walking remain.
+
+* Against the plan: recall@0.3 drops from 0.93 to 0.46 and F1 from 0.59 to 0.41. Obstacle area drops from
+  50 m² to 20 m².
+* The camera-edge class goes from 10 to 0.15 m².
+* But the south wall (y ≈ 15-16) and the east glazing lie outside the walked hull, so they are freed as well.
+
+**Arm.** `om_staticfree_s{1,2,3}`: the `om_rft_static` checkpoints with this map. One gpu-dev job, `runs/obstacle_maps/free_edge.slurm`.
+
+**Probe:**
+
+| | enters a plan wall | enters plan obstacle | reaches the goal |
+|---|---|---|---|
+| no map | 45.2 % | 54.3 % | 32.0 % |
+| floor plan | 27.0 % | 39.3 % | 18.5 % |
+| data map, static | 22.3 % | 27.8 % | 7.2 % |
+| data map, static, outside-hull free | **47.8 %** (50 / 46 / 49) | 56.0 % | **25.2 %** (30 / 25 / 21) |
+
+Paired claims:
+
+* vs static: enters wall +22 to +29 pp, **yes (+)**; reached +15 to +23 pp, **yes (+)**.
+* vs floor plan: enters wall +16 to +24 pp, **yes (+)**; reached: no claim.
+* vs no map: no claim on any metric.
+
+By obstacle:
+
+* Reach recovers for the south wall (8 → 34 %) and the stair-hall walls (7 → 26 %).
+* But wall entries there rise to 60 % and 54 %, above no-map.
+
+**600 STEPS windows:**
+
+* Agents ever in a wall at 12 s: 0.18 %. Compare static 0.02 %, floor plan 0.03 % and no map 0.11 %.
+* Claims vs both static and the floor plan: wall_ever, wall_steps and wallthin_ever **yes (+)** at 8-20 s, and
+  ADE at 12 s **yes (+)** (+0.002 m vs static).
+
+**Verdict: not recommended.** Freeing unobserved space gives back the goal reach only by giving up the whole
+wall-avoidance gain; the model behaves like the no-map model near those walls, or worse. Two things contribute:
+
+* The walls that bound the camera view are exactly the walls the probe crosses.
+* The checkpoints were trained with the band map, so the test map is out of distribution.
+
+The trade-off is between "edge of the observed area = obstacle" (safe, but closes out-of-view doors) and
+"edge = free" (opens doors, but also opens walls). It would need door evidence the data does not contain, e.g. a
+doorway marked by tracks that end at the edge. That is what the `end_k` / `end_r` rule already does for doors
+inside the view. The selected band-minus-track-ends rule stays the recommendation.

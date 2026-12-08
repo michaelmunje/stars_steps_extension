@@ -5,6 +5,10 @@ real plan, the same 100-case obstacle probe) with output in this study's results
 
 * ``om_static_s<k>``: experiments/stars_ma/runs/om_rft_static_s<k>, map = the data-derived static map from all
   STEPS train recordings (bank experiments/obstmaps/static/bank.pt, index ``steps``);
+* ``om_staticfree_s<k>``: the om_rft_static_s<k> checkpoints with a test-time-only map
+  (experiments/obstmaps/static_free/bank.pt): the static map with every obstacle cell outside the convex hull of
+  the walked cells set free (unobserved = walkable; drops the camera-view-edge obstacles, and doorways out of view
+  are no longer closed);
 * ``om_local_s<k>``: om_rft_local_s<k>, map = static map + cells blocked earlier on the test recording's day
   (experiments/obstmaps/local/bank.pt, index ``test|<recording>``).
 
@@ -34,24 +38,26 @@ import torch  # noqa: E402
 FP_RESULTS = REPO / "results/floorplan_2026-12-04"
 FP_RESULTS_SRC = Path("/scratch/09865/mmunje/stars-final/results/floorplan_2026-12-04")
 BANKS = REPO / "experiments/obstmaps"
-FB.ARMS = ("fp_nomap", "fp_map", "om_static", "om_local")
+FB.ARMS = ("fp_nomap", "fp_map", "om_static", "om_local", "om_staticfree")
 FB.PAIRS = (("om_static", "fp_nomap"), ("om_static", "fp_map"), ("om_local", "om_static"), ("om_local", "fp_nomap"),
-            ("fp_map", "fp_nomap"))
+            ("fp_map", "fp_nomap"), ("om_staticfree", "om_static"), ("om_staticfree", "fp_map"),
+            ("om_staticfree", "fp_nomap"))
 _parse_fp, _make_fp = FB.parse, FB.make_fn
 
 
 def make_fn(method: str, device: str):
-    m = re.fullmatch(r"om_(static|local)_s(\d)", method)
+    m = re.fullmatch(r"om_(static|local|staticfree)_s(\d)", method)
     if not m:
         return _make_fp(method, device)
     kind, k = m.group(1), int(m.group(2))
+    ckpt = "static" if kind == "staticfree" else kind   # staticfree: the static checkpoints, test-time map only
     from simplenavsim.realism import sim as S
     from baselines.walkmap import MapBank
-    fn = S.Stars(FB.RUNS / f"om_rft_{kind}_s{k}" / "checkpoints/best.pt", device=device).with_oversample(1)
-    payload = torch.load(BANKS / kind / "bank.pt", map_location="cpu", weights_only=False)
+    fn = S.Stars(FB.RUNS / f"om_rft_{ckpt}_s{k}" / "checkpoints/best.pt", device=device).with_oversample(1)
+    payload = torch.load(BANKS / {"staticfree": "static_free"}.get(kind, kind) / "bank.pt", map_location="cpu", weights_only=False)
     fn.model.map_bank = MapBank.from_state(payload["bank"], device)
     index = payload["index"]
-    if kind == "static":
+    if kind in ("static", "staticfree"):
         fn.map_of = lambda w: index["steps"]
     else:
         fn.map_of = lambda w: index[f"test|{w.recording}"]
@@ -72,7 +78,8 @@ _pb_metrics = FB.PB.cmd_metrics
 
 def _metrics_with_reuse(ns):
     """Methods already scored in the floor-plan study (same windows, same trajectories) are copied, not re-scored."""
-    src = (FP_RESULTS_SRC if FP_RESULTS_SRC.exists() else FP_RESULTS) / "steps/metrics"
+    own = FB.OUT / "steps/metrics"
+    src = own if (own / "kinematics.npz").exists() else (FP_RESULTS_SRC if FP_RESULTS_SRC.exists() else FP_RESULTS) / "steps/metrics"
     if (src / "kinematics.npz").exists():
         ns.reuse = src
     return _pb_metrics(ns)

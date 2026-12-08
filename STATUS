@@ -1,1 +1,1 @@
-D8 obstacle maps: DONE (steps 1-3). Data map ~ floor plan on held-out STEPS (fewer wall steps, ADE unchanged); probe: fewer wall entries (22% vs plan 27%) but fewer goals reached (7% vs 19%). Step 4 not run.
+D8 obstacle maps: DONE (steps 1-3 + follow-up). Free-unobserved test-time map recovers probe reach (25%) but loses the wall-entry gain (48%); band rule remains recommended.

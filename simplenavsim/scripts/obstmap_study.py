@@ -374,11 +374,39 @@ def cmd_bank(args) -> None:
     print(st.groupby(["bank", "split"])[["obstacle_m2", "added_m2"]].describe().round(2).T)
 
 
+def cmd_bank_free(args) -> None:
+    """Test-time variant (coordinator follow-up, 2026-12-08): the selected static map with every obstacle cell
+    outside the convex hull of the walked cells (``counts >= 1``) set free, i.e. unobserved space is walkable and
+    only obstacles enclosed by observed walking remain. One map (index ``steps``) from all train recordings, for
+    evaluating the om_rft_static checkpoints. Scored against the plan like the sweep (tuning/free_edge.csv)."""
+    import torch
+    from baselines.walkmap import MapBank
+    tr = tracks()
+    m, train, test = splits()
+    sc = Scorer(tr, train, test)
+    spec = best_spec()
+    fr = OM.frame_of(spec.cell)
+    C = Counts({r: tr[r] for r in train}, cells=(spec.cell,))
+    c, e = C.sum(spec.cell, train)
+    g = OM.build(spec, c, e, fr)
+    free = OM.build(spec, c, e, fr)
+    free.obstacle = free.obstacle & OM._hull(c >= 1)
+    rows = [{"map": "static (selected)", **sc.score(g)}, {"map": "static, outside walked hull free", **sc.score(free)}]
+    df = pd.DataFrame(rows)
+    df.to_csv(OUT / "tuning/free_edge.csv", index=False)
+    with pd.option_context("display.width", 250):
+        print(df.round(4).to_string())
+    d = EXP / "static_free"
+    d.mkdir(parents=True, exist_ok=True)
+    torch.save({"bank": MapBank([free]).state(), "index": {"steps": 0},
+                "rule": {"spec": spec.__dict__, "kind": "static_free", "doc": cmd_bank_free.__doc__}}, d / "bank.pt")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["cache", "tune", "amount", "time", "bank"])
+    ap.add_argument("stage", choices=["cache", "tune", "amount", "time", "bank", "bank-free"])
     args = ap.parse_args(argv)
-    {"cache": cmd_cache, "tune": cmd_tune, "amount": cmd_amount, "time": cmd_time, "bank": cmd_bank}[args.stage](args)
+    {"cache": cmd_cache, "tune": cmd_tune, "amount": cmd_amount, "time": cmd_time, "bank": cmd_bank, "bank-free": cmd_bank_free}[args.stage](args)
 
 
 if __name__ == "__main__":
