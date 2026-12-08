@@ -15,6 +15,10 @@ The robot planner's own pedestrian predictor (`cvae_kl01_finetune`) is in [weigh
 
 All models run at 0.4 s steps, read 8-step (3.2 s) histories, and predict 12 steps (4.8 s). In closed loop they re-predict every step and execute the first predicted step.
 
+## STREAM† v2 (weights-v3)
+
+`ep_rft_tsg_v2_s{1,2,3}` in [weights-v3](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v3): STREAM† plus 6 RFT epochs with a pairwise overlap hinge (weight 10). Held-out ETH/UCY: overlaps < 0.2 m 8.0 → 4.2 %, close passes < 0.4 m 20.2 → 15.2 % (recorded 15.6 %), stronger reactions to a controlled agent, ADE unchanged. Load exactly like STREAM† (same code, same inputs). Details: `results/model_fixes_2026-12-07/README.md` on branch `model-fixes`.
+
 ## Run (closed loop)
 
 Environment: `uv sync` (or `pip install -e .`), then run from the repo root with `PYTHONPATH=src`.
