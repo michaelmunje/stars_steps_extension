@@ -50,9 +50,9 @@ def parse(method: str):
     m = re.fullmatch(r"(stream_goal|stream_nogoal)(_blind|_mirror)?_s(\d)", method)
     if m:
         return "stream", BASE[m.group(1)].format(k=m.group(3)), "mirror" if m.group(2) == "_mirror" else not m.group(2)
-    m = re.fullmatch(r"run_(.+?)(_blind)?_s(\d)", method)
+    m = re.fullmatch(r"run_(.+?)(_blind|_mirror)?_s(\d)", method)
     if m:
-        return "stream", f"{m.group(1)}_s{m.group(3)}", not m.group(2)
+        return "stream", f"{m.group(1)}_s{m.group(3)}", "mirror" if m.group(2) == "_mirror" else not m.group(2)
     return method, None, method in ("sfm", "orca")
 
 

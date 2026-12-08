@@ -16,4 +16,12 @@ for s in 1 2 3; do
     done
   done
 done
+# controls for the full-data fine-tunes: robot-blind and mirrored robot (does fine-tuning teach a robot-specific response?)
+for s in 1 2 3; do
+  for a in ft ftnt scr; do
+    for c in blind mirror; do
+      req 3c_s${s}_${a}_f100_$c "python simplenavsim/scripts/peroi_bench.py sim --set robot_test --methods run_peroi_${a}_f100_${c}_s$s" $R/peroi_${a}_f100_s$s/DONE
+    done
+  done
+done
 ls $Q/*.req | wc -l

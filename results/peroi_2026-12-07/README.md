@@ -1,7 +1,6 @@
 # PeRoI: STREAM and pedestrian responses to a robot (D2, RQ2), 2026-12-07
 
-Branch `peroi`, worktree `/scratch/09865/mmunje/stars-peroi`. **Status: steps 1-3 complete (zero-shot); step 4
-(fine-tuning scaling) running — its section is filled in when all 54 runs and their evaluations finish.**
+Branch `peroi`, worktree `/scratch/09865/mmunje/stars-peroi`. **Status: complete (steps 1-4).**
 
 Question: STREAM is trained only on human trajectories. How well does it model how pedestrians respond to a robot, and
 how much does fine-tuning on robot-interaction data add?
@@ -107,6 +106,19 @@ reps). Paired differences use the same draws. A claim requires the CI to exclude
 seeds. Full tables: [tables.md](tables.md). Raw outputs: `robot_test/` and `norobot_test/` (`stats.csv`, `paired.csv`,
 `per_agent.parquet`). Trajectories are in `experiments/peroi/` and are not committed.
 
+## Summary
+
+- Zero-shot STREAM † does not respond measurably to the robot. Seeing vs not seeing the robot only matters for
+  pedestrians who are alone in their window, and there a mirrored "robot" in the wrong place helps exactly as much. It
+  is a lone-node failure: alone in its graph, STREAM slows down.
+- On this site STREAM † is still the most accurate model zero-shot (8 s ADE 0.94 vs SFM 1.10, ORCA 1.16), but it
+  deviates around the robot less than real "avoid" pedestrians do.
+- Fine-tuning on PeRoI robot data cuts 8 s ADE by about a third (0.94 → 0.61 with 2.4 h of data). Pretraining saves
+  data at small fractions; a robot node type adds nothing.
+- After fine-tuning, about half the gain depends on the robot's real position. All stationary robots stand at the same
+  spot, so this may be a learned landmark rather than a learned response. No robot-position effect is resolvable for
+  the moving robot (33 agents).
+
 ## Results: zero-shot (steps 2-3)
 
 ### 1. "Seeing the robot" helps STREAM only through a lone-pedestrian failure, not through a robot response
@@ -189,7 +201,9 @@ pedestrians that come within 2 m of the robot. The apparent seen-vs-blind gain i
 The new site alone therefore costs STREAM † roughly as much as the robot recordings do: 2+ pedestrian ADE at 8 s is
 0.94 on no-robot vs 0.95 on robot-present windows. Robot presence adds no measurable error beyond the site change.
 
-## Step 4: fine-tuning scaling (running)
+## Step 4: fine-tuning scaling (complete: 54 runs + 18 control evaluations)
+
+### Setup
 
 - **Training data:** stores of 20-step windows (stride 1) from the robot-present train splits, built by
   `src/datasets_preprocessing/peroi/stores.py`. Nested fractions are formed from 50-step blocks (seed 42):
@@ -197,6 +211,7 @@ The new site alone therefore costs STREAM † roughly as much as the robot recor
 | Fraction | 1% | 5% | 10% | 25% | 50% | 100% |
 |---|---|---|---|---|---|---|
 | Windows | 162 | 741 | 1,451 | 3,769 | 7,509 | 14,831 |
+| Minutes covered | 1.7 | 7.3 | 14.7 | 36 | 72 | 144 |
 
 - **Robot node:** a per-node robot flag. The robot's future is never supervised, and it is replayed inside the RFT
   closed-loop rollouts.
@@ -204,11 +219,115 @@ The new site alone therefore costs STREAM † roughly as much as the robot recor
   - `ft`: RFT fine-tune of `ep_rft_tsg_s*` with the robot as a pedestrian node.
   - `ftnt`: the same with a robot node type. This uses the encoder's unused node-type slot 0 (STARS's robot slot),
     initialised as a copy of the human embedding.
-  - `scr`: from scratch. Random init; teacher-forced stage A, 40×50 steps, LR 3e-4; then the same RFT.
+  - `scr`: from scratch. Random init; teacher-forced stage A, 40×50 steps, LR 3e-4; then the same RFT. Robot node type.
 - **RFT recipe:** `runs/paper_runs/rft.sh` with 20 epochs × 50 steps of ≤ 512 nodes, LR 5e-5. The checkpoint is chosen
   on 12-step closed-loop val ADE on the robot val split, with the initial model included as epoch 0.
-- Each arm runs all 6 fractions × 3 seeds, and each run is evaluated on `robot_test` like step 2.
-- Results will appear here.
+- At **1%**, every `ft`/`ftnt` seed kept epoch 0, so those rows are exactly zero-shot STREAM †.
+- Each arm runs 6 fractions × 3 seeds, evaluated on `robot_test` as in step 2.
+- **Controls** for the 100% runs: the same checkpoints evaluated robot-blind and with the mirrored robot.
+- Full tables: [scaling.md](scaling.md). Figure: below.
+
+![scaling](figures/scaling.png)
+
+### ADE at 8 s vs fraction (pooled over 3 seeds; zero-shot STREAM † 0.940, SFM † 1.102, ORCA † 1.156)
+
+| Fraction | ft | ftnt | scr |
+|---|---|---|---|
+| 1% | 0.940 | 0.940 | 1.809 |
+| 5% | 0.853 | 0.865 | 1.119 |
+| 10% | 0.821 | 0.780 | 0.905 |
+| 25% | 0.733 | 0.724 | 0.802 |
+| 50% | 0.652 | 0.648 | 0.683 |
+| 100% | 0.608 [0.566, 0.657] | 0.610 [0.568, 0.660] | 0.653 [0.608, 0.704] |
+
+**Fine-tuned vs zero-shot STREAM †** (same seed; claim = lower in all 3 seeds):
+
+| Slice | Claim from | Difference at 100% (m, per seed) |
+|---|---|---|
+| ADE, all | 25% (ftnt: 10%) | −0.32 / −0.33 / −0.35 |
+| ADE, 2+ pedestrians | 25% (ftnt: 10%) | −0.32 / −0.33 / −0.35 |
+| ADE, avoid pedestrians | 5% | −0.36 to −0.40 |
+| Lateral-deviation error, avoid | 5% (ft) / 10% (ftnt) | −0.31 to −0.35 |
+
+- After fine-tuning, the lateral-deviation error on avoid pedestrians (0.33 m) is below SFM's (0.53) and ORCA's (0.44).
+  Zero-shot STREAM was worse than both.
+- Clearance error near the robot (pedestrians within 2 m, 2+ windows) never meets the claim rule at any fraction or
+  for any arm. It stays about 0.19–0.25 m, the same as zero-shot STREAM and SFM.
+
+**Robot node type (ftnt − ft):** no consistent difference. The claim rule is met only at 10% (ADE all, −0.03 /
+−0.07 / −0.02) and nowhere else. Following the STARS design rule, the plain pedestrian node is the default.
+
+**Pretraining vs from scratch (ftnt − scr):** pretrained fine-tuning is lower in all 3 seeds at 1–25% and at 100%. The
+gap shrinks with data:
+
+| Fraction | ftnt − scr, ADE at 8 s (m) |
+|---|---|
+| 1% | −0.8 to −1.0 |
+| 5% | −0.2 to −0.3 |
+| 25% | −0.06 to −0.11 |
+| 100% | −0.03 to −0.05 |
+
+There is no claim at 50%, and no claim on avoid pedestrians at 25% or more. From scratch needs about 10% of the data
+(15 min) to match zero-shot STREAM †, and about 5% to match SFM/ORCA.
+
+### Does fine-tuning teach a robot response, or only repair the lone-pedestrian slowdown?
+
+ADE at 8 s for the 100% checkpoints and their controls (pooled over 3 seeds):
+
+| | all | lone | 2+ pedestrians | 2+ avoid | 2+ stationary | 2+ moving (33 agents) |
+|---|---|---|---|---|---|---|
+| zero-shot STREAM † | 0.940 | 0.864 | 0.952 | 1.025 | 0.959 | 0.710 |
+| zero-shot, robot-blind | 1.148 | 2.449 | 0.955 | 1.030 | 0.962 | 0.724 |
+| ft 100% | **0.608** | 0.525 | **0.621** | 0.645 | 0.620 | 0.653 |
+| ft 100%, robot-blind | 1.091 | 2.992 | 0.808 | 0.922 | 0.814 | 0.624 |
+| ft 100%, mirrored robot | 0.783 | 0.724 | 0.792 | 0.930 | 0.797 | 0.645 |
+| scr 100% | 0.653 | 0.578 | 0.664 | 0.658 | 0.654 | 0.967 |
+| scr 100%, robot-blind | 1.218 | 3.727 | 0.844 | 0.981 | 0.843 | 0.867 |
+| scr 100%, mirrored robot | 0.854 | 0.746 | 0.870 | 0.932 | 0.872 | 0.814 |
+
+**1. The lone-pedestrian slowdown is not repaired.** The fine-tuned models without a robot node are even worse on lone
+pedestrians (3.0 m; scratch 3.7 m) than zero-shot (2.45 m). The robot node is present in every training window, so
+fine-tuning never sees a lone node. The lone-pedestrian gain with the robot present (0.86 → 0.53) is ordinary
+adaptation, as for 2+ windows.
+
+**2. After fine-tuning, the robot's actual position matters.** Unlike zero-shot, the 100% checkpoints (ft, ftnt and
+scr) with the real robot are lower than their mirrored-robot and robot-blind controls in all 3 seeds:
+
+- On 2+ pedestrian windows: ADE −0.16 to −0.21.
+- On avoid pedestrians: ADE −0.26 to −0.33, lateral-deviation error −0.16 to −0.28.
+- On 2+ stationary windows (ft): clearance error −0.05 to −0.12.
+
+Splitting the 2+ windows' 0.33 m gain (0.952 → 0.621, ft):
+
+- About 0.15 m does not need the robot at its real place: robot-blind gives 0.808, mirrored 0.792. This is adaptation
+  to the site and its speeds.
+- About 0.17–0.19 m disappears when the robot node is removed or moved.
+
+A per-agent breakdown (stationary-robot windows, ft 100% vs its mirror control) puts the robot-dependent part in
+pedestrians who pass within 8 m of the robot (ADE 0.52–0.80 vs 0.76–1.09). For pedestrians who stay more than 8 m away
+it is small (0.62 vs 0.67).
+
+**3. Caveats: this is not shown to be a general robot response.**
+
+- **Moving robot:** for the moving robot (2+ windows, 33 agents at 8 s), real vs mirror and real vs blind meet the
+  claim rule nowhere. CIs span about ±0.2 m.
+- **Fixed robot position:** every stationary robot in train, val and test stands at almost the same spot: (1.3–1.6,
+  12.9–13.9), next to the corner where the south path joins the main corridor. A fine-tuned model can therefore use
+  the robot node as a landmark for the site's geometry (paths bending around the corner and the robot), as well as
+  an agent to avoid. These data cannot separate the two.
+- **Clearance near the robot:** the clearance-to-robot error of pedestrians within 2 m does not improve with
+  fine-tuning (no claim at any fraction).
+
+**Answer to RQ2:**
+
+- Zero-shot STREAM † does not respond measurably to the robot. Its "seen vs blind" gain is the lone-node artefact.
+- On this site it is still the most accurate model zero-shot (8 s ADE 0.94 vs SFM 1.10, ORCA 1.16), but it deviates
+  less around the robot than real "avoid" pedestrians do.
+- Fine-tuning on PeRoI robot data cuts 8 s ADE by about a third (0.94 → 0.61 with 2.4 h of data). Pretraining on human
+  data is worth roughly a 2–3× data saving (ft at 50% ≈ scr at 100%; ft at 10% ≈ scr at 25%).
+- About half the gain depends on where the robot is. With one robot location, that is consistent with either a learned
+  response or a learned landmark.
+- A dedicated robot node type adds nothing measurable.
 
 ## NeuRoSFM
 
