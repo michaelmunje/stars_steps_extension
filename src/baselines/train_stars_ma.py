@@ -257,6 +257,10 @@ def _parser() -> argparse.ArgumentParser:
                           "r = --rft-overlap-radius capped at the pair's closest true approach, observed walking "
                           "groups excluded; per supervised agent-step")
     rft.add_argument("--rft-overlap-radius", type=float, default=0.3)
+    rft.add_argument("--sparse-start-oversample", type=float, default=0.0,
+                     help="> 0: training windows that are sparse (<= 2 nodes, or a node with no other node within "
+                          "10 m at the last observed step) or hold a 'starter' (see --rft-start-oversample) are drawn "
+                          "(1 + this) times as often (lone-agent slowdown / start-up failure)")
     rft.add_argument("--rft-start-oversample", type=float, default=0.0,
                      help="> 0: training windows with a 'starter' (standing at the last observed step, < 0.2 m/s, and "
                           "> 1 m from there at the end of its supervised future) are drawn (1 + this) times as often "
@@ -458,6 +462,25 @@ def starter_windows(store: WindowStore) -> torch.Tensor:
     ptr = store.ptr.cpu()
     window = torch.repeat_interleave(torch.arange(len(ptr) - 1), ptr[1:] - ptr[:-1])
     return torch.zeros(len(ptr) - 1, dtype=torch.long).index_add_(0, window, node) > 0
+
+
+def sparse_windows(store: WindowStore, radius: float = 10.0) -> torch.Tensor:
+    """[W] bool: windows with <= 2 nodes, or with a node (valid at the last observed step) that has no other valid
+    node of its window within ``radius`` m there."""
+    ptr = store.ptr.cpu()
+    sizes = ptr[1:] - ptr[:-1]
+    last, ok = store.obs_xy.cpu()[:, -1], store.obs_valid.cpu().bool()[:, -1]
+    out = sizes <= 2
+    for w in torch.nonzero(~out).flatten().tolist():
+        a, b = int(ptr[w]), int(ptr[w + 1])
+        x, v = last[a:b], ok[a:b]
+        if v.sum() < 2:
+            out[w] = True
+            continue
+        d = torch.cdist(x[v], x[v])
+        d.fill_diagonal_(float("inf"))
+        out[w] = bool((d.min(1).values > radius).any())
+    return out
 
 
 def epoch_batches(store: WindowStore, args, epoch: int, *, train: bool, weights=None) -> list[torch.Tensor]:
@@ -1012,6 +1035,12 @@ def train(args) -> None:
             val_store = per_target_store(val_store, targets="one", max_graph_nodes=args.max_graph_nodes,
                                          seed=args.data_seed)[0].to(device)
         weights = window_weights(train_store, {entry["name"]: entry["weight"] for entry in args.train_entries})
+        if getattr(args, "sparse_start_oversample", 0.0) > 0:
+            pick = starter_windows(train_store) | sparse_windows(train_store)
+            weights = (torch.ones(len(train_store), dtype=torch.float64) if weights is None else weights) \
+                * (1.0 + args.sparse_start_oversample * pick.double())
+            run.log("sparse/start oversampling", factor=args.sparse_start_oversample, picked_windows=int(pick.sum()),
+                    sparse_windows=int(sparse_windows(train_store).sum()), windows=len(train_store))
         if getattr(args, "rft_start_oversample", 0.0) > 0:
             starter = starter_windows(train_store)
             weights = (torch.ones(len(train_store), dtype=torch.float64) if weights is None else weights) \
