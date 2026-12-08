@@ -322,13 +322,16 @@ def paired_tables(data, summary):
             lines.append(f"| {R[o][0]} | " + " | ".join(cells) + " |")
         lines.append("")
     # learner comparison: CMA-ES minus PPO trained in the same crowd
-    for sub in ("base", "hard"):
+    pairs = [("cmaes", "ppo", "CMA-ES minus PPO-subgoal")]
+    if "cmaeshard" in learners():
+        pairs.append(("cmaeshard", "cmaes", "CMA-ES hard-trained minus CMA-ES base-trained"))
+    for (la, lb, title), sub in [(p, s) for p in pairs for s in ("base", "hard", "recorded")]:
         mask = subsets(data)[sub]
-        lines += [f"### CMA-ES minus PPO-subgoal, same training crowd: {SUBSET_TEXT[sub]}", "",
+        lines += [f"### {title}, same training crowd: {SUBSET_TEXT[sub]}", "",
                   "| Trained in (held-out crowds) | " + " | ".join(l for _, l, *_ in PAIR_KEYS) + " |",
                   "|" + " --- |" * (len(PAIR_KEYS) + 1)]
         for s in SIMS:
-            a_l, b_l = R[f"cmaes_{s}"][1], R[f"ppo_{s}"][1]
+            a_l, b_l = R[f"{la}_{s}"][1], R[f"{lb}_{s}"][1]
             if not (complete(data, a_l) and complete(data, b_l)):
                 continue
             cells = []
