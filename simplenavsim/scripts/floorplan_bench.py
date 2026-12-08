@@ -43,7 +43,7 @@ OUT = Path(os.environ.get("FP_OUT", REPO / "results/floorplan_2026-12-04"))
 RUNS = Path(os.environ.get("FP_RUNS", REPO / "experiments/stars_ma/runs"))
 CKPT = os.environ.get("FP_CKPT", "fp_rft_{arm}_s{k}")
 ARMS = ("fp_nomap", "fp_map", "fp_nomap_wall", "fp_map_wall")
-ARMS += tuple(f"{a}_wp" for a in ARMS)   # model_fixes W4: waypoint goals
+ARMS += tuple(f"{a}_wp" for a in ARMS) + tuple(f"{a}_wpf" for a in ARMS)   # model_fixes W4: waypoint goals
 WALL_H = (4.8, 8.0, 12.0, 20.0)
 MAXW = int(os.environ.get("FP_MAX_WINDOWS", 0)) or None   # tests only
 PROBE_STEPS, PROBE_ROLLOUTS, PROBE_N, PROBE_SEED = 30, 2, 100, 20261204
@@ -51,7 +51,7 @@ PROBE_STEPS, PROBE_ROLLOUTS, PROBE_N, PROBE_SEED = 30, 2, 100, 20261204
 
 def parse(method: str):
     """``fp_<arm>[_wall][_wp]_s<k>``; ``_wp`` = geodesic waypoint goals (floorplan.WaypointGoals, model_fixes W4)."""
-    m = re.fullmatch(r"fp_(nomap|map)(_wall)?(_wp)?_s(\d)", method)
+    m = re.fullmatch(r"fp_(nomap|map)(_wall)?(_wpf?)?_s(\d)", method)
     if not m:
         raise KeyError(method)
     return m.group(1), bool(m.group(2)), int(m.group(4))
@@ -72,6 +72,8 @@ def make_fn(method: str, device: str):
         fn.map_of = lambda w: 0
     if method.endswith(tuple(f"_wp_s{j}" for j in range(10))):
         fn = fn.with_goal_fn(FP.WaypointGoals())
+    if method.endswith(tuple(f"_wpf_s{j}" for j in range(10))):   # waypoint direction at the geodesic goal distance
+        fn = fn.with_goal_fn(FP.WaypointGoals(far=True))
     if wall:
         fn = fn.with_executor(FP.WallConstraint())
     return fn
@@ -176,7 +178,7 @@ RATIO_EXTRA = {"wall_ever": ("wall_ever_n", "wall_agents"), "wall_steps": ("wall
                "modified": ("mod_n", "mod_step_agents"), "sliding": ("slid_n", "mod_step_agents")}
 PB.RATIO.update(RATIO_EXTRA)
 PAIRS = (("fp_map", "fp_nomap"), ("fp_nomap_wall", "fp_nomap"), ("fp_map_wall", "fp_map"), ("fp_map_wall", "fp_nomap_wall"))
-PAIRS += tuple((f"{a}_wp", a) for a in ARMS[:4]) + (("fp_map_wp", "fp_nomap_wp"), ("fp_map_wall_wp", "fp_nomap_wall_wp"))
+PAIRS += tuple((f"{a}_wp", a) for a in ARMS[:4]) + tuple((f"{a}_wpf", a) for a in ARMS[:4]) + (("fp_map_wp", "fp_nomap_wp"), ("fp_map_wall_wp", "fp_nomap_wall_wp"))
 
 
 def claim(signs):

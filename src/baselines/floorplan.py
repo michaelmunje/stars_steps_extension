@@ -281,7 +281,7 @@ class WaypointGoals:
 
     AHEAD, INFLATE, LOS_STEP = 4.0, 0.2, 0.05
 
-    def __init__(self, grid=None, ahead: float | None = None):
+    def __init__(self, grid=None, ahead: float | None = None, far: bool = False):
         from scipy import sparse
         from scipy.ndimage import distance_transform_edt
         g = grid or steps_grid("model")
@@ -307,6 +307,7 @@ class WaypointGoals:
         r, c, w = np.concatenate(rows), np.concatenate(cols), np.concatenate(w)
         self.graph = sparse.csr_matrix((np.concatenate([w, w]), (np.concatenate([r, c]), np.concatenate([c, r]))),
                                        shape=(ny * nx, ny * nx))
+        self.far = far          # True: keep the remaining geodesic distance (waypoint direction, goal distance)
         self.cache = {}
         self.replaced = []       # per call: share of finite agents whose goal was replaced
 
@@ -356,7 +357,11 @@ class WaypointGoals:
         if not len(cand):
             return pts[0]
         vis = self.visible(np.repeat(pos[None], len(cand), 0), pts[cand])
-        return pts[cand[np.flatnonzero(vis)[-1]]] if vis.any() else pts[cand[0]]
+        wp = pts[cand[np.flatnonzero(vis)[-1]]] if vis.any() else pts[cand[0]]
+        if self.far:   # same direction, but as far away as the goal is along the path (no early "arrival" cue)
+            d = wp - pos
+            return pos + d / max(np.linalg.norm(d), 1e-9) * arc[-1]
+        return wp
 
     def __call__(self, k, pos, goal):
         pos, goal = np.asarray(pos, float), np.asarray(goal, float)

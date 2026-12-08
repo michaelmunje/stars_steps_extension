@@ -201,7 +201,7 @@ def cmd_score(args) -> None:
             meta = pd.DataFrame([{"scene_id": w.scene_id, "dataset": w.dataset, "block": f"{w.recording}:{w.start // PB.BLOCK}",
                                   "cohort": len(w.agent_ids), "density": PB.density(len(w.agent_ids))} for w in wins])
             np.savez_compressed(gpath, hs=np.stack(hs), hn=np.stack(hn), meta=meta.to_records(index=False))
-        names = sorted({re.fullmatch(r"(.+)_r\d+", p.stem).group(1) for p in tdir.glob("*_r*.npz")} - {"ground_truth"})
+        names = sorted({re.fullmatch(r"(.+)_r\d+", p.stem).group(1) for p in tdir.glob("*_r*.npz") if re.fullmatch(r"(.+)_r\d+", p.stem)} - {"ground_truth"})
         if args.only:
             names = [n for n in names if any(re.fullmatch(f"{PB.CK}{r}_s\\d", n) for r in args.only.split(","))]
         for name in names:
