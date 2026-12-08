@@ -1,1 +1,1 @@
-D4 data scaling: jobs queued 2026-12-07 00:49 — 8 subsets x 3 seeds (SSL -> stage A -> RFT -> eval) running on Horizon; no results yet
+D4 data scaling: COMPLETE 2026-12-08 — 8 subsets x 3 seeds; ETH/UCY ADE improves with data to ~100 h then flat (44/50 % = 100 %); STEPS-only worse held-out than all-4 at matched hours/windows; see results/data_scaling_2026-12-07/README.md

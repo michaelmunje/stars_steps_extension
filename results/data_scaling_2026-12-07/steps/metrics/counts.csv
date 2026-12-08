@@ -1,0 +1,2 @@
+set,windows,agents_cohort,scored_4.8s,scored_8s,scored_12s,scored_16s,scored_20s,windows_sparse (2-5),windows_medium (6-15),windows_dense (16+)
+steps,600,9229,7080,6649,6287,5968,5690,116,153,321

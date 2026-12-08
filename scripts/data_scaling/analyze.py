@@ -62,6 +62,7 @@ def extra_pairs():
     curve = TAGS + ["full"]
     pairs = [(a, "full") for a in ALL_TAGS] + [(a, b) for a, b in zip(curve[:-1], curve[1:])] + \
             [("steps_only", "w44"), ("steps_only", "h15")]
+    pairs = list(dict.fromkeys(pairs))
     for s in ("ethucy", "steps"):
         per = pd.read_csv(OUT / s / "metrics/per_window.csv.gz")
         have = set(per.method)
@@ -226,7 +227,7 @@ def figure(per: pd.DataFrame):
                 if len(r):
                     ax.axhline(r.value.iloc[0], color=muted, lw=1, ls=ls)
                     ax.text(0.99, r.value.iloc[0], transform=ax.get_yaxis_transform(), ha="right", s= {"socialvae": "SocialVAE", "cv": "CV", "stream_goal_ethucyonly": "STREAM † ETH/UCY-only"}[ref],
-                            color=muted, fontsize=8, va="bottom")
+                            color=muted, fontsize=8, va="top" if ref == "cv" else "bottom")
             ax.set_xscale("log"); ax.set_xlim(1.5, 400)
             ax.set_title(f"ADE at {h:g} s", color=ink, fontsize=11)
             ax.set_xlabel("pretraining data (hours, log scale)", color=muted)
@@ -234,7 +235,7 @@ def figure(per: pd.DataFrame):
             for sp in ("top", "right"):
                 ax.spines[sp].set_visible(False)
         axes[0].set_ylabel("single-sample ADE (m)", color=muted)
-        axes[0].legend(frameon=False, fontsize=8, loc="upper right")
+        axes[0].legend(frameon=False, fontsize=8, loc="lower left")
         name = {"ethucy": "Held-out ETH/UCY closed loop (549 windows)", "steps": "STEPS test closed loop (600 windows)"}[s]
         fig.suptitle(f"{name}: 95 % block-bootstrap CI of the seed-pooled row; light dots = single seeds", fontsize=10, color=ink)
         fig.tight_layout()
