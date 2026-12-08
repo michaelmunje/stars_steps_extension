@@ -120,8 +120,10 @@ def windows(pr: PeroiRecording, lo: int, hi: int, *, stride: int, robot: bool) -
 
 def window_set(name: str, max_windows: int | None = None) -> list[D.Window]:
     """``robot_test`` / ``robot_val`` / ``robot_train``: robot-present windows (stride 5) of that split;
-    ``norobot_test``: no-robot test recordings (stride 10, seeded subsample of ``NOROBOT_WINDOWS``)."""
-    split, _, which = name.partition("_")
+    ``norobot_test``: no-robot test recordings (stride 10, seeded subsample of ``NOROBOT_WINDOWS``);
+    ``norobot_testmulti``: the windows of ``norobot_test`` with 2+ pedestrians (phantom-robot landmark test)."""
+    multi = name.endswith("multi")
+    split, _, which = name.removesuffix("multi").partition("_")
     if split == "robot":
         wins = [w for rec, lo, hi in ranges(which) for w in windows(load(rec), lo, hi, stride=5, robot=True)]
     elif split == "norobot":
@@ -131,10 +133,14 @@ def window_set(name: str, max_windows: int | None = None) -> list[D.Window]:
             wins = [wins[i] for i in keep]
     else:
         raise KeyError(name)
+    if multi:
+        wins = [w for w in wins if len(w.agent_ids) >= 2]
     return wins[:max_windows] if max_windows else wins
 
 
 NOROBOT_WINDOWS = 1000
+# Median of the training stationary-robot positions (stationary_hsr (1.300, 13.260), stationary_go2 (1.388, 12.895)).
+PHANTOM = np.array([1.344, 13.078])
 
 
 # ----------------------------------------------------------------------------- simulation
@@ -152,8 +158,15 @@ def pad(wins, with_robot) -> tuple[dict, np.ndarray | None]:
     if not with_robot:
         return x, None
     B = len(wins)
-    robot_obs = np.stack([w.meta["robot_obs"] for w in wins])            # [B, OBS, 2]
-    robot_fut = np.stack([w.meta["robot_future"] for w in wins])         # [B, STEPS, 2]
+    if isinstance(with_robot, str) and with_robot.startswith("phantom"):
+        # no-robot recordings: a phantom stationary robot at PHANTOM (the usual stationary-robot spot) or, for
+        # "phantom_mirror", that spot point-reflected through the pedestrians' centroid
+        robot_obs = np.broadcast_to(PHANTOM, (B, D.OBS, 2)).copy()
+        robot_fut = np.broadcast_to(PHANTOM, (B, STEPS, 2)).copy()
+        with_robot = "mirror" if with_robot == "phantom_mirror" else True
+    else:
+        robot_obs = np.stack([w.meta["robot_obs"] for w in wins])            # [B, OBS, 2]
+        robot_fut = np.stack([w.meta["robot_future"] for w in wins])         # [B, STEPS, 2]
     if isinstance(with_robot, str) and with_robot == "mirror":
         c = np.stack([w.obs[:, -1][w.obs_valid[:, -1]].mean(0) for w in wins])[:, None]   # [B, 1, 2]
         robot_obs, robot_fut = 2 * c - robot_obs, 2 * c - robot_fut

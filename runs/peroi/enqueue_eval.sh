@@ -20,3 +20,11 @@ for set in robot_test norobot_test; do
   done
 done
 ls $Q/*.req | wc -l
+# Landmark test (follow-up): no-robot test windows with 2+ pedestrians; no extra node / phantom stationary robot at the
+# usual stationary-robot spot / phantom point-reflected through the crowd centroid; zero-shot STREAM † and ft 100%.
+req 4_landmark_gt "$B --set norobot_testmulti --methods ground_truth"
+for s in 1 2 3; do
+  for m in stream_goal run_peroi_ft_f100; do
+    req 4_landmark_${m}_s$s "$B --set norobot_testmulti --methods ${m}_s$s,${m}_phantom_s$s,${m}_phantommirror_s$s"
+  done
+done

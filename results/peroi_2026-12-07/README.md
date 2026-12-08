@@ -115,9 +115,10 @@ seeds. Full tables: [tables.md](tables.md). Raw outputs: `robot_test/` and `noro
   deviates around the robot less than real "avoid" pedestrians do.
 - Fine-tuning on PeRoI robot data cuts 8 s ADE by about a third (0.94 → 0.61 with 2.4 h of data). Pretraining saves
   data at small fractions; a robot node type adds nothing.
-- After fine-tuning, about half the gain depends on the robot's real position. All stationary robots stand at the same
-  spot, so this may be a learned landmark rather than a learned response. No robot-position effect is resolvable for
-  the moving robot (33 agents).
+- After fine-tuning, about half the gain depends on the robot's real position. A phantom robot at the usual spot
+  gives the same gain on recordings where no robot was present (8 s ADE 0.74 → 0.55), and a misplaced phantom does
+  not. So this is the node acting as a site landmark, not a learned robot response. No robot-position effect is
+  resolvable for the moving robot (33 agents).
 
 ## Results: zero-shot (steps 2-3)
 
@@ -318,6 +319,50 @@ it is small (0.62 vs 0.67).
 - **Clearance near the robot:** the clearance-to-robot error of pedestrians within 2 m does not improve with
   fine-tuning (no claim at any fraction).
 
+### Landmark test: a phantom robot on recordings with no robot (follow-up)
+
+**Question.** Does the fine-tuned model's dependence on the robot's position come from a learned robot response, or
+from using the robot node as a landmark for the site?
+
+**Setup.**
+- Data: the no-robot test recordings, windows with 2+ pedestrians (`norobot_testmulti`: 714 windows; 1,178 agents
+  scored at 4.8 s, 476 at 8 s).
+- Models: zero-shot STREAM † and the ft 100% checkpoints, 3 seeds × 5 rollouts each.
+- Three conditions:
+  - (a) no extra node;
+  - (b) a phantom stationary "robot" node at the usual stationary-robot spot. This is the median of the training
+    stationary-robot positions, (1.344, 13.078).
+  - (c) the same phantom point-reflected through the pedestrians' centroid.
+
+No robot was present in these recordings, so a model that responds to robots has nothing to respond to here. Code:
+`peroi.PHANTOM` and methods `*_phantom` / `*_phantommirror` in `peroi_bench.py`. Outputs:
+`norobot_testmulti/landmark_{ade,paired}.csv`.
+
+ADE at 8 s (pooled):
+
+| Slice | zs (a) none | zs (b) phantom | zs (c) mirrored | ft 100% (a) none | ft 100% (b) phantom | ft 100% (c) mirrored |
+|---|---|---|---|---|---|---|
+| All 2+ (476) | 0.934 | 0.941 | 0.939 | 0.740 | **0.545** | 0.719 |
+| Real path within 8 m of the spot (322) | 0.911 | 0.922 | 0.917 | 0.814 | **0.527** | 0.762 |
+| Real path > 8 m from the spot (154) | 0.981 | 0.981 | 0.986 | 0.584 | 0.582 | 0.628 |
+
+**Fine-tuned model: (b) is lower than (a) and (c) in all 3 seeds**, at 4.8 s and 8 s.
+
+| 8 s ADE difference | (b) − (a) | (b) − (c) |
+|---|---|---|
+| All 2+ pedestrians | −0.17 / −0.22 / −0.19 | −0.16 / −0.20 / −0.17 |
+| Within 8 m of the spot | −0.25 / −0.32 / −0.29 | −0.20 / −0.27 / −0.23 |
+
+- Agents that stay more than 8 m away: no claim at 8 s.
+- **Zero-shot STREAM †:** no claim for any pair or slice (all |Δ| ≤ 0.02 m).
+
+**Conclusion.** The fine-tuned model uses the robot node as a site landmark. On recordings with no robot at all, a
+phantom node at the usual robot spot improves 8 s ADE by about 0.2 m, as much as the real robot does on robot
+recordings. A misplaced phantom does not. So the robot-position dependence found after fine-tuning cannot be read as
+a learned robot response. Most or all of it is the robot standing in for the missing map of this site. This is
+consistent with the moving robot showing no such effect. Zero-shot STREAM † shows neither a robot response nor a
+landmark effect.
+
 **Answer to RQ2:**
 
 - Zero-shot STREAM † does not respond measurably to the robot. Its "seen vs blind" gain is the lone-node artefact.
@@ -325,8 +370,8 @@ it is small (0.62 vs 0.67).
   less around the robot than real "avoid" pedestrians do.
 - Fine-tuning on PeRoI robot data cuts 8 s ADE by about a third (0.94 → 0.61 with 2.4 h of data). Pretraining on human
   data is worth roughly a 2–3× data saving (ft at 50% ≈ scr at 100%; ft at 10% ≈ scr at 25%).
-- About half the gain depends on where the robot is. With one robot location, that is consistent with either a learned
-  response or a learned landmark.
+- About half the gain depends on where the robot is. The phantom-robot test on no-robot recordings shows this is a
+  site-landmark effect, not a learned robot response.
 - A dedicated robot node type adds nothing measurable.
 
 ## NeuRoSFM

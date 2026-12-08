@@ -47,12 +47,13 @@ BASE = {"stream_goal": "ep_rft_tsg_s{k}", "stream_nogoal": "ep_rft_ts_s{k}"}
 
 def parse(method: str):
     """(kind, checkpoint run or None, sees robot)"""
-    m = re.fullmatch(r"(stream_goal|stream_nogoal)(_blind|_mirror)?_s(\d)", method)
+    mode = lambda g: {"_mirror": "mirror", "_phantom": "phantom", "_phantommirror": "phantom_mirror"}.get(g, not g)
+    m = re.fullmatch(r"(stream_goal|stream_nogoal)(_blind|_mirror|_phantom|_phantommirror)?_s(\d)", method)
     if m:
-        return "stream", BASE[m.group(1)].format(k=m.group(3)), "mirror" if m.group(2) == "_mirror" else not m.group(2)
-    m = re.fullmatch(r"run_(.+?)(_blind|_mirror)?_s(\d)", method)
+        return "stream", BASE[m.group(1)].format(k=m.group(3)), mode(m.group(2))
+    m = re.fullmatch(r"run_(.+?)(_blind|_mirror|_phantom|_phantommirror)?_s(\d)", method)
     if m:
-        return "stream", f"{m.group(1)}_s{m.group(3)}", "mirror" if m.group(2) == "_mirror" else not m.group(2)
+        return "stream", f"{m.group(1)}_s{m.group(3)}", mode(m.group(2))
     return method, None, method in ("sfm", "orca")
 
 
@@ -60,7 +61,9 @@ def make_sim(method: str, device: str, robot_set: bool):
     cal = PB.calibration()
     sfm_p, (orca_p, orca_r) = S.calibrated(cal["sfm"], "sfm"), S.calibrated(cal["orca"], "orca")
     kind, run, sees = parse(method)
-    sees = sees if robot_set else False
+    phantom = isinstance(sees, str) and sees.startswith("phantom")
+    assert not phantom or not robot_set, "phantom robots are for no-robot windows"
+    sees = sees if (robot_set or phantom) else False
     if kind == "cv":
         return lambda x, n, seed, path: S.cv(x, n), False
     if kind == "sfm":
