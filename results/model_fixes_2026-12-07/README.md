@@ -199,3 +199,33 @@ RFT. Queued (`runs/model_fixes/ss.sh`, `enqueue.d/90_sparse.sh`): from `ep_rft_t
 starter windows drawn 5× as often (`--sparse-start-oversample 4`, arm `ss`) vs the identical schedule without
 oversampling (arm `cs`); 3 seeds; scorecard + lone sets + long episodes + D1 probe. Also queued: `spd03`
 (speed-distribution term at weight 0.3).
+
+## 8. Round 3 (2026-12-08)
+
+**`spd03`** (speed-distribution term, weight 0.3, last epoch, vs `mf_ctl_last`; `scorecard/round3.*`, `long/long_spd.*`,
+`controlled/probe_spd03.*`): ADE 4.8 / 8 / 12 s 0.422 / 0.728 / 1.081 vs 0.413 / 0.705 / 1.032 (**+3.3 % at 8 s, claim
+worse**); speed ratio ETH/UCY 1.05 vs 0.93, STEPS 0.90 vs 0.41 (claim); STEPS speed W1 0.026 vs 0.055 (claim); freezing
+5.4 vs 9.6 % (ETH/UCY) and 3.8 vs 6.2 % (STEPS) (claim); goal reached 89.8 vs 87.5 % (claim); lone agents speed ratio
+0.57 vs 0.51 (ETH/UCY) and 0.52 vs 0.47 (STEPS) (claim); long episodes: mean speed +0.03 to +0.09 m/s (claim), stalled
+−4.6 / −3.0 / −1.2 pp and frozen −1.5 / −1.3 / −0.2 pp (2 of 3 seeds); D1 probe n.s. **Not adopted** (ADE rule): half the
+weight keeps most of the speed / freezing gain at less than half the ADE cost (+0.023 vs +0.054 m).
+
+**`ss` vs `cs`** (sparse + starter oversampling, teacher-forced + RFT): training complete; the first evaluation failed
+(the alias `mf_ssB_last` has an upper-case letter, which `paper_bench`'s method pattern rejects) and is re-queued under
+`mf_ssb_last` / `mf_csb_last` (`enqueue.d/91_sparse_eval.sh`). No result yet.
+
+### Realism-first variant (recommendation; not trained — user decision)
+The rule (no ADE loss) rejects every change that fixes W2 / W3 / W5, because single-sample ADE rewards the hedged,
+slow, low-spread mean. The trade-offs, each vs the matched control (ETH/UCY ADE 8 s 0.705):
+* `ovl10`: overlaps −4.5 pp, reactions +4 to +14 pp, ADE ±0; goal −3.8 pp.
+* `spd03`: speed and freezing largely fixed (STEPS speed ratio 0.41 → 0.90, freezing −4 pp, lone and long-episode
+  speed up); ADE +0.023 m (+3.3 %). `spd1`: stronger (STEPS 1.02, overshoots on ETH/UCY at 1.07), ADE +0.054 m.
+* `es`: closed-loop spread / error 0.11 → 0.25, proper energy score better; ADE +0.017 m (+2.4 %).
+These act on different failure modes (geometry, speed / start-up, diversity) and should combine roughly additively;
+`ovl10` also offsets the extra close passes that `spd1` causes. **Recommendation:** worth training one combined
+"realism-first" simulator model, `ovl10 + spd03 + es` (not `spd1`: it overshoots speed), with the same
+6-epoch last-epoch recipe and the same control, 3 seeds, and reporting it next to v2 rather than replacing it. Expected
+cost on ADE about +5 % (sum of +3.3 % and +2.4 %, ovl10 ±0), in exchange for realistic speed, much less freezing, 2x
+the closed-loop diversity and half the overlaps. Judge it on the realism metrics (speed / NN W1, freezing, long-
+episode stall, lone agents, spread / error, D1 reactions) and the energy score, and accept the ADE loss explicitly. It
+does not address the long-episode stall share by much (best single change: −3 to −5 pp of 21 pp excess).
