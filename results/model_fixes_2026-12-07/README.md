@@ -366,3 +366,48 @@ need not redo the THÖR mix.** Reading: the lone-agent slowdown is not a missing
 agent's preferred speed and still slows down); it looks like a learnt behaviour of the goal-conditioned decoder when no
 neighbours are present (D2: any extra node fixes it), i.e. a data / conditioning issue rather than history length.
 Side result: the extra 6 rf epochs alone (`rfc` vs `rf`) lower ETH/UCY overlaps 4.7 → 3.8 % (claim).
+
+## 12. Round 7: the lone-agent slowdown was a batching bug (decoder `always_social`)
+
+**Cause.** `TrajectoryDecoder.decode` ran its social layer *and its LayerNorm* only `if edge_index.numel()`, i.e.
+only when the whole batch had at least one edge. Training batches always have edges (an isolated node there goes
+through the layer with an empty message and is LayerNorm-ed), so a batch without any edge took a path the decoder
+never saw. Every lone-agent test (our `*_lone` sets: one agent per window, 32 windows per batch; D2's lone pedestrians)
+ran in edge-less batches. CPU check (rf s1, 32 lone ETH/UCY walkers, prior-mean latent): first-step speed 0.77 m/s
+alone, 1.02 with a dummy 5 m away, 1.01 with a dummy 30 m away (no edge to it; its context differs by only 1.7 %),
+1.01 alone with the fix. **Fix:** `decoder.always_social = True` (off by default) runs the layer anyway; covered in
+`TrajectoryDecoder` (social + refinement rounds) and `DiffusionDecoder` (`hidden`, joint denoiser) — our checkpoints
+use the GRU `TrajectoryDecoder` without refinement; `LinearHead`'s neighbour mean already returns zeros consistently.
+No training. Run names `fx:<stem>` / `fxsp10:<stem>`. Tables `scorecard/round7.*`, `scorecard/lone_fx.*`; 12 logs exit
+0, no Traceback.
+
+| lone sets, 8 s | ETH/UCY ADE | ETH/UCY speed ratio | ETH/UCY goal | STEPS ADE | STEPS speed ratio | STEPS goal |
+|---|---|---|---|---|---|---|
+| STREAM † off / **fx** | 1.778 / **1.101** (Y−) | 0.54 / **0.88** (Y+) | 9 / **80 %** (Y+) | 1.925 / **1.525** | 0.50 / **0.75** | 6 / **55 %** (Y+) |
+| v2 off / **fx** | 1.831 / **1.091** (Y−) | 0.52 / **0.88** (Y+) | 12 / **81 %** | 1.951 / **1.533** | 0.48 / **0.76** | 6 / **56 %** |
+| rf off / **fx** | 1.793 / **1.133** (Y−) | 0.56 / **0.91** (Y+) | 12 / **81 %** | 1.965 / **1.572** (Y−) | 0.52 / **0.80** | 7 / **57 %** |
+| rf + sp10 off / **fx** | 1.738 / **1.127** (Y−) | 0.61 / **0.91** (Y+) | 13 / **82 %** | 1.935 / **1.568** (Y−) | 0.56 / **0.81** | 8 / **58 %** |
+| CV / SFM † / ORCA † | 1.316 / 1.144 / 1.251 | 0.98 / 0.92 / 0.90 | 12 / 87 / 87 % | 2.088 / 1.809 / 2.014 | 0.93 / 0.78 / 0.75 | 6 / 69 / 70 % |
+
+With the fix every STREAM model beats CV, SFM and ORCA on lone-agent ADE (ETH/UCY 1.09–1.13 vs SFM 1.14; STEPS
+1.53–1.57 vs SFM 1.81) and walks at 0.88–0.91 (ETH/UCY) / 0.75–0.81 (STEPS) of the recorded speed (SFM 0.92 / 0.78).
+Lone freezing falls to 2–11 % (ETH/UCY). **ETH/UCY and STEPS benchmarks are unchanged** (ADE, overlaps, speed, goal
+identical to 3 decimals; freezing ±0.03 pp from the rare edge-less batch).
+
+**Recommendation:** turn `always_social` on by default for simulation (it is the function the decoder was trained as;
+it changes nothing when a batch has an edge). D2 should set `model.model.decoder.always_social = True` (sim.Stars) /
+`decoder.always_social = True` (their crowd model) and re-run its lone slices.
+
+**Corrections to earlier results (lone sets were all edge-less batches):**
+* §3 "Lone agents (D2 finding)": STREAM † is *not* slower / worse than the physics baselines alone; that was the bug. The
+  "present before RFT" reading and RFT adding lone freezing (12.5 → 31 %) were measured with the bug.
+* §4, §6, §8 (`spd*`, `ss`/`cs`), §9 (rf, speed adapter), §10 (delayed adapter), §11 (B2): every *lone-set* column was
+  measured with the bug; the conclusions drawn from them (lone slowdown motivating `ss`/`cs`, B2, the "remaining gap:
+  lone agents at ~0.6×" in the recommendation) are void. All non-lone results (ETH/UCY, STEPS, long episodes, D1 probe)
+  stand: those batches have edges (checked: the `fx` rerun leaves ETH/UCY / STEPS unchanged).
+* B2's negative result stands for its other target (long-episode NN W1), but its lone-speed motivation is gone.
+* D2: the lone-pedestrian slices (STREAM † 8 s ADE 1.92 vs SFM 1.00; "any extra node fixes it"; PeRoI fine-tune
+  worsening lone ADE 2.45 → 3.0) need re-running with the switch.
+* Anything else that simulated scenes whose *whole forward batch* had no edge: single-pedestrian scenes run one per
+  batch (e.g. single-scene robot / policy rollouts with one pedestrian and the robot not a graph node). Long episodes
+  (35 scenes per batch), the D1 probe, the floor-plan probe and the paper benchmarks are unaffected in practice.
