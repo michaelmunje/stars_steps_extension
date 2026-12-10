@@ -13,8 +13,7 @@
   STREAM-rf fine-tuned on THOR-MAGNI with the robot, + D7's delayed speed adapter), seeds 0-2.
 * Evaluation: every policy of ``atrium_policies.py`` (matrix warm starts, standard atrium rows incl. rf + sp10
   seeds 0-2, v4) plus the hard-mix rows (``atriumhard`` validated, ``atriumhardfinal`` final mean), in every crowd
-  of ``EVAL_CROWDS``, on both tests. Standard-test rows are appended to ``atrium_policies``' eval files (rows of
-  policies already evaluated are reused).
+  of ``EVAL_CROWDS``, on both tests, with D7's ``decoder.always_social`` fix on (``STREAM_ALWAYS_SOCIAL=1``).
 
   python simplenavsim/scripts/atrium_hard.py train --crowd rf_sp10 --seed 0
   python simplenavsim/scripts/atrium_hard.py eval --crowd orca --testset hard
@@ -50,7 +49,7 @@ import atrium_policies as AP                                             # noqa:
 OUT = Path(os.environ.get("ATRIUM_HARD_OUT", ROOT / "runs/long_episodes/atrium_hard"))
 RESULTS = AP.RESULTS
 TRAIN_CROWDS = ("replay", "stream_v2", "rf_sp10", "rfmix_sp10")
-EVAL_CROWDS = ("stream_v2", "orca", "sfm", "replay", "rf", "rf_sp10", "rfmix_sp10")
+EVAL_CROWDS = ("stream_v2", "orca", "sfm", "replay", "rf", "rf_sp10", "rfmix_sp10", "rfmixro30_sp10")
 HELD = ("stream_v2", "orca", "sfm", "replay", "rf_sp10", "rfmix_sp10")   # crowds of the held-out averages
 SEEDS = (0, 1, 2)
 WARM = {"replay": "matrix_replay", "stream_v2": "matrix_stream_v2", "rf_sp10": "matrix_stream_v2",
@@ -96,7 +95,8 @@ def policies(controller, device):
 
 
 def eval_path(crowd, testset):
-    return (AP.OUT / "eval" / f"{crowd}.csv.gz") if testset == "standard" else (OUT / "eval_hard" / f"{crowd}.csv.gz")
+    # fresh files for both tests (D7's always_social decoder fix is on for these evaluations, STREAM_ALWAYS_SOCIAL=1)
+    return OUT / ("eval_std" if testset == "standard" else "eval_hard") / f"{crowd}.csv.gz"
 
 
 def cmd_eval(args):

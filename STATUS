@@ -1,1 +1,1 @@
-D5c: hard atrium mix (dense windows, routes through standing groups/junctions, 90 s), val 72; CMA-ES rf+sp10 s1-2 + hard-mix rows (Replay, STREAM v2, rf+sp10, rfmix+sp10) x 3 seeds queued — 2026-12-10 01:29
+D5c: hard-mix training running (rf+sp10 s1-2 done); eval (std+hard, 8 crowds incl. rfmixro30+sp10, always_social on) queued — 2026-12-10 04:31

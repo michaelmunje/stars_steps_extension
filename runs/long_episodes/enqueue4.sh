@@ -13,9 +13,9 @@ for s in 0 1 2; do for c in replay stream_v2 rf_sp10 rfmix_sp10; do
   req j1_hard_s${s}_$c "$H train --crowd $c --seed $s --device cuda"; need+=($AH/cmaes_atriumhard_${c}_s$s/DONE)
 done; done
 ev=()
-for c in stream_v2 orca sfm replay rf rf_sp10 rfmix_sp10; do
-  req j2_evalhard_$c "$H eval --crowd $c --testset hard --max-envs 1024 --device cuda && touch $M/ah_hard_$c" "${need[@]}"
-  req j3_evalstd_$c "$H eval --crowd $c --testset standard --max-envs 1024 --device cuda && touch $M/ah_std_$c" "${need[@]}"
+for c in stream_v2 orca sfm replay rf rf_sp10 rfmix_sp10 rfmixro30_sp10; do
+  req j2_evalhard_$c "STREAM_ALWAYS_SOCIAL=1 $H eval --crowd $c --testset hard --max-envs 1024 --device cuda && touch $M/ah_hard_$c" "${need[@]}"
+  req j3_evalstd_$c "STREAM_ALWAYS_SOCIAL=1 $H eval --crowd $c --testset standard --max-envs 1024 --device cuda && touch $M/ah_std_$c" "${need[@]}"
   ev+=($M/ah_hard_$c $M/ah_std_$c)
 done
 req j4_report "$H report && touch $M/ah_final" "${ev[@]}"

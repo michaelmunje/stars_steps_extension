@@ -51,7 +51,8 @@ CROWDS = {"stream_v2": "stream_v2_s1", "orca": "orca", "sfm": "sfm", "replay": "
 # and with its test-time preferred-speed adapter (patience 0 = immediate, 5 = after 5 slow re-forecasts)
 EXTRA = {"rf": "stream_rf_s1", "rf_sp": "streamsp_stream_rf_s1", "rf_sp5": "streamsp5_stream_rf_s1",
          "rf_sp10": "streamsp10_stream_rf_s1",    # rf_sp10 = D7's recommended simulator (rf + delayed adapter, N = 10)
-         "rfmix_sp10": "streamsp10_stream_rfmix_s1"}  # D9 robot-aware STREAM-rf + THOR mix fine-tune, + sp10
+         "rfmix_sp10": "streamsp10_stream_rfmix_s1",  # D9 robot-aware STREAM-rf + THOR mix fine-tune, + sp10
+         "rfmixro30_sp10": "streamsp10_stream_rfmixro30_s1"}  # D9 recommended: + robot overlap hinge 30 (weights-v6)
 EXTRA_TRAIN = {"rf_sp10": (0, 1, 2)}   # extra training row(s): crowd -> seeds (warm start: the matrix STREAM policy)
 ALL = {**CROWDS, **EXTRA}
 MATRIX = {"stream_v2": "stream", "orca": "orca", "sfm": "social_force", "replay": "replay",

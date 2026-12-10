@@ -38,7 +38,11 @@ RUNS = "experiments/stars_ma/runs/{run}/checkpoints/best.pt"
 STREAM_RUNS = {"stream": "ep_rft_tsg_s{k}", "stream_map": "fp_rft_map_s{k}", "stream_nomap": "fp_rft_nomap_s{k}",
                "stream_nogoal": "ep_rft_ts_s{k}", "stream_v2": "ep_rft_tsg_v2_s{k}",
                "stream_rf": "mf_rf_last_s{k}",           # D7 realism-first (overlap + speed + energy score)
-               "stream_rfmix": "thor_rfmix_f100_s{k}"}   # D9: STREAM-rf + THOR-MAGNI mix fine-tune (robot-aware)
+               "stream_rfmix": "thor_rfmix_f100_s{k}",   # D9: STREAM-rf + THOR-MAGNI mix fine-tune (robot-aware)
+               "stream_rfmixro30": "thor_rfmixro30_f100_s{k}"}   # D9: + pedestrian-robot overlap hinge 30 (weights-v6)
+# D7's decoder fix (``decoder.always_social``: run the social layer even for edge-less batches). Off by default so
+# runs started before the fix resume unchanged; STREAM_ALWAYS_SOCIAL=1 turns it on for every STREAM crowd.
+ALWAYS_SOCIAL = __import__("os").environ.get("STREAM_ALWAYS_SOCIAL", "0") == "1"
 WARMUP_STEPS = 32           # 3.2 s at dt = 0.1
 MAX_OVERRUN, STATIONARY_OVERRUN, ARRIVAL = 10.0, 0.0, 0.3
 SPAWN_CLEAR, HANDOVER = 1.0, 1.0
@@ -224,5 +228,6 @@ def _make_crowd(name: str, device="cpu", seed: int = 0, slots: int = 512, robot_
         path = ROOT / RUNS.format(run=STREAM_RUNS[base].format(k=int(k)))
         model = _long_stream_class()(path, device=str(device), seed=seed, slots=slots, max_overrun=MAX_OVERRUN,
                                      stationary_overrun=STATIONARY_OVERRUN, arrival_distance=ARRIVAL)
+        model.model.decoder.always_social = ALWAYS_SOCIAL
     model.robot_aware = bool(robot_aware)
     return model
