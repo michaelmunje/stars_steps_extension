@@ -30,6 +30,10 @@ Each conclusion below states the seed rule it meets.
   * A robot-aware entry rule (delayed entry / early hand-over within 1 m of the robot) removes all warm-up collisions. Robot smoke test: 100 % success in every reactive crowd, up from 96–97 %.
   * It leaves the crowd statistics unchanged: |Δ| ≤ 0.03 pedestrians with the robot present, and identical without a robot.
   * A CMA-ES pilot on atrium scenes (synthetic train, recorded test; STREAM† and ORCA crowds) runs end to end at ~70–85 s per generation (16 × 16 episodes of 60 s, one GB200).
+* **Hard atrium mix (§6.7, D5c).**
+  * Setup: dense windows, routes through standing groups, 90 s, 72-window validation, 4 training crowds × 3 seeds.
+  * Hard-mix training improves STREAM-trained policies on the hard test (ΔJ +0.03 to +0.06; same sign in all seeds for STREAM v2, rf + sp10 and rfmix + sp10). It does not improve the Replay-trained one.
+  * After it, STREAM-family policies have higher success than Replay-trained ones in all seeds, with tied J.
 * **Implication for RQ3.** For an atrium simulator, STREAM's crowd composition (density, spacing, standing groups) is far closer to the real one than SFM/ORCA's. Its long-horizon weakness is *when to start walking again* (resuming after standing). The model needs a fix there (e.g. route-level waypoints / dwell timers, see "Next") before policies trained in 5-min episodes can be trusted to see realistic pedestrian flow.
 
 ## 1. What was built
@@ -394,6 +398,79 @@ Code: `simplenavsim/scripts/atrium_policies.py`, queue `runs/long_episodes/enque
   * It is the only atrium-trained row whose validated policy improved on the warm start in every crowd it was tested in. It is on par with the best (Replay-trained) policies.
   * This is one seed: not a claim.
   * The final CMA-ES mean (no selection) is not better than the warm start (ΔJ −0.011 [−0.048, +0.026]).
+
+### 6.7 D5c: harder atrium mix, larger validation, robot-aware crowds
+
+Code: `simplenavsim/scripts/atrium_hard.py`, `longsim/atrium.py` (`hard_route`, `dense_windows`, kind `atrium_hard`), queue `runs/long_episodes/enqueue4.sh`. Tables: `tables/atrium_hard_{levels,heldout,paired,training}.csv`. The `paired` table has a `same_sign` column (the claim rule) and `n_ci_excl_0`.
+
+**What changed from §6.6**
+
+* **Hard scenes** (`atrium_hard`):
+  * Dense windows, in the top quarter of mean people present. The 241 qualifying test windows come from 9 of the 19 test recordings.
+  * Synthetic training uses arrival rates from the top quarter of training recordings.
+  * The robot drives a straight route of 7–14 m through a standing group (≥ 2 people standing within 1.5 m) or through the busiest junction, the 2 m cell with the most walking from several directions.
+  * Episodes are 90 s. 10 of 12 sampled test routes pass through a group, against ~40 people present in standard windows.
+* **Training:** 8 standard + 8 hard synthetic scenes per generation (all 90 s).
+* **Validation:** 36 standard + 36 hard recorded val windows (72).
+* **Hard test:** 72 dense test windows, 90 s. The standard test (60 windows, 60 s) is unchanged.
+* **Budget and warm start** as before: population 24 × 60 generations, from the matrix weights (`cmaes_stream_s*` for every STREAM row).
+* **Training crowds:** Replay, STREAM† v2, rf + sp10, rfmix + sp10. rfmix is D9's STREAM-rf fine-tuned on THÖR-MAGNI with the robot; sp10 is D7's delayed speed adapter. All have seeds 0–2.
+* **rf + sp10 standard rows** were completed for seeds 1–2.
+* **Evaluation:**
+  * every policy (matrix, `atrium` / `atriumfinal` from §6.6, `atriumhard` / `atriumhardfinal`, v4) on both tests;
+  * 8 crowds: STREAM v2, ORCA, SFM, Replay, rf, rf + sp10, rfmix + sp10, and rfmix-ro30 + sp10 (D9's recommended robot-aware model, weights-v6; eval only);
+  * D7's `decoder.always_social` fix is on (ported from model-fixes 114faea / 3c1cf5b; `STREAM_ALWAYS_SOCIAL=1`).
+* **Held-out average:** over {STREAM v2, ORCA, SFM, Replay, rf + sp10, rfmix + sp10} minus the training crowd.
+
+**The hard test separates policies.** J falls from ~0.70 to ~0.50. v4 drops to J 0.03 (83 % success, 24 % collisions on Replay-recorded), and Replay-recorded collisions reach 3–11 % for every policy.
+
+**Held-out J / success / collision, hard test, 3 seeds pooled:**
+
+| training crowd | matrix (warm start) | standard-trained (§6.6, validated) | hard-mix trained (validated) |
+|---|---|---|---|
+| Replay | **0.581** / 98.4 % / 0 % | 0.578 / 97.3 % / 0 % | 0.571 / 96.3 % / 0 % |
+| STREAM v2 (warm = STREAM† v1 weights) | 0.508 / 96.9 % / 2.1 % | 0.497 / 96.2 % / 2.6 % | 0.556 / 98.1 % / 0.7 % |
+| rf + sp10 | (0.508) | 0.522 / 96.9 % / 1.9 % | 0.555 / 98.1 % / 1.3 % |
+| rfmix + sp10 | (0.508) | — | **0.574** / 97.9 % / 0.7 % |
+| ORCA / SFM | 0.446 / 0.470 | 0.486 / 0.482 | — |
+| v4 | 0.025 / 83.3 % / 5.3 % | | |
+
+On Replay-recorded (hard), J is 0.471 (Replay hard), 0.525 (STREAM v2 hard), 0.446 (rf + sp10 hard) and 0.513 (rfmix hard). The warm starts score 0.472 (Replay) and 0.333 (STREAM).
+
+**Claims** (same sign in all 3 seeds; per-seed CIs in `atrium_hard_paired.csv`):
+
+1. **Training on the hard mix improves the STREAM-trained policies on the hard test; it does not improve the Replay-trained one.** Held-out ΔJ per seed (pooled):
+   * STREAM v2: +0.038 / +0.034 / +0.070 (+0.047 [−0.006, +0.100]); collisions −0.014 pooled.
+   * rf + sp10: +0.043 / +0.010 / +0.040 (+0.031).
+   * rfmix + sp10: +0.056 / +0.018 / +0.083 (+0.052 [+0.003, +0.097]; 2 of 3 seed CIs exclude 0).
+   * Against the standard-trained rows of §6.6:
+     * STREAM v2: +0.034 / +0.072 / +0.069 (+0.058 [+0.006, +0.116]); collisions −0.019, success +0.019.
+     * rf + sp10: +0.023 / +0.073 / +0.004 (+0.034 [+0.005, +0.073]).
+   * Replay against its warm start: −0.009 / −0.022 / +0.001. Not a claim; on the standard test it is slightly worse in all seeds (−0.016 pooled).
+2. **After hard-mix training, the STREAM-family policies reach a higher success rate than the Replay-trained policy on the hard test (held-out crowds), in all 3 seeds:**
+   * STREAM v2 +1.6 pp; rf + sp10 +2.5 pp; rfmix + sp10 +2.0 pp. One seed's CI excludes 0 in each case.
+   * STREAM v2-trained has fewer Replay-recorded collisions than Replay-trained: −2.8 pp pooled (+1.4 / +5.6 / +1.4 for Replay minus STREAM).
+   * J is tied: Replay-hard − STREAM-hard held-out ΔJ +0.005 [−0.017, +0.029].
+3. **Standard test:** hard-mix training raises held-out success for every STREAM row in all 3 seeds, by +1.8 to +3.3 pp. J differences are not seed-consistent.
+4. **rf + sp10 standard rows (now 3 seeds):** higher success than the ORCA- and SFM-trained rows on held-out crowds in all seeds, on both tests (+2.1 to +3.2 pp). J against the warm start is not seed-consistent (+0.016 [−0.003, +0.035], standard).
+5. **No claim among the STREAM variants** (v2 vs rf + sp10 vs rfmix + sp10). rfmix + sp10 has the highest pooled hard held-out J (0.574), but not consistently across seeds.
+6. **`atriumhardfinal` (final mean, no selection) is unstable** for STREAM v2 and rfmix seed 2 (J −0.21 / −0.26 on the hard test). The 72-window validation selection matters.
+
+**Eval-crowd column rfmix-ro30 + sp10.** It ranks policies like the other STREAM crowds. Hard test J: matrix Replay 0.566; hard-trained rfmix 0.552 and STREAM v2 0.551; matrix STREAM 0.525; ORCA / SFM-trained 0.47–0.49; v4 −0.08 with 4 % collisions.
+
+**`always_social` check.** The decoder skips its social layer only when a whole batch has no edge (no two nodes within 10 m in any scene of the batch).
+* Every simulation here batches 35–1,700 scenes, and the robot is a node.
+* In the §3 long-episode runs (35 windows per batch), 0 of 721 steps had an edge-less batch. Individual windows are edge-less at times, but never the whole batch.
+* So the earlier results (§3–§6.6, fix off) are unaffected in practice, as D7 expected. D5c evaluations use the fix.
+* The §6.6 tables were computed in a separate run. D5c re-evaluated every policy, so §6.7 numbers for old policies differ slightly from §6.6 because of GPU nondeterminism and the fix.
+
+**Interpretation.**
+* The standard atrium was too easy to separate training crowds.
+* On dense scenes with routes through standing groups, training in a STREAM crowd (any variant) on hard scenes gives policies that:
+  * succeed more often than Replay-trained policies in all seeds, with fewer collisions with recorded people;
+  * match them in J.
+* A plain, non-reactive replay of recorded people does not benefit from the hard mix.
+* Recorded people (Replay) remain the strongest single training signal at matrix scale. The gap between STREAM-trained and Replay-trained closes once STREAM policies are trained on the hard atrium mix.
 
 ## 7. Limitations
 
