@@ -1,1 +1,1 @@
-D7 round 7 done: lone slowdown = decoder skipped social layer for edge-less batches; always_social fixes it (lone ADE beats SFM/ORCA/CV); benchmarks unchanged; keeper stopped — 2026-12-10 03:28
+D7 round 8 done: adapter variants (median, x0.9, near-cap) do not beat sp10; keep fxsp10 (rf + sp10 + always_social); keeper stopped — 2026-12-10 10:46

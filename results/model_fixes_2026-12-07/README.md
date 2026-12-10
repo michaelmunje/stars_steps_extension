@@ -411,3 +411,30 @@ it changes nothing when a batch has an edge). D2 should set `model.model.decoder
 * Anything else that simulated scenes whose *whole forward batch* had no edge: single-pedestrian scenes run one per
   batch (e.g. single-scene robot / policy rollouts with one pedestrian and the robot not a graph node). Long episodes
   (35 scenes per batch), the D1 probe, the floor-plan probe and the paper benchmarks are unaffected in practice.
+
+## 13. Round 8: preferred-speed adapter variants (test-time only, `always_social` on)
+
+Variants vs the current recommendation `fxsp10` (rf + sp10 + always_social), paired, 3 seeds; all 12 logs exit 0, no
+Traceback. `m` = median instead of mean of the agent's walking speeds, `s` = target × 0.9, `c` = no rescaling while a
+neighbour is within 1.5 m. Tables `scorecard/round8.*`, `long/long_round8.*`.
+
+| long episodes (real) | stalled (23 %) | frozen (8.9 %) | stall bout (14.4 s) | speed (0.249) | NN W1 | STEPS ADE 8 s | STEPS close < 0.4 m | ETH/UCY ADE 8 s / close |
+|---|---|---|---|---|---|---|---|---|
+| rf, no adapter | 35.6 | 10.3 | 22.2 | 0.261 | 0.425 | 0.135 | 0.33 % | 0.741 / 15.4 % |
+| **fxsp10** | 25.4 | 8.1 | 15.7 | 0.281 | 0.479 | 0.142 | 0.52 % | 0.743 / 15.7 % |
+| fxsp10m (median) | 25.8 (n.s.) | 8.2 (n.s.) | 14.5 | 0.281 (n.s.) | 0.478 (n.s.) | 0.141 (Y−) | 0.50 % | 0.743 / 15.7 % |
+| fxsp10s (× 0.9) | 25.9 (n.s.) | 8.0 (n.s.) | 14.2 | 0.278 (n.s.) | 0.471 (n.s.) | 0.140 (Y−) | 0.46 % | 0.743 (Y−, −0.0003) / 15.6 % |
+| fxsp10c (not near others) | **30.8 (Y+, worse)** | **9.2 (Y+)** | 19.4 | 0.273 (n.s.) | 0.443 (1 of 3 seeds) | **0.138 (Y−)** | **0.33 % (Y−)** | 0.742 / **15.4 % (Y−)** |
+
+Lone sets: unchanged for all three (speed ratio ±0.002).
+
+**Readings.** Median and ×0.9 change almost nothing: the long-episode overspeed is not the adapter's target. rf alone
+already walks at 0.261 m/s (+5 %) and the adapter adds about +0.02 m/s by restarting stalled walkers; the walkers it
+restarts move at their own (typical) speed. The near-others cap removes most of the adapter's short-horizon cost
+(STEPS ADE and close passes back to rf's level, fewer close passes on ETH/UCY, NN W1 slightly better) but gives back a
+third of the stall fix (stalled 25 → 31 %, frozen 8.1 → 9.2 %, claim), because many stalls are in standing clusters.
+
+**Recommendation: keep `fxsp10`** (rf + sp10 + always_social) as the simulator default. `fxsp10c` is a reasonable
+alternative when close-range realism (overlaps, close passes, NN distances) matters more than the stall share. The
+remaining ~10 % long-episode overspeed comes from rf's speed term, not from the adapter; reducing it would need a
+lower speed-term weight in training (not done).
