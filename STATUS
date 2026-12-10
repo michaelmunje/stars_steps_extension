@@ -1,1 +1,1 @@
-complete: THÖR-MAGNI D9 + follow-ups — robot response (controls) zero-shot & fine-tuned; ft forgets, mix fixes it; rfmix (rf + THÖR mix) = candidate robot-aware simulator (results/thor_magni_2026-12-09)
+running: THÖR follow-up 5 — rfmix + pedestrian-robot overlap hinge (w 10/30, 3 seeds) vs rfmix; queued in runs/thor
