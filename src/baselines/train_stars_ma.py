@@ -257,6 +257,11 @@ def _parser() -> argparse.ArgumentParser:
                           "r = --rft-overlap-radius capped at the pair's closest true approach, observed walking "
                           "groups excluded; per supervised agent-step")
     rft.add_argument("--rft-overlap-radius", type=float, default=0.3)
+    rft.add_argument("--rft-nonreactive", type=float, default=0.0,
+                     help="> 0: in every training rollout this share of the agents (with a fully recorded future) is "
+                          "non-reactive: it executes its recorded future instead of the model's step, so the others must "
+                          "avoid an agent that does not yield; those agents are left out of the rollout losses but count "
+                          "in the overlap hinge (results/model_fixes_2026-12-07 round 9)")
     rft.add_argument("--hist-features", action="store_true",
                      help="Add the longer-history node features (baselines.history: time since last moved, preferred "
                           "walking speed, walked) to the decoder context; zero-initialised when the init checkpoint "
@@ -573,13 +578,15 @@ def overlap_hinge(simulated: torch.Tensor, batch, steps: int, radius: float) -> 
         return violation.sum() / fv.sum().clamp(min=1)
 
 
-def speed_distribution_gap(simulated: torch.Tensor, batch, steps: int) -> torch.Tensor:
+def speed_distribution_gap(simulated: torch.Tensor, batch, steps: int, exclude: torch.Tensor | None = None) -> torch.Tensor:
     """1-D Wasserstein-1 (m/s) between executed and true per-step speeds over the batch's supervised agent-steps
     (both sorted; the same agent-steps, so equal sample counts). results/model_fixes_2026-12-07, W2."""
     with torch.autocast(device_type=simulated.device.type, enabled=False):
         last = batch.obs_xy[:, -1:].float()
         fv = batch.future_valid[:, :steps]
         ok = fv & torch.cat([torch.ones_like(fv[:, :1]), fv[:, :-1]], dim=1)
+        if exclude is not None:
+            ok = ok & ~exclude[:, None]
         speed = lambda path: torch.linalg.norm(torch.diff(torch.cat([last, path], 1), dim=1) + 1e-9, dim=-1) / CANONICAL_DT
         a = speed(simulated.float())[ok]
         b = speed(torch.nan_to_num(batch.future[:, :steps].float()))[ok]
@@ -642,12 +649,18 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
     losses["rft"] = losses["forecast"].new_zeros(())
     steps = getattr(args, "rft_current_steps", 0)
     if steps:
+        forced = None
+        if getattr(args, "rft_nonreactive", 0.0) > 0:
+            full = batch.future_valid[:, :steps].all(-1) & batch.valid_mask[:, -1].bool()
+            forced = full & (torch.rand(full.shape, device=full.device) < args.rft_nonreactive)
+            valid = valid * (~forced)[:, None].to(valid.dtype)   # their (replayed) steps are not supervised
+            losses["nonreactive"] = forced.float().mean().detach()
         simulated = closed_loop_rollout(model, batch, steps, latent=args.rft_latent, rho=args.rft_rho,
-                                        bptt=args.rft_bptt)
+                                        bptt=args.rft_bptt, forced=forced)
         losses["rft"] = _masked_distance(simulated, batch.future[:, :steps], valid[:, :steps])
         if getattr(args, "rft_energy", -1.0) >= 0:   # energy score over two independent rollouts
             second = closed_loop_rollout(model, batch, steps, latent=args.rft_latent, rho=args.rft_rho,
-                                         bptt=args.rft_bptt)
+                                         bptt=args.rft_bptt, forced=forced)
             v = valid[:, :steps]
             spread = (torch.linalg.norm(simulated.float() - second.float() + 1e-9, dim=-1) * v).sum() / v.sum().clamp(min=1)
             losses["rft"] = 0.5 * (losses["rft"] + _masked_distance(second, batch.future[:, :steps], v)) \
@@ -657,7 +670,7 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
             losses["overlap"] = overlap_hinge(simulated, batch, steps, args.rft_overlap_radius)
             losses["rft"] = losses["rft"] + args.rft_overlap_weight * losses["overlap"]
         if getattr(args, "rft_speed_dist_weight", 0.0) > 0:
-            losses["speed_dist"] = speed_distribution_gap(simulated, batch, steps)
+            losses["speed_dist"] = speed_distribution_gap(simulated, batch, steps, exclude=forced)
             losses["rft"] = losses["rft"] + args.rft_speed_dist_weight * losses["speed_dist"]
         if getattr(args, "rft_speed_weight", 0.0) > 0:
             # Progress matching: | |p_k - p_0| - |g_k - p_0| | (distance travelled from the start, simulated vs
@@ -667,6 +680,8 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
             reach = lambda path: torch.linalg.norm(path - start + 1e-9, dim=-1)
             gap = (reach(simulated) - reach(torch.nan_to_num(batch.future[:, :steps].float()))).abs()
             fv = batch.future_valid[:, :steps].float()
+            if forced is not None:
+                fv = fv * (~forced)[:, None].float()
             losses["rft"] = losses["rft"] + args.rft_speed_weight * (gap * fv).sum() / fv.sum().clamp(min=1)
     if args.rollout_exec_steps:
         # Closed loop: each agent keeps the intent z inferred from its future for the whole rollout.

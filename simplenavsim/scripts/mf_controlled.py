@@ -35,11 +35,33 @@ assert CA.P is PB
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+# Round 9: a "charge" perturbation - the controlled agent walks straight at its nearest 8 s-scored neighbour's position
+# at t0, at CHARGE m/s, and keeps going (a blind robot driving at people).
+CHARGE = 0.8
+CA.PERT = tuple(CA.PERT) + ("charge",)
+_script = CA.script
+
+
+def _charge_script(w, i, kind, steps=CA.D.MAX_STEPS):
+    if kind != "charge":
+        return _script(w, i, kind, steps)
+    p0 = w.obs[i, -1]
+    s = w.scored(CA.H8) & (np.arange(len(w.agent_ids)) != i) & w.obs_valid[:, -1]
+    if not s.any():
+        return _script(w, i, "replay", steps)
+    d = np.where(s, np.linalg.norm(w.obs[:, -1] - p0, axis=-1), np.inf)
+    u = w.obs[int(np.argmin(d)), -1] - p0
+    u = u / max(np.linalg.norm(u), 1e-9)
+    path = p0 + u * CHARGE * CA.D.DT * (np.arange(steps) + 1)[:, None]
+    return path, path[-1].copy()
+
+
+CA.script = _charge_script
 OUT = PB.REPO / "experiments/model_fixes/controlled"
 CA.OUT = OUT
 RESULTS = PB.REPO / "results/model_fixes_2026-12-07/controlled"
 D1_RES = D1 / "results/controlled_agent_2026-12-07"
-CONDS = "seen_most,stop,veer,fast"
+CONDS = "seen_most,stop,veer,fast,charge"
 SEEDS = (1, 2, 3)
 
 
@@ -106,7 +128,7 @@ def cmd_compare(args):
             np.add.at(counts[r], idx[draws[r]], 1)
     rows = []
     for run in sorted(probe.run.unique()):
-        for cond in ("stop", "veer", "fast"):
+        for cond in ("stop", "veer", "fast", "charge"):
             f = probe[(probe.run == run) & (probe.cond == cond)]
             for name, (p, b) in summarise(f, counts).items():
                 rows.append({"kind": "level", "a": run, "b": "", "seed": "pooled", "cond": cond, "metric": name, "value": p,
@@ -114,7 +136,7 @@ def cmd_compare(args):
     for pair in [p for p in args.pairs.split(",") if p]:
         a, b = split_pair(pair)
         for k in SEEDS:
-            for cond in ("stop", "veer", "fast"):
+            for cond in ("stop", "veer", "fast", "charge"):
                 fa = probe[(probe.run == a) & (probe.model_seed == k) & (probe.cond == cond)]
                 fb = probe[(probe.run == b) & (probe.model_seed == k) & (probe.cond == cond)]
                 if fa.empty or fb.empty:

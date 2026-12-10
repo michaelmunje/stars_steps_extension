@@ -726,7 +726,8 @@ def _rebuild(batch, window: torch.Tensor, valid: torch.Tensor, *, dt: float, knn
 
 
 def closed_loop_rollout(model: StarsMultiAgentForecaster, batch, steps: int, *, latent: str = "prior",
-                        rho: float = 0.8, bptt: int = 0, generator: torch.Generator | None = None) -> torch.Tensor:
+                        rho: float = 0.8, bptt: int = 0, generator: torch.Generator | None = None,
+                        forced: torch.Tensor | None = None) -> torch.Tensor:
     """Simulator-faithful closed loop (``simplenavsim.realism.sim.Stars._rollout``) on a ``GraphBatch``:
     every 0.4 s re-encode the scene from the agents' own simulated history, decode, execute the first
     step, shift the window and rebuild the graph. Returns scene-frame positions ``[N, steps, 2]``.
@@ -778,6 +779,8 @@ def closed_loop_rollout(model: StarsMultiAgentForecaster, batch, steps: int, *, 
             z = (mu + torch.exp(0.5 * logvar) * eps.to(mu.dtype))[None]
         local = model.decode(current, encoded, z)[0]
         step = to_scene(local[:, :1].float(), current.origin.float(), current.heading.float())   # [N, 1, 2]
+        if forced is not None:   # non-reactive agents (round 9): execute their recorded future, whatever the others do
+            step = torch.where(forced[:, None, None], torch.nan_to_num(batch.future[:, k:k + 1].float()), step)
         out.append(step)
         if k + 1 < steps:
             if bptt and (k + 1) % bptt == 0:
