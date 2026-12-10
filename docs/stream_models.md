@@ -29,6 +29,10 @@ All models run at 0.4 s steps, read 8-step (3.2 s) histories, and predict 12 ste
 
 > **Important (bug fix, 2026-12-10):** the decoder skips its social layer when a whole batch has no neighbour edges (e.g. a single pedestrian simulated alone), a path never seen in training, which makes lone agents slow down (~0.55× speed). For simulation set `model.model.decoder.always_social = True` on `sim.Stars` (or `forecaster.decoder.always_social = True`); the switch is on branch `model-fixes` (`src/baselines/stars_ma_model.py`). It changes nothing when any edge exists (ETH/UCY/STEPS benchmarks identical to 3 decimals) and makes lone agents realistic (0.88–0.91× speed, lowest lone ADE vs CV/SFM/ORCA).
 
+## STREAM-rfmix-ro30: recommended robot-aware simulator (weights-v6)
+
+`thor_rfmixro30_f100_s{1,2,3}` in [weights-v6](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v6) supersedes rfmix (v5): same THÖR mix fine-tune from STREAM-rf plus a pedestrian–robot overlap penalty (weight 30). Near a moving robot (THÖR): min distance 1.41 m = real, overlap 5.7% (rfmix 13.4%, real 0.6%), response tied to the true robot position; small forgetting cost. Use with sp10 and `always_social`.
+
 ## Run (closed loop)
 
 Environment: `uv sync` (or `pip install -e .`), then run from the repo root with `PYTHONPATH=src`.
