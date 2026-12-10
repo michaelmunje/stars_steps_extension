@@ -21,10 +21,10 @@ errors, e.g. marker labels swapped between helmets) starts a new track; pieces s
 (one helmet's markers attributed to another), the shorter track's sample is dropped.
 
 Trips. Participants stay in the room for the whole 4-min recording and walk between goal stations. The project's
-oracle goal is "the track's last position", so each participant track is cut into trips: a cut is placed at the middle
-of every stop (smoothed speed < ``STOP_SPEED`` for >= ``STOP_MIN_S``) whose position lies within ``GOAL_RADIUS_M`` of
-one of the day's goal stations. Stops elsewhere (e.g. yielding to the robot) do not cut a trip, so a pedestrian's
-response to the robot never defines its own goal.
+oracle goal is "the track's last position", so each participant track is cut into trips: every visit to one of the
+day's goal stations (a run of >= 2 steps within ``GOAL_RADIUS_M`` of it) cuts the track once, at the visit's slowest
+step. Stops elsewhere (e.g. yielding to the robot) never cut a trip, so a pedestrian's response to the robot does not
+define its own goal.
 
 Output (``datasets/thor_magni``):
 
@@ -64,8 +64,6 @@ GHOST_M = 0.4
 OUTLIER_M = 0.3
 OUTLIER_LONG_M = 0.5
 SMOOTH_S = 0.2
-STOP_SPEED = 0.25
-STOP_MIN_S = 1.2
 GOAL_RADIUS_M = 1.5
 ROBOT_ID = -1
 SCHEMA = pa.schema([pa.field("track_id", pa.int32(), False), pa.field("step", pa.int32(), False),
@@ -182,27 +180,35 @@ def to_grid(t: np.ndarray, xy: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]
 
 
 def trips(k: np.ndarray, pos: np.ndarray, goals: np.ndarray) -> list[tuple[int, int, str]]:
-    """Index ranges [a, b] (inclusive) of trips; cut at the middle of stops near a goal station."""
+    """Index ranges [a, b] (inclusive) of trips. Every visit to a goal station (a run of >= 2 steps within
+    GOAL_RADIUS_M of one station) cuts the track once, at the visit's slowest step."""
     n = len(k)
     if n < 3:
         return [(0, n - 1, "track_end")]
     v = np.full(n, np.inf)
     cont = (k[2:] - k[:-2]) == 2
     v[1:-1] = np.where(cont, np.linalg.norm(pos[2:] - pos[:-2], axis=1) / (2 * STEP_S), np.inf)
-    slow = v < STOP_SPEED
-    e = np.diff(np.r_[0, slow.astype(int), 0])
-    starts, ends = np.flatnonzero(e == 1), np.flatnonzero(e == -1)          # [s, e)
+    d = np.linalg.norm(pos[:, None] - goals[None], axis=-1)                  # [n, G]
+    near = d.min(1) <= GOAL_RADIUS_M
+    station = d.argmin(1)
     cuts = []
-    for s, t in zip(starts, ends):
-        if (t - s) * STEP_S < STOP_MIN_S:
+    i = 0
+    while i < n:
+        if not near[i]:
+            i += 1
             continue
-        mid = (s + t - 1) // 2
-        if np.linalg.norm(goals - pos[mid], axis=1).min() <= GOAL_RADIUS_M and 0 < mid < n - 1:
-            cuts.append(mid)
+        j = i
+        while j + 1 < n and near[j + 1] and station[j + 1] == station[i] and k[j + 1] - k[j] == 1:
+            j += 1
+        if j > i:
+            mid = i + int(np.argmin(v[i:j + 1]))
+            if 0 < mid < n - 1:
+                cuts.append(mid)
+        i = j + 1
     out, a = [], 0
     for c in cuts:
         if c > a:
-            out.append((a, c, "goal_stop"))
+            out.append((a, c, "goal_visit"))
             a = c + 1
     out.append((a, n - 1, "track_end"))
     return out
@@ -280,7 +286,7 @@ def convert_recording(path: Path, goals_all: pd.DataFrame, out: Path) -> dict:
             "position_representation": "helmet rigid-body centroid (restored from partial markers)", "source_file": path.name,
             "resampling": f"0.1 s median bins, outlier > {OUTLIER_M} m from 1 s running median dropped, +-{SMOOTH_S} s mean, "
             f"linear interpolation at 0.4 s; gaps <= {MAX_BRIDGE_S} s bridged; gap > {SPLIT_GAP_S} s new track; "
-            f"trips cut at stops near goal stations", "heading": "not provided (NaN)"}
+            f"trips cut at goal-station visits", "heading": "not provided (NaN)"}
     write(traj, out / "converted" / f"{name}.traj.parquet", meta, SCHEMA)
     write(pd.DataFrame(tracks), out / "tracks" / f"{name}.tracks.parquet", {"recording": name})
     robot = pd.DataFrame({"track_id": np.full(len(rk), ROBOT_ID, np.int32), "step": rk.astype(np.int32),
@@ -303,7 +309,7 @@ def convert_recording(path: Path, goals_all: pd.DataFrame, out: Path) -> dict:
     return {"recording": name, "scenario": scen, "kind": KINDS[scen], "day": day, "run": int(run), "source": path.name,
             "source_dt_s": round(dt, 4), "duration_min": round(float(d["Time"].iloc[-1]) / 60, 2), "steps": last_step + 1,
             "helmets": len(bodies), "roles": sorted({r.strip() for b, r in zip(names, roles) if b.startswith("Helmet")}),
-            "trips": int(next_id), "trips_goal_stop": int((ends.end == "goal_stop").sum()),
+            "trips": int(next_id), "trips_goal_visit": int((ends.end == "goal_visit").sum()),
             "trip_len_s_q10_50_90": [round(float(q) * STEP_S, 1) for q in np.quantile(ends.last_step - ends.first_step + 1, [.1, .5, .9])],
             "ped_steps": int(len(traj)), "duplicate_steps_dropped": dup, "ped_coverage": round(len(traj) / (len(bodies) * (last_step + 1)), 3),
             "speed_q10_50_90_99": [round(float(q), 2) for q in np.quantile(sp, [.1, .5, .9, .99])],
