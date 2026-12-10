@@ -25,13 +25,19 @@ from simplenavsim.policy_matrix.reward import episode_objective, extra_metrics
 FORCES = load_yaml(CONFIG_DIR / "pedestrians.yaml")["social_force"]
 STREAM = "experiments/stars_ma/runs/ep_rft_tsg_s{k}/checkpoints/best.pt"
 STREAM_NOGOAL = "experiments/stars_ma/runs/ep_rft_ts_s{k}/checkpoints/best.pt"
-TRAIN_SIMS = ("replay", "social_force", "orca", "socialvae", "stream", "stream_nogoal")
+# policy-v2 D3b (2026-12-10): improved STREAM crowds, both with the delayed preferred-speed adapter (sp10) and the
+# decoder fix always_social (stars-final docs/stream_models.md): STREAM-rf (weights-v4) and STREAM-rfmix-ro30 (v6)
+STREAM_RF = "/scratch/09865/mmunje/stars-final/experiments/stars_ma/runs/mf_rf_last_s{k}/checkpoints/best.pt"
+STREAM_RO30 = "/scratch/09865/mmunje/stars-final/experiments/stars_ma/runs/thor_rfmixro30_f100_s{k}/checkpoints/best.pt"
+V2_SIMS = ("stream_rf", "stream_ro30")
+TRAIN_SIMS = ("replay", "social_force", "orca", "socialvae", "stream", "stream_nogoal") + V2_SIMS
 # supplementary evaluation-only columns: other model seeds of the two STREAM variants
-EVAL_SIMS = TRAIN_SIMS + ("stream_s2", "stream_s3", "stream_nogoal_s2", "stream_nogoal_s3")
+EVAL_SIMS = TRAIN_SIMS + ("stream_s2", "stream_s3", "stream_nogoal_s2", "stream_nogoal_s3", "stream_as")
 SIM_NAMES = {"replay": "Replay", "social_force": "Social Force", "orca": "ORCA", "socialvae": "SocialVAE",
              "stream": "STREAM†", "stream_s2": "STREAM† (model s2)", "stream_s3": "STREAM† (model s3)",
              "stream_nogoal": "STREAM goal-free", "stream_nogoal_s2": "STREAM goal-free (model s2)",
-             "stream_nogoal_s3": "STREAM goal-free (model s3)"}
+             "stream_nogoal_s3": "STREAM goal-free (model s3)", "stream_rf": "STREAM-rf+sp10",
+             "stream_ro30": "STREAM-rfmix-ro30+sp10", "stream_as": "STREAM† (always_social)"}
 # two-block view: crowds whose pedestrians have no destination input vs. crowds that walk to a destination
 BLOCKS = {"goal-free crowds": ("replay", "socialvae", "stream_nogoal"),
           "goal-driven crowds": ("social_force", "orca", "stream")}
@@ -63,6 +69,13 @@ def pedestrians(sim: str, device) -> dict:
         return {"model": "orca", "orca": {"mode": "goal"}}
     if sim == "socialvae":
         return {"model": "socialvae_crowd", "socialvae_crowd": {"checkpoint": "steps", "device": dev}}
+    if sim in V2_SIMS:
+        path = STREAM_RF if sim == "stream_rf" else STREAM_RO30
+        return {"model": "stream_crowd", "stream_crowd": {"checkpoint": path.format(k=1), "device": dev,
+                                                          "always_social": True, "speed_patience": 10}}
+    if sim == "stream_as":     # STREAM† exactly as before, plus always_social: checks the bug never fired
+        return {"model": "stream_crowd", "stream_crowd": {"checkpoint": STREAM.format(k=1), "device": dev,
+                                                          "always_social": True}}
     if sim.startswith("stream"):
         base, _, k = sim.partition("_s") if sim[-3:-1] == "_s" else (sim, "", "1")
         path = STREAM_NOGOAL if base == "stream_nogoal" else STREAM

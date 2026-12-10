@@ -50,9 +50,15 @@ class StreamCrowdModel(StarsCrowdModel):
 
     def __init__(self, checkpoint, *, device: str = "cpu", include_robot: bool = True, seed: int = 0,
                  amp: bool = False, intent_correlation: float = 0.8, arrival_distance: float = 0.3,
-                 max_overrun: float = 10.0, replan_every: int = 4) -> None:
+                 max_overrun: float = 10.0, replan_every: int = 4, always_social: bool = False,
+                 speed_patience: int | None = None) -> None:
         super().__init__(checkpoint, device=device, replan_every=replan_every, include_robot=include_robot,
                          seed=seed, amp=amp, intent_correlation=intent_correlation)
+        # decoder bug fix (model-fixes 3c1cf5b): run the social layer even when the whole batch has no edge
+        self.model.decoder.always_social = bool(always_social)
+        # delayed preferred-speed adapter (realism/speed_adapter.py, model-fixes; "sp10" = patience 10): None = off
+        self.speed_patience = speed_patience
+        self.zero_edge_calls, self.calls = 0, 0   # decoder calls whose whole batch had no edge (the bug's trigger)
         # goal-free checkpoint (e.g. ep_rft_ts_s1): no node gets a goal input (the robot included); everything
         # else (latent noise, hand-over, leaving rule) is identical
         self.goal_input = bool(self.model.decoder_recipe.get("goal"))
@@ -74,7 +80,33 @@ class StreamCrowdModel(StarsCrowdModel):
         self.eligible = torch.zeros(B, P, dtype=torch.bool, device=batch.ped_ref.device)
         self.goal = reference_end(batch, self.last)
         self.stationary = torch.linalg.norm(self.goal - reference_start(batch, self.first), dim=-1) < self.arrival_distance
+        if self.speed_patience is not None:
+            dev = batch.ped_ref.device
+            self.pref_sum = torch.zeros(B, P, dtype=torch.float64, device=dev)
+            self.pref_n = torch.zeros(B, P, dtype=torch.float64, device=dev)
+            self.slow = torch.zeros(B, P, dtype=torch.long, device=dev)
+            self.round_pos = None
         return state
+
+    def _adapt(self, state, target):
+        """``speed_adapter.adapt`` on this re-forecast: preferred speed = mean speed of the pedestrian's walking
+        0.4 s steps so far (reference warm-up and executed steps alike, from its realised positions)."""
+        from simplenavsim.realism.speed_adapter import WALK, adapt
+
+        pos, act = state.pos.double(), state.active
+        if self.round_pos is not None:
+            prev, prev_act = self.round_pos
+            sp = torch.linalg.norm(pos - prev, dim=-1) / (self.replan_every * self.dt_sim)
+            ok = act & prev_act & (sp > WALK)
+            self.pref_sum += torch.where(ok, sp, torch.zeros_like(sp))
+            self.pref_n += ok.double()
+        self.round_pos = (pos.clone(), act.clone())
+        pref = torch.where(self.pref_n > 0, self.pref_sum / self.pref_n.clamp(min=1), torch.zeros_like(self.pref_sum))
+        driven = act & self.eligible_next
+        new, fire = adapt(pos, target.double(), self.goal.double(), pref, driven, dt=self.replan_every * self.dt_sim,
+                          slow=self.slow, patience=self.speed_patience)
+        self.fired = getattr(self, "fired", 0) + int(fire.sum())
+        return new.to(target.dtype)
 
     def _forecast(self, batch, robot, robot_present) -> torch.Tensor:
         self.last_influence = None
@@ -102,6 +134,8 @@ class StreamCrowdModel(StarsCrowdModel):
         graph = graph_batch_from_padded(take(xy.float()), take(valid), packed, dt=self.dt_model, knn=self.knn,
                                         radius=self.radius, prediction_steps=self.model.prediction_steps,
                                         goal=take(goal.float()) if self.goal_input else None)
+        self.calls += 1
+        self.zero_edge_calls += int(graph.edge_index.numel() == 0)
         with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16,
                                              enabled=self.amp and dev.type == "cuda"):
             encoded = self.model.encode(graph)
@@ -133,6 +167,10 @@ class StreamCrowdModel(StarsCrowdModel):
                 fresh = self.innovations[:, min(self.round, self.innovations.shape[1] - 1)]
                 self.eps = rho * self.eps + (1.0 - rho * rho) ** 0.5 * fresh
             self.target = self._forecast(batch, robot, robot_present)
+            if self.speed_patience is not None:
+                self.dt_sim = batch.dt
+                self.eligible_next = state.active & ~warm
+                self.target = self._adapt(state, self.target)
             self.eligible = state.active & ~warm       # hand-over from the reference only at a re-forecast
         # each step covers 1 / (steps left) of the remaining way to the forecast position: equal steps, and a
         # pedestrian handed over from its reference mid-interval starts from where it is (no jump)

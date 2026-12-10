@@ -1,1 +1,1 @@
-D3 policy-v2: COMPLETE — all evals (41 policies + 18 hard-trained CMA-ES × 6 crowds × base/hard/rec) done; README, tables, paired CIs, ranking agreement in docs/results/policy_v2_2026-12-07 — 2026-12-08 09:33
+D3b policy-v2: improved-STREAM crowds (rf+sp10, rfmix-ro30+sp10, always_social) wired in; queue = 6 CMA-ES hard-mix runs + new-column evals of all policies — 2026-12-10 04:24

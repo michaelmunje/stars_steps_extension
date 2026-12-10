@@ -199,6 +199,8 @@ def cmd_eval(args):
                         "obstacle_collision": run.obstacle_collision.cpu().numpy(),
                         "ped_pos": run.ped_pos.half().cpu().numpy(), "ped_active": run.ped_active.cpu().numpy()},
                "dt": run.dt, "robot_radius": env.robot.radius, "seconds": time.time() - t0,
+               "crowd_stats": {k: getattr(env.pedestrians, k) for k in ("zero_edge_calls", "calls", "fired")
+                               if hasattr(env.pedestrians, k)},
                "git": os.popen(f"git -C {C.ROOT} rev-parse --short HEAD").read().strip()}
         tmp = out / f"{label}.{os.getpid()}.tmp"
         tmp.write_bytes(pickle.dumps(res))
