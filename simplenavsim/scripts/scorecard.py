@@ -88,7 +88,8 @@ PB.window_set = window_set
 
 def method(run: str, k: int) -> str:
     """``<stem>`` -> stream_ck_<stem>_s<k>; ``sp:<stem>`` -> the same + preferred-speed adapter (stream_cksp_)."""
-    return f"{PB.CKSP}{run[3:]}_s{k}" if run.startswith("sp:") else f"{PB.CK}{run}_s{k}"
+    m = re.match(r"sp(\d*):", run)   # sp<N>: adapter firing after N consecutive slow steps
+    return f"stream_cksp{m.group(1)}_{run[m.end():]}_s{k}" if m else f"{PB.CK}{run}_s{k}"
 
 
 # ----------------------------------------------------------------------------- simulate
@@ -399,7 +400,7 @@ def cmd_compare(args) -> None:
     for set_name in args.set.split(","):
         sc = Scored(set_name)
         for pair in args.pairs.split(","):
-            a, b = pair.split(":")
+            a, b = split_pair(pair)
             for k in SEEDS:
                 na, nb = method(a, k), method(b, k)
                 if not (score_path(set_name, na).exists() and score_path(set_name, nb).exists()):
@@ -442,6 +443,16 @@ def paired_markdown(df: pd.DataFrame) -> str:
                          + " | ".join(cells) + f" | {claim(r)} |")
         lines.append("")
     return "\n".join(lines)
+
+
+def split_pair(pair: str):
+    """``a:b`` where a / b may carry the ``sp:`` prefix (e.g. ``sp:x:x``)."""
+    t, out = pair.split(":"), []
+    while t:
+        x = t.pop(0)
+        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"sp\d*", x) else x)
+    a, b = out
+    return a, b
 
 
 def main(argv=None):

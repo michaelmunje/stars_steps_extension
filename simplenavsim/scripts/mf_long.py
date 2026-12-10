@@ -19,6 +19,7 @@ stalled ≥ 30 s), stall bout mean (s), dwell median (s), mean speed (m/s), spee
 from __future__ import annotations
 
 import argparse
+import re
 import os
 import sys
 from pathlib import Path
@@ -46,15 +47,18 @@ def register(stems):
     preferred-speed adapter (``realism.speed_adapter``, applied to every 0.4 s re-forecast target)."""
     C.RUNS = RUNS_ABS
     for stem in stems:
-        C.STREAM_RUNS[f"ck_{stem.removeprefix('sp:')}"] = stem.removeprefix("sp:") + "_s{k}"
-    L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck_", "cksp_")
+        base_stem = re.sub(r"^sp\d*:", "", stem)
+        C.STREAM_RUNS[f"ck_{base_stem}"] = base_stem + "_s{k}"
+    L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck_", "cksp")
     if not getattr(C, "_mf_wrapped", False):
         base = C.make_crowd
 
         def make_crowd(name, *args, **kw):
-            if name.startswith("cksp_"):
-                model = base("ck_" + name.removeprefix("cksp_"), *args, **kw)
+            sp = re.match(r"cksp(\d*)_", name)
+            if sp:
+                model = base("ck_" + name[sp.end():], *args, **kw)
                 model.__class__ = _speed_class(type(model))
+                model._sp_patience = int(sp.group(1) or 0)
                 return model
             return base(name, *args, **kw)
         C.make_crowd, C._mf_wrapped = make_crowd, True
@@ -85,11 +89,19 @@ def _speed_class(cls):
             self._sp_prev, self._sp_act = cur.clone(), self.buffer[-1][1].cpu().clone()
             pref = (self._sp_sum / self._sp_n.clamp(min=1)).where(self._sp_n > 0, torch.zeros_like(self._sp_sum))
             driven = (self._model_driven > 0) & ~self.stationary
+            if getattr(self, "_sp_slow", None) is None or self._sp_slow.shape != cur.shape[:2]:
+                self._sp_slow = torch.zeros(cur.shape[:2], dtype=torch.long)
             new, _ = SA.adapt(cur, target.double(), self.goal.double().to(target.device), pref.to(target.device),
-                              driven.to(target.device))
+                              driven.to(target.device), slow=self._sp_slow, patience=self._sp_patience)
             return new.to(target.dtype)
 
     return SpeedStreamCrowd
+
+
+def model_name(run: str, k) -> str:
+    """``<stem>`` -> ck_<stem>_s<k>; ``sp[N]:<stem>`` -> cksp[N]_<stem>_s<k> (adapter, patience N)."""
+    m = re.match(r"sp(\d*):", run)
+    return (f"cksp{m.group(1)}_{run[m.end():]}" if m else f"ck_{run}") + f"_s{k}"
 
 
 def link_d5():
@@ -108,7 +120,7 @@ def cmd_sim(args):
     link_d5()
     stems = args.runs.split(",")
     register(stems)
-    models = [(f"cksp_{s[3:]}" if s.startswith("sp:") else f"ck_{s}") + f"_s{k}" for s in stems for k in args.train_seeds.split(",")]
+    models = [model_name(s, k) for s in stems for k in args.train_seeds.split(",")]
     L.cmd_sim(argparse.Namespace(mode="recorded", models=",".join(models), seeds=args.seeds, device="auto"))
 
 
@@ -136,22 +148,21 @@ def cmd_compare(args):
     RESULTS.mkdir(parents=True, exist_ok=True)
     rows = []
     # levels
-    for stem in sorted({m.rsplit("_s", 1)[0] for m in per["episodes"].model if m.startswith(("ck_", "cksp_"))} | {"real"}):
+    for stem in sorted({m.rsplit("_s", 1)[0] for m in per["episodes"].model if m.startswith("ck")} | {"real"}):
         for metric, (tab, sc) in METRICS.items():
             f = per[tab]
             g = f[f.model == "real"] if stem == "real" else f[f.model.str.match(f"{stem}_s\\d$")]
             if g.empty or metric not in g:
                 continue
             est, lo, hi = L.cluster_boot(g.assign(v=g[metric] * sc), "v")
-            rows.append({"kind": "level", "a": stem.removeprefix("ck_").replace("cksp_", "sp:"), "b": "", "seed": "pooled", "metric": metric,
+            rows.append({"kind": "level", "a": re.sub(r"^cksp(\d*)_", r"sp\1:", stem.removeprefix("ck_")), "b": "", "seed": "pooled", "metric": metric,
                          "value": est, "ci_low": lo, "ci_high": hi})
     for pair in [p for p in args.pairs.split(",") if p]:
-        a, b = pair.split(":")
+        a, b = split_pair(pair)
         for k in SEEDS:
             for metric, (tab, sc) in METRICS.items():
                 f = per[tab]
-                name = lambda r: (f"cksp_{r[3:]}" if r.startswith("sp:") else f"ck_{r}") + f"_s{k}"
-                fa, fb = f[f.model == name(a)], f[f.model == name(b)]
+                fa, fb = f[f.model == model_name(a, k)], f[f.model == model_name(b, k)]
                 if fa.empty or fb.empty:
                     continue
                 est, lo, hi = L.paired_boot(fa.assign(v=fa[metric] * sc), fb.assign(v=fb[metric] * sc), "v")
@@ -171,6 +182,16 @@ def cmd_compare(args):
         lines.append(f"| {a} - {b} | {m} | " + " | ".join(cells + [""] * (3 - len(cells))) + f" | {claim} |")
     (RESULTS / f"{args.name}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
+
+
+def split_pair(pair: str):
+    """``a:b`` where a / b may carry the ``sp:`` prefix (e.g. ``sp:x:x``)."""
+    t, out = pair.split(":"), []
+    while t:
+        x = t.pop(0)
+        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"sp\d*", x) else x)
+    a, b = out
+    return a, b
 
 
 def main(argv=None):

@@ -239,3 +239,63 @@ cost on ADE about +5 % (sum of +3.3 % and +2.4 %, ovl10 ±0), in exchange for re
 the closed-loop diversity and half the overlaps. Judge it on the realism metrics (speed / NN W1, freezing, long-
 episode stall, lone agents, spread / error, D1 reactions) and the energy score, and accept the ADE loss explicitly. It
 does not address the long-episode stall share by much (best single change: −3 to −5 pp of 21 pp excess).
+
+## 9. Round 4 (2026-12-09): realism-first model `rf` and a test-time preferred-speed adapter
+
+All requests re-checked: every log exit 0, no Traceback / KeyError. Tables: `scorecard/round4.*`, `long/long_round4.*`,
+`controlled/probe_round4.*`. (`ep_rft_tsg_v2` re-simulated with the current code reproduces `mf_ovl10_last` exactly.)
+
+### A. `rf` = overlap hinge 10 + speed-distribution 0.3 + energy score 0.5 (one 6-epoch fine-tune, last epoch)
+Matched control `mf_es0_last` (same two-rollout, 1,024-node recipe without the three terms); also vs v2.
+
+| metric | `rf` | control `es0` | v2 | claim vs control |
+|---|---|---|---|---|
+| **ETH/UCY ADE 4.8 / 8 / 12 s** | 0.433 / 0.741 / 1.085 | 0.411 / 0.700 / 1.019 | 0.414 / 0.708 / 1.032 | **+5.9 % at 8 s (Y+, cost)** |
+| STEPS ADE 8 / 12 s | 0.135 / 0.160 | 0.124 / 0.145 | 0.124 / 0.145 | +9 % (Y+, cost) |
+| overlap < 0.2 m / close < 0.4 m (ETH/UCY) | 4.7 / 15.4 % | 8.2 / 20.5 % | 4.2 / 15.2 % | Y− / Y− |
+| speed ratio ETH/UCY / STEPS (real 1) | 1.03 / 1.04 | 0.91 / 0.40 | 0.92 / 0.41 | Y+ / Y+ |
+| STEPS speed W1 | 0.025 | 0.055 | 0.055 | Y− |
+| freezing ETH/UCY / STEPS | 3.0 / 2.6 % | 9.4 / 6.3 % | 10.6 / 6.3 % | Y− / Y− |
+| spread / error 8 s ETH/UCY / STEPS (calibrated 1) | 0.28 / 0.35 | 0.11 / 0.11 | 0.13 / 0.12 | Y+ / Y+ |
+| energy score 8 s ETH/UCY / STEPS (lower better) | 1.216 / 0.192 | 1.274 / 0.201 | 1.278 / 0.200 | Y− / Y− |
+| NN-distance W1 ETH/UCY | 0.024 | 0.036 | 0.023 | Y− |
+| lone agents: speed ratio ETH/UCY / STEPS | 0.56 / 0.52 | 0.52 / 0.48 | 0.52 / 0.48 | Y+ / Y+ |
+| D1 reaction stop / veer / fast | | | | +6–15 / +10 / +5–8 pp (Y+) |
+| long episodes (real): mean speed (0.249 m/s) | 0.261 | 0.175 | 0.176 | Y+ |
+| long: frozen walkers (8.9 %) / stall bout (14.4 s) | 10.3 % / 22 s | 14.9 % / 79 s | 14.6 % / 79 s | Y− / Y− |
+| long: walkers stalled (23 %) | 35.6 % | 43.4 % | 43.0 % | −0.5 / −14.6 / −9.3 pp (2 of 3 seeds) |
+
+**Verdict: `rf` is a strong alternative simulator model.** Every realism metric moves toward the data, most by a lot
+(speed, freezing, stall bouts, diversity, overlaps, reactions; the proper energy score improves), at an explicit
+single-sample ADE cost of +5.9 % (ETH/UCY 8 s) / +9 % (STEPS). It does not replace v2 (ADE rule); it is the
+"realism-first" model next to it.
+
+### B1. Test-time preferred-speed adapter (`realism/speed_adapter.py`, no training)
+Per agent: preferred speed = mean of its own walking steps (observed history, then simulated); if > 1.5 m from its
+goal and the model's step is < ½ that speed, the step is rescaled to the preferred speed (model direction, or toward
+the goal). Same checkpoint with vs without (paired).
+
+| metric | v2 + adapter vs v2 | rf + adapter vs rf |
+|---|---|---|
+| long: walkers stalled (real 23 %) | **29.3 vs 43.0 % (−14 pp, Y−)** | **21.4 vs 35.6 % (−8 to −22 pp, Y−)** |
+| long: frozen walkers (real 8.9 %) | 9.6 vs 14.6 % (Y−) | 7.1 vs 10.3 % (Y−) |
+| long: mean speed (real 0.249) | 0.213 vs 0.176 (Y+) | 0.292 vs 0.261 (Y+, overshoots) |
+| long: stall bout (real 14.4 s) | 78 vs 79 s (n.s.) | 14.6 vs 22 s (1 of 3 seeds) |
+| long: NN W1 | worse (Y+) | worse (Y+) |
+| lone agents: ADE 8 s / speed ratio / frozen (ETH/UCY) | 1.54 vs 1.83 / 0.65 vs 0.52 (Y+) / 2.6 vs 37 % | 1.51 vs 1.79 / 0.68 vs 0.56 (Y+) / 2.3 vs 23 % |
+| ETH/UCY ADE 8 s | **0.742 vs 0.708 (+4.8 %, Y+)** | 0.775 vs 0.741 (+4.6 %, Y+) |
+| STEPS ADE 8 s | **0.185 vs 0.124 (+49 %, Y+)**; overlaps 0.43 vs 0.05 % (Y+) | 0.173 vs 0.135 (+28 %, Y+) |
+| freezing ETH/UCY / STEPS | 7.4 / 4.0 vs 10.6 / 6.3 (Y−) | 2.0 / 1.8 vs 3.0 / 2.6 (Y−) |
+| D1 probe | n.s. | n.s. |
+
+**Verdict:** the adapter closes most of the long-episode stall gap (v2: 20 → 6 pp excess; with rf the stalled share
+reaches the recorded 23 %) and fixes lone-agent freezing, without training. But it forces walkers who really pause to
+keep walking: STEPS short-horizon ADE +28–49 % and more overlaps. So B2 (a longer-history "time since moved" input) is
+**not started**: B1 shows the stall gap is closable at test time; the remaining issue is *when* to resume, which the
+adapter's immediate trigger gets wrong. Next step queued instead (cheaper, still no training): the adapter firing only
+after the agent has been slow for N consecutive steps (`sp5:` = 2 s, `sp10:` = 4 s), so short pauses stay with the
+model and only stalls are cut — on v2 (N = 5) and rf (N = 5, 10), same checks (`enqueue.d/B3_delayed.sh`).
+
+**Recommendation (pending the delayed-adapter results):** for long, open simulations (D5-style episodes, policy
+training in crowds), use `rf` + the (delayed) adapter; for forecasting benchmarks and short-horizon ADE, use v2 without
+the adapter.

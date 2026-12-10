@@ -17,13 +17,18 @@ DT = 0.4
 WALK, TRIGGER, GOAL_DIST, MIN_STEP = 0.3, 0.5, 1.5, 0.02
 
 
-def adapt(cur, nxt, goal, pref, active, dt: float = DT):
-    """Executed positions ``[B, N, 2]`` after the adapter (torch, any device)."""
+def adapt(cur, nxt, goal, pref, active, dt: float = DT, slow=None, patience: int = 0):
+    """Executed positions ``[B, N, 2]`` after the adapter (torch, any device). With ``patience`` > 0 it fires only
+    once the trigger condition has held for ``patience`` consecutive steps (``slow``: the running count [B, N],
+    updated in place), so short pauses are left to the model and only stalls are cut."""
     step = nxt - cur
     speed = torch.linalg.norm(step, dim=-1) / dt
     to_goal = goal - cur
     dgoal = torch.linalg.norm(to_goal, dim=-1)
     fire = active & (pref > 0) & (dgoal > GOAL_DIST) & (speed < TRIGGER * pref) & torch.isfinite(dgoal)
+    if patience > 0:
+        slow.copy_(torch.where(fire.to(slow.device), slow + 1, torch.zeros_like(slow)))
+        fire = fire & (slow.to(fire.device) >= patience)
     if not bool(fire.any()):
         return nxt, fire
     direction = torch.where((torch.linalg.norm(step, dim=-1) > MIN_STEP)[..., None], step, to_goal)
@@ -56,18 +61,22 @@ class PreferredSpeedExecutor:
     """``sim.Stars.with_executor`` executor: the model's first planned step, passed through ``adapt``. Records the
     share of agent-steps it modified (``fired``)."""
 
+    def __init__(self, patience: int = 0):
+        self.patience = patience
+
     def start(self, x):
         self.goal = torch.as_tensor(np.asarray(x["goal"]), dtype=torch.float64)
         self.agents = torch.as_tensor(np.asarray(x["agents"], bool))
         self.pref = PrefSpeed(x["obs"], np.asarray(x["obs_valid"], bool) & np.asarray(x["agents"], bool)[..., None])
         self.fired, self.steps = 0, 0
+        self.slow = torch.zeros(self.agents.shape, dtype=torch.long)
         return None
 
     def step(self, state, cur, plan, node_mask):
         nxt = plan[:, :, 0]
         dev, dtype = nxt.device, nxt.dtype
         new, fire = adapt(cur.double(), nxt.double(), self.goal.to(dev), self.pref.value(dev),
-                          self.agents.to(dev) & node_mask.to(dev))
+                          self.agents.to(dev) & node_mask.to(dev), slow=self.slow, patience=self.patience)
         self.pref.update(cur, new)
         self.fired += int(fire.sum())
         self.steps += int((self.agents.to(dev) & node_mask.to(dev)).sum())

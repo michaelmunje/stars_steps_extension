@@ -16,6 +16,7 @@ within dataset; the same draws for a and b), claim = same sign in all 3 seeds.
 from __future__ import annotations
 
 import argparse
+import re
 import importlib.util
 import sys
 from pathlib import Path
@@ -41,6 +42,11 @@ CONDS = "seen_most,stop,veer,fast"
 SEEDS = (1, 2, 3)
 
 
+def method_name(run: str, k) -> str:
+    m = re.match(r"sp(\d*):", run)
+    return (f"stream_cksp{m.group(1)}_{run[m.end():]}" if m else f"{PB.CK}{run}") + f"_s{k}"
+
+
 def link_d1():
     t = CA.tdir("ethucy")
     t.mkdir(parents=True, exist_ok=True)
@@ -58,8 +64,7 @@ def link_d1():
 
 def cmd_sim(args):
     link_d1()
-    methods = [(f"{PB.CKSP}{r[3:]}" if r.startswith("sp:") else f"{PB.CK}{r}") + f"_s{k}"
-               for r in args.runs.split(",") for k in args.train_seeds.split(",")]
+    methods = [method_name(r, k) for r in args.runs.split(",") for k in args.train_seeds.split(",")]
     CA.cmd_sim(argparse.Namespace(set="ethucy", methods=",".join(methods), conds=CONDS, seeds=args.rollouts,
                                   seed_list="", device=args.device))
 
@@ -87,7 +92,8 @@ def cmd_compare(args):
     probe = pd.read_csv(OUT / "ethucy/metrics/probe.csv.gz")
     probe = probe[probe.exposure < 1.0].copy()
     probe["gain"] = probe.clearance - probe.exposure
-    probe["run"] = probe.method.map(lambda m: "sp:" + m.removeprefix(PB.CKSP) if m.startswith(PB.CKSP) else m.removeprefix(PB.CK))
+    probe["run"] = probe.method.map(lambda m: re.sub(r"^stream_cksp(\d*)_", r"sp\1:", m) if m.startswith("stream_cksp")
+                                    else m.removeprefix(PB.CK))
     blocks = pd.read_csv(OUT / "ethucy/metrics/blocks.csv")[["dataset", "block"]].drop_duplicates().sort_values(["dataset", "block"])
     blocks["bidx"] = range(len(blocks))
     probe = probe.merge(blocks, on=["dataset", "block"])
@@ -106,7 +112,7 @@ def cmd_compare(args):
                 rows.append({"kind": "level", "a": run, "b": "", "seed": "pooled", "cond": cond, "metric": name, "value": p,
                              "ci_low": np.quantile(b, 0.025), "ci_high": np.quantile(b, 0.975), "n": len(f)})
     for pair in [p for p in args.pairs.split(",") if p]:
-        a, b = pair.split(":")
+        a, b = split_pair(pair)
         for k in SEEDS:
             for cond in ("stop", "veer", "fast"):
                 fa = probe[(probe.run == a) & (probe.model_seed == k) & (probe.cond == cond)]
@@ -134,6 +140,16 @@ def cmd_compare(args):
         lines.append(f"| {a} - {b} | {cond} | {m} | " + " | ".join(cells + [""] * (3 - len(cells))) + f" | {claim} |")
     (RESULTS / f"{args.name}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
+
+
+def split_pair(pair: str):
+    """``a:b`` where a / b may carry the ``sp:`` prefix (e.g. ``sp:x:x``)."""
+    t, out = pair.split(":"), []
+    while t:
+        x = t.pop(0)
+        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"sp\d*", x) else x)
+    a, b = out
+    return a, b
 
 
 def main(argv=None):

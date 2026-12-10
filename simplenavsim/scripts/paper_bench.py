@@ -204,10 +204,11 @@ def make_sim(method: str, set_name: str, device: str):
                 fns[dataset] = S.Stars(ckpt, device=device).with_oversample(1)
             return fns[dataset](x, n, seed=seed)
         return per_fold_stream
-    if m and m.group(1).startswith(CKSP):   # + test-time preferred-speed adapter (realism.speed_adapter)
+    sp = re.match(r"stream_cksp(\d*)_", m.group(1)) if m else None
+    if sp:   # + test-time preferred-speed adapter (realism.speed_adapter); cksp<N>_: fires after N slow steps
         from simplenavsim.realism.speed_adapter import PreferredSpeedExecutor
-        return S.Stars(RUNS / f"{m.group(1).removeprefix(CKSP)}_s{m.group(2)}" / "checkpoints/best.pt",
-                       device=device).with_oversample(1).with_executor(PreferredSpeedExecutor())
+        return S.Stars(RUNS / f"{m.group(1)[sp.end():]}_s{m.group(2)}" / "checkpoints/best.pt",
+                       device=device).with_oversample(1).with_executor(PreferredSpeedExecutor(int(sp.group(1) or 0)))
     if m and m.group(1).startswith(CK):   # any checkpoint, no filter (scorecard.py): stream_ck_<run>_s<k>
         return S.Stars(RUNS / f"{m.group(1).removeprefix(CK)}_s{m.group(2)}" / "checkpoints/best.pt", device=device).with_oversample(1)
     if m and m.group(1) in VARIANT:
