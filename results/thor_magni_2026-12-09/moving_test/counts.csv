@@ -1,0 +1,49 @@
+horizon,scenario,robot_moving,label,agents
+12,sc3a,False,Carrier- Large Object Follower,16
+12,sc3a,False,Carrier- Large Object Leader,15
+12,sc3a,False,Carrier-Box,5
+12,sc3a,False,Carrier-Bucket,12
+12,sc3a,False,Visitors-Alone,13
+12,sc3a,False,Visitors-Group 2,19
+12,sc3a,True,Carrier- Large Object Follower,105
+12,sc3a,True,Carrier- Large Object Leader,113
+12,sc3a,True,Carrier-Box,88
+12,sc3a,True,Carrier-Bucket,73
+12,sc3a,True,Visitors-Alone,150
+12,sc3a,True,Visitors-Group 2,69
+12,sc3b,False,Carrier- Large Object Follower,5
+12,sc3b,False,Carrier- Large Object Leader,5
+12,sc3b,False,Carrier-Box,6
+12,sc3b,False,Carrier-Bucket,4
+12,sc3b,False,Visitors-Group 3,16
+12,sc3b,True,Carrier- Large Object Follower,93
+12,sc3b,True,Carrier- Large Object Leader,99
+12,sc3b,True,Carrier-Box,85
+12,sc3b,True,Carrier-Bucket,81
+12,sc3b,True,Visitors-Alone,39
+12,sc3b,True,Visitors-Group 2,101
+12,sc3b,True,Visitors-Group 3,129
+20,sc3a,False,Carrier- Large Object Follower,12
+20,sc3a,False,Carrier- Large Object Leader,10
+20,sc3a,False,Carrier-Box,1
+20,sc3a,False,Carrier-Bucket,6
+20,sc3a,False,Visitors-Alone,5
+20,sc3a,False,Visitors-Group 2,12
+20,sc3a,True,Carrier- Large Object Follower,76
+20,sc3a,True,Carrier- Large Object Leader,76
+20,sc3a,True,Carrier-Box,54
+20,sc3a,True,Carrier-Bucket,36
+20,sc3a,True,Visitors-Alone,83
+20,sc3a,True,Visitors-Group 2,39
+20,sc3b,False,Carrier- Large Object Follower,5
+20,sc3b,False,Carrier- Large Object Leader,3
+20,sc3b,False,Carrier-Box,3
+20,sc3b,False,Carrier-Bucket,2
+20,sc3b,False,Visitors-Group 3,10
+20,sc3b,True,Carrier- Large Object Follower,63
+20,sc3b,True,Carrier- Large Object Leader,69
+20,sc3b,True,Carrier-Box,51
+20,sc3b,True,Carrier-Bucket,40
+20,sc3b,True,Visitors-Alone,23
+20,sc3b,True,Visitors-Group 2,59
+20,sc3b,True,Visitors-Group 3,86

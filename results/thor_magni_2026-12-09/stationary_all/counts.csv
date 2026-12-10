@@ -1,0 +1,27 @@
+horizon,scenario,robot_moving,label,agents
+12,sc1a,False,Visitors-Alone,476
+12,sc1a,False,Visitors-Group 2,537
+12,sc1a,False,Visitors-Group 3,232
+12,sc1b,False,Visitors-Alone,516
+12,sc1b,False,Visitors-Group 2,554
+12,sc1b,False,Visitors-Group 3,279
+12,sc2,False,Carrier- Large Object Follower,190
+12,sc2,False,Carrier- Large Object Leader,177
+12,sc2,False,Carrier-Box,183
+12,sc2,False,Carrier-Bucket,154
+12,sc2,False,Visitors-Alone,309
+12,sc2,False,Visitors-Group 2,143
+12,sc2,False,Visitors-Group 3,53
+20,sc1a,False,Visitors-Alone,241
+20,sc1a,False,Visitors-Group 2,293
+20,sc1a,False,Visitors-Group 3,122
+20,sc1b,False,Visitors-Alone,284
+20,sc1b,False,Visitors-Group 2,317
+20,sc1b,False,Visitors-Group 3,176
+20,sc2,False,Carrier- Large Object Follower,128
+20,sc2,False,Carrier- Large Object Leader,108
+20,sc2,False,Carrier-Box,121
+20,sc2,False,Carrier-Bucket,71
+20,sc2,False,Visitors-Alone,138
+20,sc2,False,Visitors-Group 2,63
+20,sc2,False,Visitors-Group 3,24

@@ -1,0 +1,29 @@
+horizon,scenario,robot_moving,label,agents
+12,sc4a,False,Visitors-Alone HRI,218
+12,sc4a,False,Visitors-Group 2,84
+12,sc4a,True,Visitors-Alone HRI,317
+12,sc4a,True,Visitors-Group 2,66
+12,sc4b,False,Visitors-Alone HRI,227
+12,sc4b,False,Visitors-Group 2,66
+12,sc4b,True,Visitors-Alone HRI,349
+12,sc4b,True,Visitors-Group 2,81
+12,sc5,False,Visitors-Alone,253
+12,sc5,False,Visitors-Alone HRI,131
+12,sc5,False,Visitors-Group 2,22
+12,sc5,True,Visitors-Alone,210
+12,sc5,True,Visitors-Alone HRI,146
+12,sc5,True,Visitors-Group 2,43
+20,sc4a,False,Visitors-Alone HRI,117
+20,sc4a,False,Visitors-Group 2,44
+20,sc4a,True,Visitors-Alone HRI,198
+20,sc4a,True,Visitors-Group 2,26
+20,sc4b,False,Visitors-Alone HRI,136
+20,sc4b,False,Visitors-Group 2,36
+20,sc4b,True,Visitors-Alone HRI,234
+20,sc4b,True,Visitors-Group 2,45
+20,sc5,False,Visitors-Alone,128
+20,sc5,False,Visitors-Alone HRI,107
+20,sc5,False,Visitors-Group 2,10
+20,sc5,True,Visitors-Alone,100
+20,sc5,True,Visitors-Alone HRI,123
+20,sc5,True,Visitors-Group 2,20

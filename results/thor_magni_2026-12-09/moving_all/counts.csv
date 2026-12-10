@@ -1,0 +1,57 @@
+horizon,scenario,robot_moving,label,agents
+12,sc3a,False,Carrier- Large Object Follower,53
+12,sc3a,False,Carrier- Large Object Leader,62
+12,sc3a,False,Carrier-Box,35
+12,sc3a,False,Carrier-Bucket,50
+12,sc3a,False,Visitors-Alone,53
+12,sc3a,False,Visitors-Group 2,91
+12,sc3a,False,Visitors-Group 3,5
+12,sc3a,True,Carrier- Large Object Follower,407
+12,sc3a,True,Carrier- Large Object Leader,415
+12,sc3a,True,Carrier-Box,297
+12,sc3a,True,Carrier-Bucket,297
+12,sc3a,True,Visitors-Alone,409
+12,sc3a,True,Visitors-Group 2,299
+12,sc3a,True,Visitors-Group 3,169
+12,sc3b,False,Carrier- Large Object Follower,52
+12,sc3b,False,Carrier- Large Object Leader,85
+12,sc3b,False,Carrier-Box,64
+12,sc3b,False,Carrier-Bucket,73
+12,sc3b,False,Visitors-Alone,105
+12,sc3b,False,Visitors-Group 2,43
+12,sc3b,False,Visitors-Group 3,145
+12,sc3b,True,Carrier- Large Object Follower,280
+12,sc3b,True,Carrier- Large Object Leader,270
+12,sc3b,True,Carrier-Box,310
+12,sc3b,True,Carrier-Bucket,259
+12,sc3b,True,Visitors-Alone,194
+12,sc3b,True,Visitors-Group 2,428
+12,sc3b,True,Visitors-Group 3,196
+20,sc3a,False,Carrier- Large Object Follower,32
+20,sc3a,False,Carrier- Large Object Leader,38
+20,sc3a,False,Carrier-Box,16
+20,sc3a,False,Carrier-Bucket,21
+20,sc3a,False,Visitors-Alone,25
+20,sc3a,False,Visitors-Group 2,52
+20,sc3a,False,Visitors-Group 3,3
+20,sc3a,True,Carrier- Large Object Follower,285
+20,sc3a,True,Carrier- Large Object Leader,287
+20,sc3a,True,Carrier-Box,158
+20,sc3a,True,Carrier-Bucket,174
+20,sc3a,True,Visitors-Alone,203
+20,sc3a,True,Visitors-Group 2,164
+20,sc3a,True,Visitors-Group 3,58
+20,sc3b,False,Carrier- Large Object Follower,35
+20,sc3b,False,Carrier- Large Object Leader,58
+20,sc3b,False,Carrier-Box,29
+20,sc3b,False,Carrier-Bucket,43
+20,sc3b,False,Visitors-Alone,51
+20,sc3b,False,Visitors-Group 2,24
+20,sc3b,False,Visitors-Group 3,69
+20,sc3b,True,Carrier- Large Object Follower,173
+20,sc3b,True,Carrier- Large Object Leader,169
+20,sc3b,True,Carrier-Box,205
+20,sc3b,True,Carrier-Bucket,139
+20,sc3b,True,Visitors-Alone,83
+20,sc3b,True,Visitors-Group 2,235
+20,sc3b,True,Visitors-Group 3,111

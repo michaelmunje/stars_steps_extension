@@ -1,0 +1,346 @@
+# THÖR-MAGNI: does STREAM respond to a moving robot? (D9), 2026-12-09
+
+Branch `thor-magni`, worktree `/scratch/09865/mmunje/stars-thor`. **Status: complete** (zero-shot and fine-tuning
+scaling; every queued request finished with exit code 0, and no log contains a Traceback, KeyError or Error).
+
+**Why this study.** PeRoI (D2, `results/peroi_2026-12-07`) could not show a robot-specific response:
+
+- its stationary robots always stood at the same spot, so the fine-tuned effect turned out to be a landmark effect;
+- it had only 24 min of moving-robot data.
+
+THÖR-MAGNI has what PeRoI lacked: a robot driven among motion-capture-tracked participants, to varied positions.
+
+## Summary
+
+1. **Zero-shot STREAM † and STREAM † v2 do respond to the robot.** With the robot as a graph node, predicted pedestrians
+   keep further from it and overlap it less, compared with the robot left out or replaced by a wrong-place robot.
+   - The measures are: minimum distance to the robot is larger, clearance error is lower and overlap rate is lower.
+   - This holds in all 3 seeds, on every slice (all 2+ windows, moving robot, near < 3 m, near < 2 m).
+   - It also holds for a time-shifted control: the real robot path of the same recording 120 s later, i.e. the right
+     room and motion statistics at the wrong time. This control rules out a landmark explanation.
+   - The response is small. Pedestrians who pass within 2 m of the robot (moving_all) show:
+
+     | | Real | STREAM † v2 | Robot-blind |
+     |---|---|---|---|
+     | Min distance to the robot | 1.44 m | 1.47 m | 1.39 m |
+     | Overlap rate (centre distance < 0.7 m) | 0.2% | 14% | 22% |
+
+   - ADE does not change in a claimable way (|Δ| ≤ 0.016 m, mixed signs).
+2. **Fine-tuning STREAM † v2 on 32 min of THÖR moving-robot data teaches a stronger, position-specific response.**
+   - ft 100% vs its own robot-blind control, pedestrians within 2 m: +0.23 m minimum distance and −14 to −16 points
+     overlap (7% vs 22%).
+   - Against the time-shifted control: +0.21 to +0.24 m minimum distance, and 8 s ADE −0.05 m. Both hold in all 3 seeds.
+   - Time-shifted vs blind: no claim on any metric. A robot node at the wrong time and place is worth nothing.
+   - So the gain is not a landmark effect, unlike PeRoI.
+3. **From scratch (THÖR data only), no robot response is learned at any fraction.** At 100%, seen vs blind, seen vs
+   shift: no claim for clearance or overlap, and its near-robot overlap is 25%.
+   - Pretrained fine-tuning beats scratch at every fraction (10–100%) on ADE, clearance error and overlap, in all 3 seeds.
+   - Scratch needs 50% of the data to match zero-shot STREAM † v2 ADE.
+4. **STREAM is far more accurate than SFM / ORCA / CV here**, zero-shot (8 s ADE, 2+ windows, moving_all):
+
+   | STREAM † v2 | SFM † | ORCA † | CV |
+   |---|---|---|---|
+   | 0.98 | 1.66 | 1.66 | 1.69 |
+
+   SFM/ORCA almost never overlap the robot (0–0.3%), but they overshoot clearance: SFM keeps 1.93 m vs real 1.44 m.
+5. **There are no lone-pedestrian windows.** All 7–9 participants are in the room for the whole recording, so every
+   window has 2+ pedestrians and the D2 lone-node artefact cannot arise. All claims are on 2+ windows.
+
+## Data
+
+### Source
+
+THÖR-MAGNI (Schreiter et al., IJRR 2024, DOI 10.1177/02783649241274794):
+
+- Zenodo record 10554472 (v1.1, `THOR_MAGNI.zip`, 1.1 GB, md5 `b24a07481db6530afb8ecc4d62f7ee15`), licence **CC BY 4.0**.
+- The current v2.0 (record 13865754, 22 GB) adds videos, LiDAR and maps. The motion-capture CSVs used here are the v1.1
+  ones.
+- Downloaded and unzipped to `/scratch/09865/mmunje/datasets_external/thor_magni/zenodo_10554472_v1.1/`.
+- The eye-tracking TSVs were not extracted.
+- All reading was done with `python -I`, by scripts outside that directory.
+
+### Recordings
+
+Qualisys motion capture at 100 Hz, positions in mm, in an indoor lab of about 18 × 7 m. Each recording is about 4 min.
+Participants wear marker helmets (`Helmet_<n>`, with `BODY_ROLES`). The robot is the DARKO platform (`DARKO_Robot`, 7
+markers, extending up to 0.57 m from its centroid).
+
+| Kind | Scenarios | Recordings | Robot | Participants |
+|---|---|---|---|---|
+| **moving** | 3A (differential drive), 3B (omnidirectional) | 16 (4 days × 4), 64 min | Teleoperated among the participants. Median speed 0.15–0.3 m/s (max about 0.6 m/s); 81% of windows have the robot moving > 1 m in 11.2 s. In sc3b_120522_r2 it does not move. | 7–9 per day. Roles: visitors alone or in groups of 2/3, carriers of a bucket, box or large object (a two-person carry) |
+| stationary | 1A, 1B (floor lanes), 2 | 24, 96 min | Parked at the same spot, about (−4.4, −1.2), as an obstacle | Same groups |
+| hri | 4A, 4B, 5 | 12, 49 min | Carries the ARMoD (NAO) mock driver, approaches participants and tells them where to go | 4–5 |
+
+### Conversion (`src/datasets_preprocessing/thor_magni/convert.py`)
+
+Output is in `datasets/thor_magni/` (= `/scratch/09865/mmunje/trajectory_forecasting/datasets/thor_magni`).
+
+**Helmet restoration.**
+- The centroid is reported only when all of a helmet's markers are visible (about 55% of frames).
+- Otherwise it is estimated from the visible markers, each shifted by its offset to the centroid at the nearest fully
+  visible frame. This gives 93–99% coverage.
+- Ghost markers (> 0.4 m from the visible-marker median) are dropped.
+
+**Cleaning.**
+- 0.1 s median bins.
+- Outliers are dropped against running medians: > 0.5 m from a ±1.5 s median, then > 0.3 m from a ±0.5 s median.
+- A ±0.2 s running mean is applied.
+- Positions are interpolated at 0.4 s. Gaps ≤ 1.2 s are bridged.
+- Tracks are split at gaps > 3 s and at jumps > 3 m/s. These come from marker-label swaps between helmets.
+- Pieces shorter than 2 s are dropped.
+- Where two tracks are within 0.15 m of each other (a duplicated helmet), the sample of the shorter track is dropped.
+  This affected 402 steps.
+
+The result: 0.4 s speed median about 1.1 m/s, 90th percentile about 1.45 m/s; 26 of 200k steps are above 2.5 m/s.
+
+**Trips (oracle goals).** Participants stay in the room for the whole recording and walk between 7 goal stations
+(`goals_positions.csv`).
+- Each track is cut once per visit to a station (≥ 2 steps within 1.5 m), at the visit's slowest step.
+- Stops elsewhere, for example yielding to the robot, never cut a trip, so the goal never encodes a response to the
+  robot.
+- Median trip length is 10–13 s. Only 5.7% of moving pedestrians start out heading away from their goal.
+- An earlier stop-based cut gave 29% heading away, which broke SFM/ORCA; it was replaced before any STREAM evaluation.
+
+**Robot.** The robot is the same restored centroid, stored as a separate track (`robot/`, `track_id -1`).
+
+**Obstacles.** Scenario 3 has 2 static obstacles and scenarios 1–2 have 3. Only PNG maps are released. **No model sees
+walls or obstacles.**
+
+**Splits.** By day (= participant group), fixed before any evaluation:
+
+| Days | Role |
+|---|---|
+| 120522 + 130522 | train |
+| 170522 | val |
+| 180522 | test |
+| HRI day 300922 | test only |
+
+Zero-shot results use all recordings of a kind (`moving_all` etc.). Fine-tuning is compared on `moving_test`.
+
+### Windows (`src/simplenavsim/realism/thor.py`)
+
+Windows follow D2's protocol:
+- 8 observed steps, then 8 s simulated.
+- Cohort = participants present at t0; goal = trip end.
+- Scored at 4.8 s / 8 s only with a continuous track that continues past the horizon.
+- The robot must be valid over the whole window; stride 5 (stationary: 10).
+
+| Set | Windows | Scored agents at 4.8 s / 8 s | Within 2 m of the robot at 8 s |
+|---|---|---|---|
+| moving_all | 1,727 | 5,146 / 2,940 | 1,115 |
+| moving_test | 430 | 1,341 / 824 | 332 |
+| stationary_all | 1,314 | 3,803 / 2,086 | 676 |
+| hri_all | 1,139 | 2,213 / 1,324 | 803 |
+
+## Protocol (`simplenavsim/scripts/thor_bench.py`, adapted from `peroi_bench.py`)
+
+### Methods
+
+| Method | How it treats the robot |
+|---|---|
+| **STREAM † v2** (`ep_rft_tsg_v2_s{1,2,3}`) and **STREAM †** (`ep_rft_tsg_s{1,2,3}`) | The robot is node 0, replayed from the recording (D2's `Stars._rollout` hook). 5 rollouts per seed. |
+| `_blind` control | Robot left out of the graph |
+| `_mirror` control | Robot path point-reflected through the crowd centroid |
+| **`_shift`** control (new) | The real robot path of the same recording 120 s later (cyclic, first valid offset in 5 s steps): realistic robot motion in the same room, but not what these people saw. This is the landmark control for a moving robot. |
+| SFM †, ORCA † | ETH/UCY-calibrated. Non-responding robot of radius 0.5 m; `_blind` = robot ignored. |
+| CV | Ignores the robot |
+
+### Metrics
+
+As D2, at 4.8 s and 8 s:
+
+- ADE / FDE.
+- `clr`: minimum centre distance to the real robot. `clr_err` = |predicted − real|.
+- Lateral deviation and its error.
+- **Overlap**: centre distance < 0.7 m (pedestrian 0.2 m + robot 0.5 m). Real pedestrians: 0.2% near the moving robot.
+
+Slices:
+
+- multi (2+ pedestrians; this is every window);
+- moving robot (> 1 m path in the window);
+- near3 / near2 (real minimum distance < 3 / 2 m);
+- sc3a / sc3b;
+- test day.
+
+### Statistics
+
+Paired block bootstrap (blocks of 50 steps within each recording, 2,000 reps). **Claim** = 95% CI excludes 0 with the
+same sign in all 3 training seeds.
+
+Full tables: [tables.md](tables.md) (zero-shot, 4 sets) and [scaling.md](scaling.md) (fine-tuning). Raw outputs:
+`<set>/stats.csv`, `paired.csv`, `counts.csv`. `per_agent.parquet` and the trajectories (`experiments/thor/`) are not
+committed.
+
+![scenes](figures/scenes.png)
+
+## Results: zero-shot (8 s, 2+ pedestrian windows)
+
+### moving_all (64 min, moving robot)
+
+| | ADE all (2,940) | ADE near < 2 m (1,115) | Min distance near < 2 m | Clearance err near < 2 m | Overlap near < 2 m |
+|---|---|---|---|---|---|
+| Real | 0 | 0 | 1.436 | 0 | 0.2% |
+| **STREAM † v2** | **0.978** [0.936, 1.022] | **1.030** | 1.466 | **0.505** | 14.1% |
+| STREAM † v2 robot-blind | 0.974 | 1.026 | 1.386 | 0.548 | 21.6% |
+| STREAM † v2 mirrored | 0.993 | 1.040 | 1.400 | 0.559 | 21.3% |
+| STREAM † v2 time-shifted | 1.002 | 1.058 | 1.411 | 0.552 | 19.8% |
+| STREAM † | 0.995 | 1.047 | 1.459 | 0.526 | 16.0% |
+| SFM † | 1.656 | 1.872 | 1.932 | 0.649 | 0% |
+| SFM † robot-blind | 1.543 | 1.566 | 1.537 | 0.773 | 24.2% |
+| ORCA † | 1.663 | 1.670 | 1.620 | 0.727 | 0.3% |
+| CV | 1.689 | 1.636 | 1.775 | 0.744 | 13.6% |
+
+Paired differences, STREAM † v2 (per seed, 8 s; all meet the claim rule unless noted):
+
+| Comparison | Slice | Min distance | Clearance err | Overlap | ADE |
+|---|---|---|---|---|---|
+| seen − blind | near < 2 m | +0.089 / +0.078 / +0.072 | −0.043 / −0.037 / −0.048 | −0.073 / −0.074 / −0.077 | +0.011 / +0.011 / −0.010 (**no claim**) |
+| seen − blind | moving & near < 2 m | +0.082 / +0.073 / +0.063 | −0.037 / −0.032 / −0.045 | −0.070 / −0.075 / −0.074 | – |
+| seen − time-shifted | near < 2 m | +0.058 / +0.053 / +0.053 | −0.046 / −0.046 / −0.047 | −0.052 / −0.061 / −0.059 | −0.025 / −0.026 / −0.033 (lower) |
+| seen − mirrored | near < 2 m | +0.072 / +0.063 / +0.064 | −0.055 / −0.050 / −0.055 | −0.066 / −0.072 / −0.077 | no claim |
+
+- The same holds on all 2+ windows and on near < 3 m, at 4.8 s too, and for STREAM † (seen − blind, near < 2 m:
+  +0.053 to +0.075 m, overlap −5.5 to −6.3 points).
+- **Time-shifted − blind:** the shifted node pushes pedestrians slightly away (+0.02–0.03 m) and **raises ADE**
+  (+0.02 to +0.04 m near the robot, all seeds). A robot node at the wrong place costs accuracy; at the right place it
+  does not.
+- **v2 vs STREAM †:** v2 overlaps the robot less (near < 2 m: −1.3 to −2.2 points, all seeds). ADE has a claim only at
+  4.8 s (−0.003 to −0.017).
+
+**Reading.**
+- Zero-shot STREAM's prediction depends on where the moving robot actually is, in the direction of real pedestrians:
+  more clearance and fewer overlaps. Clearance error improves.
+- The response is weak. Real pedestrians almost never come within 0.7 m of the robot's centre (0.2%), while STREAM † v2
+  still does in 14% of near-robot cases.
+- STREAM treats the robot like a pedestrian it can pass close to. The robot's 0.5 m footprint is larger than a person's.
+- ADE barely moves, because the robot affects few steps of few agents.
+
+### stationary_all (parked robot) and hri_all (robot approaches and talks to participants)
+
+| Set | ADE: v2 vs blind (8 s, 2+) | Near < 2 m: min distance | Near < 2 m: overlap |
+|---|---|---|---|
+| stationary | no claim at 8 s; 4.8 s −0.005 to −0.007 (lower, all seeds) | +0.11 to +0.16 m | 6.7% vs 16.5%; real 0.7% |
+| **hri** | **−0.060 to −0.078** (lower, all seeds); near < 2 m −0.11 to −0.14 | – | – |
+
+- **Stationary:** the same direction of response as for the moving robot.
+- **HRI:** seeing the robot clearly helps ADE. In HRI, participants walk up to the robot and wait by it. A node there
+  keeps STREAM's pedestrians near it instead of drifting (in the blind run the predicted pedestrians move on).
+- In all sets STREAM † v2 is far more accurate than SFM/ORCA/CV (8 s ADE −0.31 to −0.79 m, all seeds) and overlaps the
+  robot more than they do.
+
+## Results: fine-tuning scaling (moving_test, held-out day 180522)
+
+### Setup
+
+- **Training data:** `src/datasets_preprocessing/thor_magni/stores.py`, all 20-step windows (stride 1) of the
+  scenario-3 recordings of the train days. 4,668 windows, 32 min.
+- Nested fractions by 50-step blocks (seed 42): 10 / 25 / 50 / 100% = 3.3 / 8.3 / 16.3 / 32.3 min.
+- Validation = val day 170522.
+- The robot is a plain node: replayed, never supervised (D2 found that a robot node type adds nothing).
+
+| Arm | Recipe |
+|---|---|
+| `ft` | STREAM † v2 (`ep_rft_tsg_v2_s*`) + RFT with the **v2 recipe**: D2's RFT (20 × 50 steps, LR 5e-5, closed-loop selection incl. epoch 0) + the overlap hinge (weight 10, r 0.3 m). The hinge is ported from branch model-fixes into `train_stars_ma.py`; it is off by default. |
+| `scr` | Random init, teacher-forced stage A (40 × 50 steps, LR 3e-4), then the same RFT |
+
+- 3 seeds × 4 fractions × 2 arms = 24 runs, all complete.
+- Every `ft` run selected an epoch > 0 (1–19).
+- Controls for the 100% checkpoints: robot-blind, mirrored and time-shifted. Scripts: `runs/thor/ft.sh`,
+  `enqueue_ft.sh`.
+
+### 8 s, 2+ pedestrian windows (824 agents; within 2 m: 332)
+
+| | ADE | Min distance near < 2 m (real 1.408) | Clearance err near < 2 m | Overlap near < 2 m (real 0.6%) |
+|---|---|---|---|---|
+| zero-shot STREAM † v2 | 0.863 [0.791, 0.936] | 1.376 | 0.425 | 14.4% |
+| zero-shot v2 robot-blind / time-shifted | 0.859 / 0.882 | 1.302 / 1.309 | 0.468 / 0.469 | 21.1% / 20.3% |
+| ft 10% | 0.759 | 1.295 | 0.338 | 11.4% |
+| ft 25% | 0.721 | 1.310 | 0.347 | 11.9% |
+| ft 50% | 0.701 | 1.336 | 0.337 | 11.0% |
+| **ft 100%** | **0.699** [0.631, 0.779] | **1.416** | **0.334** | **7.2%** |
+| ft 100% robot-blind | 0.715 | 1.181 | 0.418 | 22.0% |
+| ft 100% mirrored | 0.747 | 1.171 | 0.433 | 23.4% |
+| ft 100% time-shifted | 0.755 | 1.188 | 0.427 | 22.5% |
+| scratch 10 / 25 / 50 / 100% | 1.104 / 0.978 / 0.875 / 0.817 | 1.20 / 1.21 / 1.20 / 1.15 | 0.49 / 0.45 / 0.45 / 0.45 | 26 / 24 / 25 / 25% |
+| scratch 100% blind / mirrored / time-shifted | 0.835 / 0.837 / 0.831 | 1.16 / 1.16 / 1.15 | 0.43 / 0.44 / 0.44 | 25 / 25 / 25% |
+| SFM † / ORCA † / CV | 1.409 / 1.364 / 1.532 | 1.70 / 1.35 / 1.70 | 0.42 / 0.48 / 0.69 | 0 / 0.6 / 14.5% |
+
+### Claims (per seed, 8 s)
+
+**ft vs zero-shot STREAM † v2:**
+- ADE is lower at every fraction: 10% −0.09 / −0.13 / −0.09 m; 100% −0.15 / −0.18 / −0.16 m.
+- Clearance error near the robot is lower from 25%.
+- Overlap near the robot is lower only at 100% (−7 points).
+
+**ft vs scratch:** lower at every fraction on ADE, near-robot clearance error and overlap.
+
+| Fraction | ft − scratch, ADE (m, per seed) |
+|---|---|
+| 10% | −0.34 / −0.35 / −0.35 |
+| 25% | −0.22 / −0.29 / −0.26 |
+| 50% | −0.16 / −0.16 / −0.20 |
+| 100% | −0.11 / −0.13 / −0.11 |
+
+Scratch is worse than zero-shot STREAM † v2 at 10–25% (ADE), has no claim against it at 50–100%, and overlaps the
+robot more at every fraction (+9 to +14 points).
+
+**Is the fine-tuned response robot-specific?** Pedestrians within 2 m of the robot, ft 100%:
+
+| Comparison | Min distance | Clearance err | Overlap | ADE |
+|---|---|---|---|---|
+| seen − blind | +0.240 / +0.241 / +0.225 | −0.073 / −0.091 / −0.088 | −0.146 / −0.155 / −0.143 | no claim (−0.015 to −0.027) |
+| **seen − time-shifted** | +0.241 / +0.231 / +0.213 | −0.096 / −0.097 / −0.086 | −0.166 / −0.149 / −0.142 | **−0.050 / −0.053 / −0.047** (lower) |
+| seen − mirrored | +0.25 / +0.26 / +0.23 | lower | lower | no claim |
+| time-shifted − blind | no claim | no claim | no claim | no claim |
+
+The same holds on the moving & near < 2 m slice. A robot node in the wrong place is worth nothing. The gain needs the
+robot where it actually is, so it is a robot response, not a scene landmark. This is the PeRoI phantom test's opposite
+outcome: there the robot always stood in one place, while here it moves across the room.
+
+**Scratch 100%: no robot response.** Seen − blind and seen − time-shifted have no claim for clearance, clearance error
+or overlap. Its overlap near the robot is 25%, the same as with the robot removed. 32 min of data is not enough to
+learn to avoid the robot from scratch. Pretraining on human crowds provides the avoidance that fine-tuning then
+sharpens.
+
+## Answer
+
+- **Does STREAM respond to a moving robot?** Yes. Zero-shot STREAM † and STREAM † v2 give the robot node more berth
+  than a blind or wrongly placed node, in all 3 seeds. This is the first demonstrable robot-specific response in this
+  project: PeRoI could not show one, but THÖR's moving robot and dense tracked crowd can.
+- **But zero-shot it under-avoids.** Near-robot overlap is 14% vs real 0.2–0.6%, and it does not improve ADE.
+- **Fine-tuning on 32 min of moving-robot data teaches a stronger and robot-specific response.**
+  - The response is about 3× larger in clearance: +0.23 m vs +0.08 m.
+  - Overlap halves to 7%. Minimum distance near the robot matches real (1.42 vs 1.41 m).
+  - The time-shifted control shows it is tied to the robot's true position.
+  - It also cuts ADE by 0.16 m (19%).
+- Pretraining matters. Scratch learns no robot response, and fine-tuning beats scratch at every fraction.
+
+## Caveats
+
+- **One robot, one lab.** The robot is slow (median 0.15–0.3 m/s, teleoperated). Participants knew it was part of the
+  experiment.
+- **No walls or obstacles for any model.** The room has 2–3 obstacles, and part of every model's error is walking
+  around them.
+- **Positions are restored helmet centroids** (head, not body centre). Tracking glitches were removed by the filters
+  above, and some head sway remains.
+- **Oracle goals are trip ends at goal stations.** This differs from ETH/UCY scene exits.
+- **Robot radius 0.5 m** for SFM/ORCA and the overlap threshold, taken from its marker extent. Overlap is a
+  centre-distance proxy.
+- **Fine-tuning test data is a single day** (4 recordings, 332 agents near the robot at 8 s). Zero-shot claims use all
+  16 moving recordings.
+- **Data version.** The v1.1 CSVs were used; v2.0 adds videos and maps but, per its description, the same motion
+  capture.
+
+## Reproduce
+
+```bash
+source /scratch/09865/mmunje/stars-forecasting/.venv/bin/activate; export PYTHONPATH=src:simplenavsim/scripts
+python -I src/datasets_preprocessing/thor_magni/convert.py <unzipped dir> datasets/thor_magni
+python -m datasets_preprocessing.thor_magni.stores
+bash runs/thor/enqueue_eval.sh; bash runs/thor/enqueue_ft.sh; bash runs/thor/keeper.sh   # gpu queue (USE_DEV option)
+python simplenavsim/scripts/thor_bench.py metrics --set moving_all; python simplenavsim/scripts/thor_bench.py stats --set moving_all
+python simplenavsim/scripts/thor_tables.py zeroshot > results/thor_magni_2026-12-09/tables.md
+```
+
+`runs/` is gitignored. The queue scripts are copies of `runs/peroi`'s with a `USE_DEV` file option (one of the at
+most 2 nodes on gpu-dev).
