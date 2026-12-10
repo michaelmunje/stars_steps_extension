@@ -409,7 +409,7 @@ Code: `simplenavsim/scripts/atrium_hard.py`, `longsim/atrium.py` (`hard_route`, 
   * Dense windows, in the top quarter of mean people present. The 241 qualifying test windows come from 9 of the 19 test recordings.
   * Synthetic training uses arrival rates from the top quarter of training recordings.
   * The robot drives a straight route of 7–14 m through a standing group (≥ 2 people standing within 1.5 m) or through the busiest junction, the 2 m cell with the most walking from several directions.
-  * Episodes are 90 s. 10 of 12 sampled test routes pass through a group, against ~40 people present in standard windows.
+  * Episodes are 90 s. In a 12-scene sample, 11 of 12 test routes pass through a group, with 34–90 people per window against 3–82 for standard windows.
 * **Training:** 8 standard + 8 hard synthetic scenes per generation (all 90 s).
 * **Validation:** 36 standard + 36 hard recorded val windows (72).
 * **Hard test:** 72 dense test windows, 90 s. The standard test (60 windows, 60 s) is unchanged.
@@ -452,7 +452,7 @@ On Replay-recorded (hard), J is 0.471 (Replay hard), 0.525 (STREAM v2 hard), 0.4
    * STREAM v2-trained has fewer Replay-recorded collisions than Replay-trained: −2.8 pp pooled (+1.4 / +5.6 / +1.4 for Replay minus STREAM).
    * J is tied: Replay-hard − STREAM-hard held-out ΔJ +0.005 [−0.017, +0.029].
 3. **Standard test:** hard-mix training raises held-out success for every STREAM row in all 3 seeds, by +1.8 to +3.3 pp. J differences are not seed-consistent.
-4. **rf + sp10 standard rows (now 3 seeds):** higher success than the ORCA- and SFM-trained rows on held-out crowds in all seeds, on both tests (+2.1 to +3.2 pp). J against the warm start is not seed-consistent (+0.016 [−0.003, +0.035], standard).
+4. **rf + sp10 standard rows (now 3 seeds):** higher held-out success in all seeds than the ORCA-trained row (standard test +3.2 pp) and the SFM-trained row (standard +2.1 pp, hard +3.2 pp). J against the warm start is not seed-consistent (+0.016 [−0.003, +0.035], standard).
 5. **No claim among the STREAM variants** (v2 vs rf + sp10 vs rfmix + sp10). rfmix + sp10 has the highest pooled hard held-out J (0.574), but not consistently across seeds.
 6. **`atriumhardfinal` (final mean, no selection) is unstable** for STREAM v2 and rfmix seed 2 (J −0.21 / −0.26 on the hard test). The 72-window validation selection matters.
 
