@@ -387,7 +387,13 @@ Code: `simplenavsim/scripts/atrium_policies.py`, queue `runs/long_episodes/enque
   * a larger budget or harder atrium scenes (denser windows, longer episodes, robot routes through standing groups);
   * a larger validation set;
   * the stall fix in the training crowd (D7's rf + adapter).
-* RF_SP10_TRAIN_PLACEHOLDER
+* **One extra training row: rf + sp10** (D7's recommended simulator: `mf_rf_last_s1` with the delayed preferred-speed adapter, patience 10; seed 0 only, same budget and warm start `cmaes_stream_s0`).
+  * The validated policy is the generation-30 CMA-ES mean (val J 0.777 vs 0.680 for the warm start).
+  * On the 4 training crowds, all of them held out for this row: J 0.761 [0.695, 0.827], 100 % success, 0 collisions. On Replay-recorded: J 0.772, 100 % success.
+  * Against its warm start: ΔJ +0.022 [−0.006, +0.055], success +2.1 pp [0, +4.5], path efficiency +0.022 [+0.002, +0.040].
+  * It is the only atrium-trained row whose validated policy improved on the warm start in every crowd it was tested in. It is on par with the best (Replay-trained) policies.
+  * This is one seed: not a claim.
+  * The final CMA-ES mean (no selection) is not better than the warm start (ΔJ −0.011 [−0.048, +0.026]).
 
 ## 7. Limitations
 

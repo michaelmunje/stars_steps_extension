@@ -479,3 +479,27 @@ matrix_stream_v2 - matrix_replay,pooled,"orca,sfm",collision,0.00277777777777777
 matrix_stream_v2 - matrix_replay,pooled,"orca,sfm",normalized_time,0.009824074225293267,-0.0016684025173196004,0.02239759566067758
 matrix_stream_v2 - matrix_replay,pooled,"orca,sfm",path_efficiency,-0.008204542514350675,-0.02235594842435613,0.006109673683934017
 matrix_stream_v2 - matrix_replay,pooled,"orca,sfm",intimate_violation_rate,0.01299270008328474,0.005142491483899598,0.024887557733308925
+atrium_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",objective,0.02187487439562878,-0.005793985677795482,0.05459591373429907
+atrium_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",success,0.020833333333333332,0.0,0.044783765598238275
+atrium_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",collision,-0.004166666666666667,-0.013888888888888888,0.0
+atrium_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",normalized_time,-0.026097220989565056,-0.0432516848771996,-0.010137309185934798
+atrium_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",path_efficiency,0.022169583911697068,0.0015875091550012247,0.040316838412706155
+atrium_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",intimate_violation_rate,0.008082238701172171,0.0029490495626072763,0.014446656085649793
+atrium_rf_sp10 - atrium_stream_v2,0,"stream_v2,orca,sfm,replay",objective,0.021823825997610895,-0.005506716438013526,0.05430840140060379
+atrium_rf_sp10 - atrium_stream_v2,0,"stream_v2,orca,sfm,replay",success,0.020833333333333332,0.0,0.044783765598238275
+atrium_rf_sp10 - atrium_stream_v2,0,"stream_v2,orca,sfm,replay",collision,-0.004166666666666667,-0.013888888888888888,0.0
+atrium_rf_sp10 - atrium_stream_v2,0,"stream_v2,orca,sfm,replay",normalized_time,-0.026083332238097987,-0.0432516848771996,-0.010122263038512137
+atrium_rf_sp10 - atrium_stream_v2,0,"stream_v2,orca,sfm,replay",path_efficiency,0.022150110577543576,0.0015757376299697524,0.04029185578003927
+atrium_rf_sp10 - atrium_stream_v2,0,"stream_v2,orca,sfm,replay",intimate_violation_rate,0.008079147300062078,0.002945525559769513,0.014446576135621085
+atriumfinal_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",objective,-0.010624271755417181,-0.0482764595856757,0.02613496980308712
+atriumfinal_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",success,0.008333333333333333,-0.01639344262295082,0.03630218216318779
+atriumfinal_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",collision,0.0,-0.0125,0.0125
+atriumfinal_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",normalized_time,-0.004909720706442984,-0.021028645101727708,0.011879188396638722
+atriumfinal_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",path_efficiency,-0.00241170823574066,-0.021356374067009264,0.012925821415349847
+atriumfinal_rf_sp10 - matrix_stream (warm start),0,"stream_v2,orca,sfm,replay",intimate_violation_rate,-0.00573643904644996,-0.018158758729235308,0.003505517427682892
+atriumfinal_rf_sp10 - atriumfinal_stream_v2,0,"stream_v2,orca,sfm,replay",objective,-0.023476628648738063,-0.06134703669908709,0.005249259869854617
+atriumfinal_rf_sp10 - atriumfinal_stream_v2,0,"stream_v2,orca,sfm,replay",success,-0.004166666666666667,-0.013392857142857142,0.0
+atriumfinal_rf_sp10 - atriumfinal_stream_v2,0,"stream_v2,orca,sfm,replay",collision,0.004166666666666667,0.0,0.013392857142857142
+atriumfinal_rf_sp10 - atriumfinal_stream_v2,0,"stream_v2,orca,sfm,replay",normalized_time,0.001194445788860323,-0.007090957985100799,0.011193552414339879
+atriumfinal_rf_sp10 - atriumfinal_stream_v2,0,"stream_v2,orca,sfm,replay",path_efficiency,-0.0009684278319279418,-0.0173286965826696,0.013068102718427715
+atriumfinal_rf_sp10 - atriumfinal_stream_v2,0,"stream_v2,orca,sfm,replay",intimate_violation_rate,0.0129896753525827,0.005547908801543699,0.021239723505905143
