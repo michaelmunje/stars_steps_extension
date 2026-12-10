@@ -47,7 +47,14 @@ import atrium_cmaes as AC                                                # noqa:
 OUT = Path(os.environ.get("ATRIUM_POLICIES_OUT", ROOT / "runs/long_episodes/atrium_policies"))
 RESULTS = ROOT / "docs/results/long_episodes_2026-12-07"
 CROWDS = {"stream_v2": "stream_v2_s1", "orca": "orca", "sfm": "sfm", "replay": "replay"}   # label -> make_crowd
-MATRIX = {"stream_v2": "stream", "orca": "orca", "sfm": "social_force", "replay": "replay"}  # label -> matrix sim
+# evaluation-only crowds (not training crowds, not in held-out averages): D7's realism-first STREAM (rf), without
+# and with its test-time preferred-speed adapter (patience 0 = immediate, 5 = after 5 slow re-forecasts)
+EXTRA = {"rf": "stream_rf_s1", "rf_sp": "streamsp_stream_rf_s1", "rf_sp5": "streamsp5_stream_rf_s1",
+         "rf_sp10": "streamsp10_stream_rf_s1"}   # rf_sp10 = D7's recommended simulator (rf + delayed adapter, N = 10)
+EXTRA_TRAIN = {"rf_sp10": (0,)}   # extra training row(s): crowd -> seeds (warm start: the matrix STREAM policy)
+ALL = {**CROWDS, **EXTRA}
+MATRIX = {"stream_v2": "stream", "orca": "orca", "sfm": "social_force", "replay": "replay",
+          "rf_sp10": "stream"}  # label -> matrix sim (warm start)
 SEEDS = (0, 1, 2)
 METRICS = ("objective", "success", "collision", "timeout", "normalized_time", "time_to_goal", "path_efficiency",
            "SPL", "intimate_violation_rate", "personal_violation_rate", "disruption_local")
@@ -59,7 +66,7 @@ def run_dir(crowd: str, seed: int) -> Path:
 
 def cmd_train(args):
     device = AC.device_of(args.device)
-    config, env, controller, evaluator = AC.setup(CROWDS[args.crowd], device, args.max_envs)
+    config, env, controller, evaluator = AC.setup(ALL[args.crowd], device, args.max_envs)
     cfg = cmaes_config(config, seed=args.seed, num_generations=args.generations, population_size=args.population,
                        train_per_kind=args.train_scenes, val_per_kind=args.val_scenes, kinds=["atrium"],
                        duration=args.duration, validate_every=args.validate_every, train_refresh_every=args.refresh)
@@ -67,7 +74,7 @@ def cmd_train(args):
     cfg.initial = {**cfg.initial, **{k: v for k, v in load_policy_file(warm)[1].items() if k in cfg.optimize}}
     out = run_dir(args.crowd, args.seed)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "setup.json").write_text(json.dumps({"crowd": CROWDS[args.crowd], "warm_start": str(warm), **vars(cfg)},
+    (out / "setup.json").write_text(json.dumps({"crowd": ALL[args.crowd], "warm_start": str(warm), **vars(cfg)},
                                                indent=1, default=str))
     print(f"train {args.crowd} s{args.seed} warm start {warm.parent.name} -> {out}", flush=True)
     summary = CMAESTrainer(cfg, evaluator, out).run(resume=True)
@@ -89,6 +96,14 @@ def policy_set(controller, which: str, device) -> dict[str, dict]:
                 last = [json.loads(x) for x in (run_dir(crowd, s) / "generations.jsonl").read_text().splitlines()]
                 last = [r for r in last if r["kind"] == "train"][-1]
                 out[f"atriumfinal_{crowd}_s{s}"] = {**controller.default_parameters(), **last["mean_parameters"]}
+    for crowd, seeds_x in EXTRA_TRAIN.items():
+        for s in seeds_x:
+            if (run_dir(crowd, s) / "DONE").exists():
+                best = run_dir(crowd, s) / "best_policy.yaml"
+                out[f"atrium_{crowd}_s{s}"] = {**controller.default_parameters(), **load_policy_file(best)[1]}
+                last = [json.loads(x) for x in (run_dir(crowd, s) / "generations.jsonl").read_text().splitlines()]
+                last = [r for r in last if r["kind"] == "train"][-1]
+                out[f"atriumfinal_{crowd}_s{s}"] = {**controller.default_parameters(), **last["mean_parameters"]}
     return out
 
 
@@ -96,7 +111,7 @@ def cmd_eval(args):
     import pandas as pd
     from simplenavsim.policy_matrix.common import metrics_for
     device = AC.device_of(args.device)
-    config, env, controller, evaluator = AC.setup(CROWDS[args.crowd], device, args.max_envs)
+    config, env, controller, evaluator = AC.setup(ALL[args.crowd], device, args.max_envs)
     path = OUT / "eval" / f"{args.crowd}.csv.gz"
     path.parent.mkdir(parents=True, exist_ok=True)
     done = set(pd.read_csv(path).policy.unique()) if path.exists() else set()
@@ -156,7 +171,8 @@ def family(policy: str):
 def cmd_report(args):
     import pandas as pd
     ev = pd.concat([pd.read_csv(p) for p in sorted((OUT / "eval").glob("*.csv.gz"))])
-    ev["timeout_time"] = ev["normalized_time"]
+    extra = ev[ev.crowd.isin(EXTRA)]
+    ev = ev[ev.crowd.isin(CROWDS)]
     tables = RESULTS / "tables"
     tables.mkdir(parents=True, exist_ok=True)
     ev.to_csv(tables / "atrium_policies_per_episode.csv.gz", index=False)
@@ -167,14 +183,44 @@ def cmd_report(args):
         for k in keys:
             est, lo, hi = boot({r: gg[k].to_numpy() for r, gg in g.groupby("recording")})
             rows.append({"policy": policy, "eval_crowd": crowd, "metric": k, "value": est, "lo": lo, "hi": hi})
+    for (crowd, policy), g in extra.groupby(["crowd", "policy"]):
+        for k in keys:
+            est, lo, hi = boot({r: gg[k].to_numpy() for r, gg in g.groupby("recording")})
+            rows.append({"policy": policy, "eval_crowd": crowd, "metric": k, "value": est, "lo": lo, "hi": hi})
     pd.DataFrame(rows).to_csv(tables / "atrium_policies_levels.csv", index=False)
+    if not extra.empty:   # extra crowds: per training-crowd family, seeds pooled
+        extra = extra.copy()
+        extra["kind"], extra["train_crowd"], extra["seed"] = zip(*extra.policy.map(family))
+        xr = []
+        for (crowd, kind, tc), g in extra.groupby(["crowd", "kind", "train_crowd"], dropna=False):
+            per = g.groupby(["recording", "scene"])[keys].mean().reset_index()
+            for k in keys:
+                est, lo, hi = boot({r: gg[k].to_numpy() for r, gg in per.groupby("recording")})
+                xr.append({"eval_crowd": crowd, "kind": kind, "train_crowd": tc, "metric": k, "value": est,
+                           "lo": lo, "hi": hi})
+        for crowd in extra.crowd.unique():   # STREAM v2-trained minus each other training crowd, per seed + pooled
+            e = extra[extra.crowd == crowd]
+            for kind in ("atrium", "atriumfinal", "matrix"):
+                for other in [c for c in CROWDS if c != "stream_v2"]:
+                    for s_ in list(SEEDS) + ["pooled"]:
+                        ss = SEEDS if s_ == "pooled" else (s_,)
+                        a = e[e.policy.isin([f"{kind}_stream_v2_s{x}" for x in ss])].groupby(["recording", "scene"])[keys].mean()
+                        b = e[e.policy.isin([f"{kind}_{other}_s{x}" for x in ss])].groupby(["recording", "scene"])[keys].mean()
+                        d = (a - b).dropna().reset_index()
+                        if d.empty:
+                            continue
+                        for k in keys:
+                            est, lo, hi = boot({r: gg[k].to_numpy() for r, gg in d.groupby("recording")})
+                            xr.append({"eval_crowd": crowd, "kind": "paired", "train_crowd": f"{kind}_stream_v2 - {kind}_{other}",
+                                       "seed": str(s_), "metric": k, "value": est, "lo": lo, "hi": hi})
+        pd.DataFrame(xr).to_csv(tables / "atrium_policies_extra_crowds.csv", index=False)
     # 2) held-out-crowd averages per training crowd (atrium and matrix families), pooled over seeds:
     #    per scene, average over the eval crowds != training crowd (and the seed's policies), then bootstrap
     rows = []
     ev["kind"], ev["train_crowd"], ev["seed"] = zip(*ev.policy.map(family))
     crowds = list(CROWDS)
     for kind in ("atrium", "atriumfinal", "matrix"):
-        for tc in crowds:
+        for tc in crowds + list(EXTRA_TRAIN):
             g = ev[(ev.kind == kind) & (ev.train_crowd == tc) & (ev.crowd != tc)]
             if g.empty:
                 continue
@@ -254,6 +300,10 @@ def cmd_report(args):
         if len(ss) > 1:
             paired([f"atrium_stream_v2_s{s}" for s in ss], [f"atrium_{other}_s{s}" for s in ss],
                    f"atrium_stream_v2 - atrium_{other}", "pooled", evset)
+    for kind in ("atrium", "atriumfinal"):   # the rf + sp10-trained row (seed 0): vs its warm start and vs STREAM v2
+        if have(f"{kind}_rf_sp10_s0"):
+            paired([f"{kind}_rf_sp10_s0"], ["matrix_stream_v2_s0"], f"{kind}_rf_sp10 - matrix_stream (warm start)", "0", crowds)
+            paired([f"{kind}_rf_sp10_s0"], [f"{kind}_stream_v2_s0"], f"{kind}_rf_sp10 - {kind}_stream_v2", "0", crowds)
     pd.DataFrame(rows).to_csv(tables / "atrium_policies_paired.csv", index=False)
     # 4) training curves / timing
     gens = []
@@ -276,7 +326,7 @@ def main():
     sub = parser.add_subparsers(dest="cmd", required=True)
     for name, fn in (("train", cmd_train), ("eval", cmd_eval), ("report", cmd_report)):
         p = sub.add_parser(name)
-        p.add_argument("--crowd", choices=list(CROWDS), default="stream_v2")
+        p.add_argument("--crowd", choices=list(ALL), default="stream_v2")
         p.add_argument("--seed", type=int, default=0)
         p.add_argument("--device", default="auto")
         p.add_argument("--max-envs", type=int, default=4096)

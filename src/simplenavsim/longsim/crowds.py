@@ -36,7 +36,8 @@ from simplenavsim.core.state import PedestrianState
 
 RUNS = "experiments/stars_ma/runs/{run}/checkpoints/best.pt"
 STREAM_RUNS = {"stream": "ep_rft_tsg_s{k}", "stream_map": "fp_rft_map_s{k}", "stream_nomap": "fp_rft_nomap_s{k}",
-               "stream_nogoal": "ep_rft_ts_s{k}", "stream_v2": "ep_rft_tsg_v2_s{k}"}
+               "stream_nogoal": "ep_rft_ts_s{k}", "stream_v2": "ep_rft_tsg_v2_s{k}",
+               "stream_rf": "mf_rf_last_s{k}"}   # D7 realism-first (overlap + speed + energy score)
 WARMUP_STEPS = 32           # 3.2 s at dt = 0.1
 MAX_OVERRUN, STATIONARY_OVERRUN, ARRIVAL = 10.0, 0.0, 0.3
 SPAWN_CLEAR, HANDOVER = 1.0, 1.0
@@ -154,7 +155,57 @@ def _long_stream_class():
     return LongStream
 
 
+def _speed_class(cls):
+    """STREAM + D7's test-time preferred-speed adapter (``realism.speed_adapter``; ported from model-fixes
+    ``mf_long.py``): every 0.4 s re-forecast target of a model-driven walker is passed through ``adapt``."""
+    from simplenavsim.realism import speed_adapter as SA
+
+    class SpeedStream(cls):
+        sp_patience = 0
+
+        def _forecast(self, batch, robot, robot_present):
+            target = super()._forecast(batch, robot, robot_present)
+            if not self.buffer:
+                return target
+            cur = self.buffer[-1][0].to(target.device).double()
+            if getattr(self, "_sp_prev", None) is None or self._sp_prev.shape != cur.shape:
+                self._sp_sum = torch.zeros(cur.shape[:2], dtype=torch.float64)
+                self._sp_n = torch.zeros(cur.shape[:2], dtype=torch.float64)
+            else:
+                ok = self.buffer[-1][1].cpu() & self._sp_act
+                sp = torch.linalg.norm((cur - self._sp_prev).cpu(), dim=-1) / SA.DT
+                w = ok & (sp > SA.WALK) & (sp < 3.0)
+                self._sp_sum += torch.where(w, sp, torch.zeros_like(sp))
+                self._sp_n += w.double()
+            self._sp_prev, self._sp_act = cur.clone(), self.buffer[-1][1].cpu().clone()
+            pref = (self._sp_sum / self._sp_n.clamp(min=1)).where(self._sp_n > 0, torch.zeros_like(self._sp_sum))
+            driven = (self._model_driven > 0) & ~self.stationary
+            if getattr(self, "_sp_slow", None) is None or self._sp_slow.shape != cur.shape[:2]:
+                self._sp_slow = torch.zeros(cur.shape[:2], dtype=torch.long)
+            new, _ = SA.adapt(cur, target.double(), self.goal.double().to(target.device), pref.to(target.device),
+                              driven.to(target.device), slow=self._sp_slow, patience=self.sp_patience)
+            return new.to(target.dtype)
+
+        def reset(self, batch):
+            self._sp_prev = self._sp_slow = None
+            return super().reset(batch)
+
+    return SpeedStream
+
+
 def make_crowd(name: str, device="cpu", seed: int = 0, slots: int = 512, robot_aware: bool = True):
+    """``streamsp<N>_<stream name>``: the same STREAM crowd + D7's preferred-speed adapter with patience N."""
+    import re
+    m = re.match(r"streamsp(\d*)_", name)
+    if m:
+        model = make_crowd(name[m.end():], device, seed, slots, robot_aware)
+        model.__class__ = _speed_class(type(model))
+        model.sp_patience = int(m.group(1) or 0)
+        return model
+    return _make_crowd(name, device, seed, slots, robot_aware)
+
+
+def _make_crowd(name: str, device="cpu", seed: int = 0, slots: int = 512, robot_aware: bool = True):
     """``replay`` | ``sfm`` | ``orca`` | ``stream_s<k>`` (STREAM-dagger, all data) | ``stream_map_s<k>`` (STEPS-only
     with the floor plan) | ``stream_nomap_s<k>`` (its no-map control) | ``stream_nogoal_s<k>``.
     ``robot_aware``: delayed entry / early hand-over near the robot (``RobotAwareEntry``)."""

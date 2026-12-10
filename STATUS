@@ -1,1 +1,1 @@
-D5b atrium policies: seed 0 done + evaluated (checkpoint); seeds 1-2 training — 2026-12-09 22:38
+D5b: 3-seed atrium policies done; rf / rf+speed-adapter eval columns and one CMA-ES row in rf+sp10 running — 2026-12-10 00:04

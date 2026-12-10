@@ -236,3 +236,13 @@ def test_robot_aware_entry_stream():
     assert bool(model.delayed[0, 0]) and bool(model.early[0, 1])
     k = int(torch.nonzero(run.ped_active[0, 0])[0])
     assert float(torch.linalg.norm(run.ped_pos[0, 0, k])) >= 0.99
+
+
+@pytest.mark.skipif(not (ROOT / C.RUNS.format(run="mf_rf_last_s1")).exists(), reason="rf checkpoint missing")
+def test_speed_adapter_crowd_runs():
+    batch = _crossing_scene()
+    plain = rollout(LightweightEnv(C.make_crowd("stream_rf_s1", slots=64)), batch, None, None, robot_present=False)
+    model = C.make_crowd("streamsp5_stream_rf_s1", slots=64)
+    assert model.sp_patience == 5 and type(model).__name__ == "SpeedStream"
+    run = rollout(LightweightEnv(model), batch, None, None, robot_present=False)
+    assert run.ped_pos.shape == plain.ped_pos.shape and torch.isfinite(run.ped_pos).all()
