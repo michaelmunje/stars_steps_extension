@@ -4,7 +4,7 @@
 #SBATCH --account=IRI26025
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --time=01:00:00
+#SBATCH --time=02:00:00
 #SBATCH --signal=B:USR1@150
 #SBATCH --job-name=le_run
 #SBATCH --output=runs/long_episodes/logs/node-%j.out

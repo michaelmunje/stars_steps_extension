@@ -11,7 +11,7 @@ for c in stream_v2 orca sfm replay; do
   req g0_train_${c}_s0 "$P train --crowd $c --seed 0 --device cuda"; s0+=($A/cmaes_atrium_${c}_s0/DONE)
 done
 for c in stream_v2 orca sfm replay; do
-  req g1_eval0_$c "$P eval --crowd $c --policies seed0 --max-envs 1024 --device cuda && touch $M/ap_eval0_$c" "${s0[@]}"
+  req g1_eval0_$c "$P eval --crowd $c --policies seed0 --max-envs 1024 --device cuda && touch $M/ap_eval0_$c $M/ap_eval0f_$c" "${s0[@]}"
 done
 req g2_report0 "$P report && touch $M/ap_report0" $M/ap_eval0_stream_v2 $M/ap_eval0_orca $M/ap_eval0_sfm $M/ap_eval0_replay
 for s in 1 2; do for c in stream_v2 orca sfm replay; do

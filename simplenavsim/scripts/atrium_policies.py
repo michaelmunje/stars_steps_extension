@@ -85,6 +85,10 @@ def policy_set(controller, which: str, device) -> dict[str, dict]:
             best = run_dir(crowd, s) / "best_policy.yaml"
             if (run_dir(crowd, s) / "DONE").exists():
                 out[f"atrium_{crowd}_s{s}"] = {**controller.default_parameters(), **load_policy_file(best)[1]}
+                # the final CMA-ES mean (no validation selection): what atrium training itself produced
+                last = [json.loads(x) for x in (run_dir(crowd, s) / "generations.jsonl").read_text().splitlines()]
+                last = [r for r in last if r["kind"] == "train"][-1]
+                out[f"atriumfinal_{crowd}_s{s}"] = {**controller.default_parameters(), **last["mean_parameters"]}
     return out
 
 
@@ -169,7 +173,7 @@ def cmd_report(args):
     rows = []
     ev["kind"], ev["train_crowd"], ev["seed"] = zip(*ev.policy.map(family))
     crowds = list(CROWDS)
-    for kind in ("atrium", "matrix"):
+    for kind in ("atrium", "atriumfinal", "matrix"):
         for tc in crowds:
             g = ev[(ev.kind == kind) & (ev.train_crowd == tc) & (ev.crowd != tc)]
             if g.empty:
@@ -220,7 +224,25 @@ def cmd_report(args):
         if len(ss) > 1:
             paired([f"atrium_{tc}_s{s}" for s in ss], [f"matrix_{tc}_s{s}" for s in ss], f"atrium_{tc} - matrix_{tc}",
                    "pooled", held)
-    for other in crowds[1:]:
+        for s in SEEDS:
+            if have(f"atriumfinal_{tc}_s{s}"):
+                paired([f"atriumfinal_{tc}_s{s}"], [f"matrix_{tc}_s{s}"], f"atriumfinal_{tc} - matrix_{tc}", str(s), held)
+                paired([f"atriumfinal_{tc}_s{s}"], [f"matrix_{tc}_s{s}"], f"atriumfinal_{tc} - matrix_{tc}", str(s), [tc])
+        ss = [s for s in SEEDS if have(f"atriumfinal_{tc}_s{s}")]
+        if len(ss) > 1:
+            paired([f"atriumfinal_{tc}_s{s}" for s in ss], [f"matrix_{tc}_s{s}" for s in ss],
+                   f"atriumfinal_{tc} - matrix_{tc}", "pooled", held)
+    for kind in ("atrium", "atriumfinal", "matrix"):
+        for other in crowds[1:]:
+            evset = [c for c in crowds if c not in ("stream_v2", other)]
+            ss = [s for s in SEEDS if have(f"{kind}_stream_v2_s{s}") and have(f"{kind}_{other}_s{s}")]
+            for s in ss:
+                paired([f"{kind}_stream_v2_s{s}"], [f"{kind}_{other}_s{s}"], f"{kind}_stream_v2 - {kind}_{other}",
+                       str(s), evset)
+            if len(ss) > 1:
+                paired([f"{kind}_stream_v2_s{s}" for s in ss], [f"{kind}_{other}_s{s}" for s in ss],
+                       f"{kind}_stream_v2 - {kind}_{other}", "pooled", evset)
+    for other in []:
         evset = [c for c in crowds if c not in ("stream_v2", other)]
         for s in SEEDS:
             if have(f"atrium_stream_v2_s{s}") and have(f"atrium_{other}_s{s}"):
