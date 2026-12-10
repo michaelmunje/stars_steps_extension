@@ -1,0 +1,12 @@
+# Mix fine-tuning (results/thor_magni_2026-12-09, follow-up "forgetting"): THÖR moving-robot windows (100 %, 4,668)
+# + the original pretraining datasets of STREAM † (four_no_ethucy: 175,538 training windows), weighted so that each
+# side has an equal expected share of training windows (THÖR weight 175538 / 4668 = 37.6). Validation = THÖR val day +
+# the pretraining datasets' val splits.
+datasets:
+  - name: thor_moving
+    store: datasets/thor_magni/stores/moving_f100
+    weight: 37.6
+  - steps
+  - ptdpes
+  - madras
+  - grand_central

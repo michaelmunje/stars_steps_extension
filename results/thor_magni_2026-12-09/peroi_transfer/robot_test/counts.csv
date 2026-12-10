@@ -1,0 +1,13 @@
+horizon,kind,label,agents
+12,moving,attract,13
+12,moving,avoid,42
+12,moving,neutral,26
+12,stationary,attract,67
+12,stationary,avoid,765
+12,stationary,neutral,1610
+20,moving,attract,10
+20,moving,avoid,15
+20,moving,neutral,17
+20,stationary,attract,39
+20,stationary,avoid,339
+20,stationary,neutral,784

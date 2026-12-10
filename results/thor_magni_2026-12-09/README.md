@@ -344,3 +344,70 @@ python simplenavsim/scripts/thor_tables.py zeroshot > results/thor_magni_2026-12
 
 `runs/` is gitignored. The queue scripts are copies of `runs/peroi`'s with a `USE_DEV` file option (one of the at
 most 2 nodes on gpu-dev).
+
+## Follow-up 1: forgetting on human-only crowds (`scorecard/`)
+
+**Setup.**
+- Scorecard: `simplenavsim/scripts/scorecard.py`, copied from branch model-fixes along with the `stream_ck_` method in
+  `paper_bench`.
+- Held-out sets: ETH/UCY (549 windows) and STEPS test (600 windows); 3 seeds × 5 rollouts.
+- Comparison: `thor_ft_f100` vs STREAM † v2 (`ep_rft_tsg_v2`).
+- Tables: `scorecard/forgetting_levels.md` (levels) and `scorecard/forgetting.md` (paired, claim rule).
+
+**Result: forgetting is severe.** Every row below meets the claim rule (all 3 seeds).
+
+| | ETH/UCY v2 | ETH/UCY ft 100% | STEPS v2 | STEPS ft 100% |
+|---|---|---|---|---|
+| ADE 4.8 s | 0.414 | 0.725 | 0.097 | 0.386 |
+| ADE 8 s | 0.708 | **1.444** | 0.124 | **0.744** |
+| ADE 12 s | 1.032 | 2.370 | 0.145 | 1.146 |
+| Speed ratio (sim / real) | 0.92 | **1.55** | 0.41 | **2.77** |
+| Goal reached % | 83.7 | 97.6 | 73.6 | 97.6 |
+| Frozen % | 10.6 | 0.0 | 6.3 | 0.0 |
+| Overlap < 0.2 m % | 4.2 | 5.5 (no claim) | 0.0 | 2.7 (higher) |
+| Group cohesion − real (pp) | +9.0 | −12.8 | +1.3 | −30.0 |
+
+After fine-tuning on THÖR, everyone walks briskly to the goal. That is the lab's behaviour: every participant walks
+goal to goal at about 1.1 m/s. The model has lost slow, standing and group behaviour, so 8 s ADE doubles on ETH/UCY
+and grows sixfold on STEPS. **The THÖR-fine-tuned model must not replace STREAM † v2 as a general crowd simulator.**
+
+Remedy queued: mix fine-tuning (`runs/thor/ft.sh mix`, `configs/stars_ma/thor/mix_f100.yaml`). It uses the same
+recipe as ft on THÖR windows plus STREAM † v2's own pretraining datasets (STEPS, PTDPES, MADRAS, Grand Central). The
+THÖR weight is 37.6, which gives an equal expected share of windows. It is evaluated on moving_test (with controls),
+the scorecard and PeRoI.
+
+## Follow-up 2: transfer to PeRoI (`peroi_transfer/robot_test`, D2's bench and windows)
+
+**Setup.**
+- Tool: `peroi_bench.py` with `PEROI_OUT`, so D2's outputs are untouched.
+- Controls: robot-blind, mirrored, and time-shifted (`peroi.SHIFT_S`).
+- The PeRoI robots are stationary at one spot except for 57 moving-robot windows (33 agents in 2+ windows at 8 s), so
+  the time-shifted control is identical to the real robot on stationary windows. On PeRoI the mirror is the
+  informative control.
+- PeRoI definitions are kept: robot radius 0.3 m, overlap < 0.5 m, near = real clearance < 2 m.
+
+**8 s, 2+ pedestrian windows (1,048 agents; near 117; avoid 302):**
+
+| | ADE | Near: clearance | Near: clearance err | Near: overlap | Avoid: lateral err |
+|---|---|---|---|---|---|
+| Real | 0 | 1.381 | 0 | 5.1% | 0 |
+| STREAM † v2 | 0.933 | 1.400 | 0.195 | 5.6% | 0.654 |
+| STREAM † v2 blind / mirrored | 0.936 / 0.940 | 1.368 / 1.367 | 0.210 / 0.203 | 10.5% / 10.0% | 0.66 |
+| THÖR ft 100% | **0.838** | 1.520 | 0.225 | 1.5% | 0.592 |
+| THÖR ft 100% blind / mirrored | 0.825 / 0.846 | 1.370 / 1.376 | 0.198 / 0.201 | 9.7% / 8.9% | 0.555 / 0.569 |
+| SFM † / ORCA † | 1.117 / 1.177 | 1.49 / 1.36 | 0.20 / 0.25 | 0.9% / 0% | 0.53 / 0.44 |
+
+**Claims** (all 3 seeds):
+
+- **Zero-shot v2, seen − blind, near the robot:** clearance +0.03 to +0.04 m, overlap −4 to −6 points. The same holds
+  against the mirror. A small but real response, consistent with THÖR.
+- **THÖR-ft, seen − blind and seen − mirror, near the robot:**
+  - Clearance +0.11 to +0.17 m, overlap −6 to −9 points. On "avoid" pedestrians, clearance +0.04 to +0.05 m.
+  - **But lateral-deviation error gets worse:** +0.08 to +0.15 near the robot, +0.03 to +0.05 for avoid pedestrians.
+  - ADE has no claim.
+  - The learned response carries over in direction but overshoots for PeRoI. Its pedestrians pass closer to the robot
+    (real overlap 5%) than THÖR's participants did; the ft model's 1.5% is below real.
+- **THÖR-ft vs v2:** ADE is lower (−0.09 to −0.10 m, all seeds; avoid −0.07 to −0.13), **and it is equally lower
+  robot-blind** (ft blind − v2 blind: −0.10 to −0.12). This gain is not robot-related. It is general adaptation (THÖR
+  taught faster, goal-directed walking, which suits PeRoI's 1.45 m/s pedestrians).
+- **Moving PeRoI robot** (33 agents): no claim for any control.

@@ -35,23 +35,26 @@ from simplenavsim.realism import data as D  # noqa: E402
 from simplenavsim.realism import peroi as P  # noqa: E402
 from simplenavsim.realism import sim as S  # noqa: E402
 
-TRAJ = REPO / "experiments/peroi"
-RESULTS = REPO / "results/peroi_2026-12-07"
+# PEROI_OUT=<tag> writes to experiments/<tag> and results/<tag> instead (thor-magni transfer test:
+# PEROI_OUT=thor_magni_2026-12-09/peroi_transfer, so D2's committed outputs are never touched).
+_OUT = __import__("os").environ.get("PEROI_OUT")
+TRAJ = REPO / (f"experiments/{_OUT}" if _OUT else "experiments/peroi")
+RESULTS = REPO / (f"results/{_OUT}" if _OUT else "results/peroi_2026-12-07")
 RUNS = REPO / "experiments/stars_ma/runs"
 BLOCK, REPS = 50, 2000
 OVERLAP = 0.5            # pedestrian (0.2 m) + robot (0.3 m) radius: centre distance below this = overlap
 NEAR = 2.0               # "near" slice: real minimum clearance to the robot within the horizon < 2 m
 SEEDS = (1, 2, 3)
-BASE = {"stream_goal": "ep_rft_tsg_s{k}", "stream_nogoal": "ep_rft_ts_s{k}"}
+BASE = {"stream_goal": "ep_rft_tsg_s{k}", "stream_nogoal": "ep_rft_ts_s{k}", "stream_v2": "ep_rft_tsg_v2_s{k}"}
 
 
 def parse(method: str):
     """(kind, checkpoint run or None, sees robot)"""
-    mode = lambda g: {"_mirror": "mirror", "_phantom": "phantom", "_phantommirror": "phantom_mirror"}.get(g, not g)
-    m = re.fullmatch(r"(stream_goal|stream_nogoal)(_blind|_mirror|_phantom|_phantommirror)?_s(\d)", method)
+    mode = lambda g: {"_mirror": "mirror", "_shift": "shift", "_phantom": "phantom", "_phantommirror": "phantom_mirror"}.get(g, not g)
+    m = re.fullmatch(r"(stream_goal|stream_nogoal|stream_v2)(_blind|_mirror|_shift|_phantom|_phantommirror)?_s(\d)", method)
     if m:
         return "stream", BASE[m.group(1)].format(k=m.group(3)), mode(m.group(2))
-    m = re.fullmatch(r"run_(.+?)(_blind|_mirror|_phantom|_phantommirror)?_s(\d)", method)
+    m = re.fullmatch(r"run_(.+?)(_blind|_mirror|_shift|_phantom|_phantommirror)?_s(\d)", method)
     if m:
         return "stream", f"{m.group(1)}_s{m.group(3)}", mode(m.group(2))
     return method, None, method in ("sfm", "orca")

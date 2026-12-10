@@ -89,6 +89,19 @@ def ranges(split: str, kinds=("stationary", "moving")) -> list[tuple[str, int, i
     return out
 
 
+SHIFT_S = 120.0   # time-shift control (branch thor-magni): the robot path SHIFT_S later in the same recording
+
+
+def shifted(robot: np.ndarray, span: np.ndarray) -> np.ndarray | None:
+    """Robot positions at ``span`` + the first valid cyclic offset >= SHIFT_S (5 s steps) over the recording, or None."""
+    L = len(robot)
+    for off in range(int(round(SHIFT_S / D.DT)), L - len(span), int(round(5 / D.DT))):
+        idx = (span + off) % L
+        if np.all(np.diff(idx) == 1) and not np.isnan(robot[idx]).any():
+            return robot[idx].copy()
+    return None
+
+
 def windows(pr: PeroiRecording, lo: int, hi: int, *, stride: int, robot: bool) -> list[D.Window]:
     """Windows of ``pr`` whose span lies in [lo, hi) (and, with ``robot``, with the robot valid throughout)."""
     rec = pr.rec
@@ -110,6 +123,8 @@ def windows(pr: PeroiRecording, lo: int, hi: int, *, stride: int, robot: bool) -
         meta = {"kind": pr.kind, "robot_type": pr.robot_type, "labels": np.array([pr.labels[i] for i in ids])}
         if robot:
             meta["robot_obs"], meta["robot_future"] = pr.robot[hist].copy(), pr.robot[fut].copy()
+            sh = shifted(pr.robot, span)
+            meta["robot_shift_obs"], meta["robot_shift_future"] = (sh[:D.OBS], sh[D.OBS:]) if sh is not None else (None, None)
         w = D.Window(f"peroi-{rec.name}-{start}", rec.name, rec.name, start, STEPS, np.array(ids), np.stack(obs), np.stack(ov),
                      np.stack(future), np.stack(fv), np.stack([rec.tracks[i][1][-1] for i in ids]), end,
                      end >= rec.last_step, entry, meta)
@@ -151,9 +166,15 @@ def pad(wins, with_robot) -> tuple[dict, np.ndarray | None]:
     position; its executed steps are overwritten). Returns the inputs and the robot path
     ``[B, STEPS + 1, 2]`` (current position, then the recorded future).
 
+    ``with_robot="shift"`` (control, branch thor-magni): the robot path ``SHIFT_S`` later in the same recording.
     ``with_robot="mirror"`` (control): the robot's whole path is point-reflected through the centroid of the
     pedestrians' last observed positions, so a node with the robot's motion is present at the robot's distance
     from the crowd but at the wrong place."""
+    if isinstance(with_robot, str) and with_robot == "shift":   # time-shifted robot path (no shift found: real path)
+        from dataclasses import replace
+        wins = [replace(w, meta={**w.meta, "robot_obs": w.meta["robot_shift_obs"], "robot_future": w.meta["robot_shift_future"]})
+                if w.meta.get("robot_shift_obs") is not None else w for w in wins]
+        with_robot = True
     x = S.pad(wins)
     if not with_robot:
         return x, None
