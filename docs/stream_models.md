@@ -19,6 +19,10 @@ All models run at 0.4 s steps, read 8-step (3.2 s) histories, and predict 12 ste
 
 `ep_rft_tsg_v2_s{1,2,3}` in [weights-v3](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v3): STREAM† plus 6 RFT epochs with a pairwise overlap hinge (weight 10). Held-out ETH/UCY: overlaps < 0.2 m 8.0 → 4.2 %, close passes < 0.4 m 20.2 → 15.2 % (recorded 15.6 %), stronger reactions to a controlled agent, ADE unchanged. Load exactly like STREAM† (same code, same inputs). Details: `results/model_fixes_2026-12-07/README.md` on branch `model-fixes`.
 
+## STREAM-rf: realism-first simulator (weights-v4)
+
+`mf_rf_last_s{1,2,3}` in [weights-v4](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v4): STREAM† + overlap hinge (10) + speed-distribution term (0.3) + energy score (0.5), 6 RFT epochs. Recommended **for crowd simulation and policy training**, run with the delayed preferred-speed adapter (`PreferredSpeedExecutor(patience=10)`, `src/simplenavsim/realism/speed_adapter.py` on branch `model-fixes`). Versus STREAM†: realistic walking speed (1.05×/1.10× vs 0.92×/0.42×), freezing 2% vs 6–10%, 2.6× rollout diversity, long-episode stalls 26% vs 44% (real 23%), stall bouts 14.5 s vs 82 s (real 14.4 s); cost +5% ETH/UCY / +15% STEPS 8 s ADE. For forecasting benchmarks use v2.
+
 ## Run (closed loop)
 
 Environment: `uv sync` (or `pip install -e .`), then run from the repo root with `PYTHONPATH=src`.
