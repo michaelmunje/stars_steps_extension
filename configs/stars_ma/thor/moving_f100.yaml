@@ -1,0 +1,5 @@
+# THÖR-MAGNI moving-robot (scenario 3) training fraction 100 % of days 120522+130522 (results/thor_magni_2026-12-09;
+# stores built by python -m datasets_preprocessing.thor_magni.stores). Validation = the whole moving-robot val day 170522.
+datasets:
+  - name: thor_moving
+    store: datasets/thor_magni/stores/moving_f100

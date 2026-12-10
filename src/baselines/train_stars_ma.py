@@ -254,6 +254,9 @@ def _parser() -> argparse.ArgumentParser:
     rft.add_argument("--robot-node-type", action="store_true",
                      help="Robot nodes (stores with a robot flag) take node type 0 (STARS's robot slot) instead of human")
     rft.add_argument("--val-batches", type=int, help="Cap validation batches (fixed subset)")
+    rft.add_argument("--rft-overlap-weight", type=float, default=0.0,
+                     help="> 0: pairwise overlap hinge on the executed rollout (branch model-fixes; STREAM † v2 uses 10)")
+    rft.add_argument("--rft-overlap-radius", type=float, default=0.3)
     rft.add_argument("--kl-warmup-epochs", type=int, help="KL weight warm-up epochs (default: the recipe's 10)")
     forecast.add_argument("--collision-radius", type=float, default=0.4,
                           help="Collision hinge distance in metres (pairs closer in the ground truth are allowed "
@@ -491,6 +494,32 @@ def _masked_distance(prediction: torch.Tensor, target: torch.Tensor, valid: torc
     return (error * valid).sum() / valid.sum().clamp(min=1)
 
 
+def overlap_hinge(simulated: torch.Tensor, batch, steps: int, radius: float) -> torch.Tensor:
+    """``relu(r_ij - d_ij(t))`` on executed scene-frame positions ``[N, steps, 2]`` over the graph's edges and both
+    agents' supervised steps; ``r_ij`` = ``radius`` capped at the pair's closest true approach; pairs that look like a
+    walking group in the observation (within 1 m, velocities within 0.3 m/s at the last observed step) are excluded.
+    Normalised per supervised agent-step (ported from branch model-fixes, results/model_fixes_2026-12-07, W1;
+    STREAM † v2 = ep_rft_tsg + this hinge, weight 10, r 0.3 m)."""
+    source, destination = batch.edge_index
+    if not source.numel():
+        return simulated.new_zeros(()).float()
+    with torch.autocast(device_type=simulated.device.type, enabled=False):
+        fv = batch.future_valid[:, :steps]
+        valid = fv[source] & fv[destination]
+        future = torch.nan_to_num(batch.future[:, :steps].float())
+        truth = torch.linalg.norm(future[source] - future[destination], dim=-1)
+        allowed = torch.where(valid, truth, torch.full_like(truth, float("inf"))).min(dim=1, keepdim=True).values
+        obs = batch.obs_xy.float()
+        last, vel = obs[:, -1], (obs[:, -1] - obs[:, -2]) / CANONICAL_DT
+        seen = batch.valid_mask[:, -2:].bool().all(-1)
+        group = (torch.linalg.norm(last[source] - last[destination], dim=-1) < 1.0) \
+            & (torch.linalg.norm(vel[source] - vel[destination], dim=-1) < 0.3) & seen[source] & seen[destination]
+        sim = simulated.float()
+        distance = torch.linalg.norm(sim[source] - sim[destination] + 1e-9, dim=-1)
+        violation = torch.relu(allowed.clamp(max=radius) - distance) * valid * (~group)[:, None]
+        return violation.sum() / fv.sum().clamp(min=1)
+
+
 def collision_loss(local: torch.Tensor, batch, radius: float) -> torch.Tensor:
     """Pairwise hinge ``relu(r_ij - d_ij(t))`` over the graph's edges and both agents' valid future
     steps, for local-frame predictions ``[N, P, 2]``; ``r_ij`` is ``radius`` or, if smaller, the
@@ -577,6 +606,9 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
             gap = (reach(simulated) - reach(torch.nan_to_num(batch.future[:, :steps].float()))).abs()
             fv = batch.future_valid[:, :steps].float()
             losses["rft"] = losses["rft"] + args.rft_speed_weight * (gap * fv).sum() / fv.sum().clamp(min=1)
+        if getattr(args, "rft_overlap_weight", 0.0) > 0:
+            losses["overlap"] = overlap_hinge(simulated, batch, steps, args.rft_overlap_radius)
+            losses["rft"] = losses["rft"] + args.rft_overlap_weight * losses["overlap"]
     if args.rollout_exec_steps:
         # Closed loop: each agent keeps the intent z inferred from its future for the whole rollout.
         rounds = math.ceil(model.prediction_steps / args.rollout_exec_steps)
