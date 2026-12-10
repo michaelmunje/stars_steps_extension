@@ -582,3 +582,101 @@ Claims on ETH/UCY, rfmix vs rf:
 - The ETH/UCY cost should be weighed against the robot response when choosing between rf and rfmix.
 
 For crowd simulation with a robot: use **rfmix + sp10**.
+
+## Follow-up 5: pedestrian–robot overlap hinge in the rfmix fine-tune (vs rfmix)
+
+**Change.** `robot_overlap_hinge` in `train_stars_ma.py` (`--rft-robot-overlap-weight`, radius 0.75 m = pedestrian
+0.25 + robot 0.5). It acts on the executed RFT rollout between every supervised pedestrian and its window's replayed
+robot. The radius is capped at the pair's closest true approach; the robot is never supervised.
+
+**Arms** (all from `mf_rf_last` with the rfmix recipe; matched control = rfmix):
+
+| Arm | Normalisation | Weight | Seeds |
+|---|---|---|---|
+| `ro10`, `ro30` | All supervised pedestrian-steps (diluted by the human-only half of the mix) | 10, 30 | 1–2 (seed 3 was cancelled when the normaliser was changed; ro30 seed 3 is now queued) |
+| `ro300n`, `ro1000n` | Pedestrian-steps of robot windows only (`--rft-robot-overlap-norm robot`) | 300, 1000 | 1–3 |
+
+The ro300n/ro1000n weights were set from the hinge's measured size. At weight 10 the normalised hinge was only about
+4e-5 to 2e-4 per step. Logged per epoch, the weighted term was 0.3–1.3% of the loss for ro300n and 0.6–6% for
+ro1000n; it shrinks as the model learns to keep away from the robot. For ro10 it was ≤ 0.2%.
+
+**Run note.** The ro10/ro30 training runs completed (status complete), but `ft.sh` was edited while they ran and its
+last line failed, so `DONE` was set by hand.
+
+### THÖR moving_test (8 s, 2+ windows; 332 agents within 2 m)
+
+| | ADE | Near: ADE | Near: min distance (real 1.408) | Near: clearance err | Near: overlap (real 0.6%) | Near: lateral err |
+|---|---|---|---|---|---|---|
+| rfmix | 0.730 | 0.724 | 1.312 | 0.369 | 13.4% | 0.561 |
+| ro10 (2 seeds) | 0.725 | 0.729 | 1.374 | 0.345 | 9.0% | 0.581 |
+| **ro30 (2 seeds)** | 0.733 | 0.736 | **1.410** | **0.339** | **5.9%** | 0.573 |
+| ro300n | 0.769 | 0.783 | 1.482 | 0.332 | 3.2% | 0.625 |
+| ro1000n | 0.784 | 0.815 | 1.531 | 0.347 | 2.4% | 0.664 |
+
+All arms keep the robot-specific response: seen − blind and seen − time-shifted are claims on min distance,
+clearance err and overlap. The response grows with the weight; near the robot, seen − blind min distance is +0.25 to
++0.27 m for ro300n.
+
+**vs rfmix:**
+
+| Arm | Overlap | Min distance | ADE | Near: ADE | Lateral err |
+|---|---|---|---|---|---|
+| ro300n (claims) | −9 to −12 points | +0.16 to +0.18 m | +0.02 to +0.05 m (worse) | +0.05 to +0.07 (worse) | no claim |
+| ro1000n (claims) | −10 to −12 points | +0.21 to +0.23 m | +0.04 to +0.07 m (worse) | – | +0.08 to +0.12 (worse) |
+| ro30 (seeds 1–2) | −6 to −8 points | +0.09 to +0.11 m | +0.005 / −0.009 (no effect) | – | – |
+
+- **ro300n** overshoots the min distance. Clearance error has no claim.
+- **ro30** matches the real min distance with no ADE effect in its 2 seeds.
+
+### Forgetting (`scorecard/robot_hinge*.md`, vs rfmix)
+
+**ro300n / ro1000n:**
+- ADE on ETH/UCY and STEPS: no claim.
+- **Pedestrian–pedestrian overlap and close passes on ETH/UCY are lower** (claim): overlap 4.4 → 2.4 / 1.8%, close
+  passes 16.1 → 10.4 / 9.2%.
+- Speed ratio moves toward 1:
+  - ro300n: ETH/UCY 1.17 → 1.13 and STEPS 1.19 → 1.05 (claims).
+  - ro1000n: ETH/UCY 1.16 and STEPS 1.03 (no claim).
+
+**ro30, seeds 1–2:**
+- ETH/UCY ADE at 8 s: +0.013 / +0.036.
+- Pedestrian overlaps and close passes lower.
+- STEPS ADE: −0.001 / −0.005.
+
+### Long episodes (vs rfmix; with sp10 in brackets)
+
+- **ro300n:** no claim.
+- **ro1000n:** no claim; with sp10, mean speed is lower (−0.02 to −0.04 m/s).
+- **ro30 (seeds 1–2):** stalled +3 pp in both seeds.
+
+Stalled %:
+
+| | rfmix | ro300n | ro1000n | ro30 | Real |
+|---|---|---|---|---|---|
+| Without sp10 | 34.7 | 36.1 | 37.0 | 37.4 | 23.0 |
+| With sp10 | 24.0 | 25.6 | 28.1 | 27.2 | 23.0 |
+
+### PeRoI transfer (near 117 agents)
+
+| | Near overlap (real 5.1%) | Min distance (real 1.38) | ADE |
+|---|---|---|---|
+| rfmix | 2.1% | 1.44 | – |
+| ro300n | 0.3% | 1.50 | no claim vs rfmix |
+| ro1000n | 0.1% | 1.52 | no claim vs rfmix |
+
+The penalty pushes PeRoI further past real: those pedestrians pass closer to the robot.
+
+### Verdict
+
+**Neither ro300n nor ro1000n is adopted.**
+- They cut near-robot overlap toward real (13% → 2–3%) and reduce pedestrian overlaps on ETH/UCY.
+- But they **break THÖR ADE** (+0.02 to +0.07 m, claim) and overshoot the real min distance on THÖR and PeRoI.
+
+**The diluted ro30 is the best trade-off so far**, on seeds 1–2:
+- overlap 13% → 6%;
+- min distance equal to real;
+- no ADE effect on THÖR;
+- lower pedestrian overlaps on ETH/UCY;
+- costs: ETH/UCY ADE +0.01–0.04 and long-episode stalls +3 pp.
+
+**Its third seed is queued.** It is adopted only if all 3 seeds agree.
