@@ -54,14 +54,14 @@ def register(stems):
     preferred-speed adapter (``realism.speed_adapter``, applied to every 0.4 s re-forecast target)."""
     C.RUNS = RUNS_ABS
     for stem in stems:
-        base_stem = re.sub(r"^(fx)?(sp\d*[msc]*)?:", "", stem)
+        base_stem = re.sub(r"^(fx)?(sp\d*[msc]*)?(ra\d+)?:", "", stem)
         C.STREAM_RUNS[f"ck_{base_stem}"] = base_stem + "_s{k}"
     L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck",)
     if not getattr(C, "_mf_wrapped", False):
         base = C.make_crowd
 
         def make_crowd(name, *args, **kw):
-            sp = re.match(r"ck(fx)?(sp(\d*)([msc]*))?_", name)
+            sp = re.match(r"ck(fx)?(sp(\d*)([msc]*))?(ra(\d+))?_", name)
             model = base("ck_" + name[sp.end():] if sp else name, *args, **kw)
             cls = type(model)
             if getattr(getattr(model, "model", None), "decoder_recipe", {}).get("hist"):
@@ -74,6 +74,9 @@ def register(stems):
                 model._sp_stat = "median" if "m" in sp.group(4) else "mean"
                 model._sp_scale = 0.9 if "s" in sp.group(4) else 1.0
                 model._sp_near = "c" in sp.group(4)
+            if sp and sp.group(5):   # round 10: optional robot-only ORCA safety layer, trigger distance in cm
+                cls = _robot_avoid_class(cls)
+                model._ra_trigger = int(sp.group(6)) / 100.0
             model.__class__ = cls
             return model
         C.make_crowd, C._mf_wrapped = make_crowd, True
@@ -141,6 +144,51 @@ def _hist_class(cls):
     return HistStreamCrowd
 
 
+def _robot_avoid_class(cls):
+    """Optional simulator safety layer (round 10; not part of STREAM): ORCA applied to pedestrian-robot pairs only.
+    A model-driven pedestrian whose next model-rate position comes within ``_ra_trigger`` m (centre to centre) of the
+    robot's constant-velocity position has its 0.4 s step re-planned by ORCA with the robot as the only neighbour
+    (pedestrian radius 0.15 m as the soft filter, robot time horizon 2 s, 4 sub-steps); pedestrian-pedestrian
+    interaction is untouched. Without a robot it does nothing."""
+    import torch
+    from simplenavsim.pedestrians.orca import OrcaParams, orca_velocities
+    params = OrcaParams(max_neighbors=0, obstacles=False)
+
+    class RobotAvoidStreamCrowd(cls):
+        def step(self, state, batch, k, robot, robot_radius, robot_present):
+            self._ra_radius = float(robot_radius)
+            return super().step(state, batch, k, robot, robot_radius, robot_present)
+
+        def _forecast(self, batch, robot, robot_present):
+            target = super()._forecast(batch, robot, robot_present)
+            if not self.buffer or not bool(robot_present.any()):
+                return target
+            dt = 0.4
+            cur = self.buffer[-1][0].to(target.device).float()
+            rpos = robot.pos.to(target.device).float()
+            rvel = torch.stack([torch.cos(robot.pose[:, 2]), torch.sin(robot.pose[:, 2])], -1).to(target.device).float() \
+                * robot.v.to(target.device).float()[:, None]
+            driven = (self._model_driven > 0).to(target.device)
+            hit = driven & robot_present.to(target.device)[:, None] & \
+                (torch.linalg.norm(target - (rpos + rvel * dt)[:, None], dim=-1) < self._ra_trigger)
+            if not bool(hit.any()):
+                return target
+            pos, pref = cur.double(), ((target - cur) / dt).double()
+            vel = pref.clone()
+            rad = torch.full(hit.shape, 0.15, dtype=torch.float64, device=pos.device)
+            top = (torch.linalg.norm(pref, dim=-1) * 1.3).clamp(min=0.5)
+            rp, rv = rpos.double(), rvel.double()
+            for _ in range(4):
+                vel = orca_velocities(pos, vel, pref, hit, rad, top, dt / 4, params, robot_pos=rp, robot_vel=rv,
+                                      robot_radius=getattr(self, "_ra_radius", 0.3), robot_present=robot_present.to(pos.device))
+                pos = pos + torch.where(hit[..., None], vel, pref) * (dt / 4)
+                rp = rp + rv * (dt / 4)
+            self._ra_fired = getattr(self, "_ra_fired", 0) + int(hit.sum())
+            return torch.where(hit[..., None], pos.to(target.dtype), target)
+
+    return RobotAvoidStreamCrowd
+
+
 def _speed_class(cls):
     import torch
     import importlib.util   # this worktree's adapter (D5's src comes first on sys.path)
@@ -181,8 +229,9 @@ def _speed_class(cls):
 
 def model_name(run: str, k) -> str:
     """``<stem>`` -> ck_<stem>_s<k>; ``sp[N]:<stem>`` -> cksp[N]_<stem>_s<k> (adapter, patience N)."""
-    m = re.match(r"(fx)?(sp\d*[msc]*)?:", run)
-    return (f"ck{m.group(1) or ''}{m.group(2) or ''}_{run[m.end():]}" if m and m.end() > 1 else f"ck_{run}") + f"_s{k}"
+    m = re.match(r"(fx)?(sp\d*[msc]*)?(ra\d+)?:", run)
+    return (f"ck{m.group(1) or ''}{m.group(2) or ''}{m.group(3) or ''}_{run[m.end():]}" if m and m.end() > 1
+            else f"ck_{run}") + f"_s{k}"
 
 
 def link_d5():
