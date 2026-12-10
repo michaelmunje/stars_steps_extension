@@ -356,10 +356,13 @@ class TrajectoryDecoder(nn.Module):
                 raise ValueError("The CVAE decoder needs a latent sample z")
             context = torch.cat([context, z], dim=-1)
         hidden = F.gelu(self.input(context))
-        if self.social is not None and edge_index.numel():
+        # A batch without any edge used to skip the social layer *and its LayerNorm* for every node (a function the
+        # decoder never sees in training). ``always_social`` (ported from branch model-fixes, commit 3c1cf5b; off by
+        # default for reproducibility) runs it anyway, so an isolated node is decoded the same whatever the batch holds.
+        if self.social is not None and (edge_index.numel() or getattr(self, "always_social", False)):
             hidden = self.social_norm(hidden + self.social(hidden, edge_index, edge_attr=edge_emb))
         local = self.rollout_steps(hidden, last_velocity, dt)
-        if self.refine and edge_index.numel():
+        if self.refine and (edge_index.numel() or getattr(self, "always_social", False)):
             if origin is None or heading is None:
                 raise ValueError("Refinement rounds need each node's origin and heading")
             for edge_mlp, conv, norm in zip(self.refine_edge, self.refine_social, self.refine_norm):
@@ -460,7 +463,7 @@ class DiffusionDecoder(nn.Module):
 
     def hidden(self, context: torch.Tensor, edge_index: torch.Tensor, edge_emb: torch.Tensor) -> torch.Tensor:
         hidden = F.gelu(self.input(context))
-        if self.social is not None and edge_index.numel():
+        if self.social is not None and (edge_index.numel() or getattr(self, "always_social", False)):   # see TrajectoryDecoder
             hidden = self.social_norm(hidden + self.social(hidden, edge_index, edge_attr=edge_emb))
         return hidden.float()
 
@@ -474,7 +477,7 @@ class DiffusionDecoder(nn.Module):
         y = self.denoise_in(torch.cat([x, self.time(torch.cat([angle.sin(), angle.cos()], -1)), hidden], -1))
         for i, block in enumerate(self.blocks):
             y = y + block(y)
-            if i < self.joint and edge_index is not None and edge_index.numel():
+            if i < self.joint and edge_index is not None and (edge_index.numel() or getattr(self, "always_social", False)):
                 y = self.denoise_social_norm[i](y + self.denoise_social[i](y, edge_index, edge_attr=edge_emb.float()))
         return self.denoise_out(F.gelu(y))
 

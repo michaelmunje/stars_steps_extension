@@ -61,6 +61,13 @@ def parse(method: str):
 
 
 def make_sim(method: str, device: str, robot_set: bool):
+    # "fx_<method>": STREAM with the decoder's social layer also run for edge-less batches (always_social; branch
+    # model-fixes round 7 found the lone-pedestrian slowdown is the decoder skipping it). Otherwise identical.
+    if method.startswith("fx_"):
+        fn, sees = make_sim(method[3:], device, robot_set)
+        for m in _MODELS[-1:]:
+            m.model.decoder.always_social = True
+        return fn, sees
     cal = PB.calibration()
     sfm_p, (orca_p, orca_r) = S.calibrated(cal["sfm"], "sfm"), S.calibrated(cal["orca"], "orca")
     kind, run, sees = parse(method)
@@ -79,10 +86,14 @@ def make_sim(method: str, device: str, robot_set: bool):
         return lambda x, n, seed, path: S.orca(x, n, params=orca_p, radius=orca_r), False
     if kind == "stream":
         model = S.Stars(RUNS / run / "checkpoints/best.pt", device=device).with_oversample(1)
+        _MODELS.append(model)
         if sees:
             return lambda x, n, seed, path: P.stars_replay(model, x, n, seed, path), sees
         return lambda x, n, seed, path: model(x, n, seed=seed), False
     raise KeyError(method)
+
+
+_MODELS: list = []
 
 
 def simulate(fn, with_robot: bool, wins, seed: int) -> dict:
@@ -100,7 +111,7 @@ def simulate(fn, with_robot: bool, wins, seed: int) -> dict:
 
 
 def stochastic(method: str) -> bool:
-    return parse(method)[0] == "stream"
+    return parse(method.removeprefix("fx_"))[0] == "stream"
 
 
 def cmd_sim(args) -> None:
