@@ -290,6 +290,105 @@ Test, 24 held-out recorded windows (J = matrix objective):
 * The matrix STREAM policy, trained on the standard scenes, transfers to the atrium: 96 % success in both crowds, the highest J, and the lowest intimate-zone violations (2 % vs. 13–21 %).
 * A real atrium training run needs the matrix budget, or a warm start from the matrix weights.
 
+### 6.6 Atrium robot policies (D5b): CMA-ES warm-started from the policy matrix, 4 training crowds × 3 seeds
+
+Code: `simplenavsim/scripts/atrium_policies.py`, queue `runs/long_episodes/enqueue3.sh`. Tables are in `tables/atrium_policies_*.csv`:
+
+* `levels`: every policy in every crowd;
+* `heldout`: held-out-crowd averages and Replay-recorded;
+* `paired`: paired CIs;
+* `extra_crowds`: the rf columns;
+* `training`: per-generation curves and timing.
+
+**Setup.**
+
+* **Training crowds:**
+  * STREAM† v2 `ep_rft_tsg_v2_s1` (overlap hinge; crowd model seed 1);
+  * ORCA;
+  * SFM;
+  * Replay.
+* **Scenes.** All runs use atrium scenes with the robot-aware entry rule (§6.2):
+  * training: synthetic spawning (re-timed STEPS training tracks), 16 scenes per generation, redrawn every 5 generations;
+  * validation: 24 recorded windows from the STEPS val recordings, every 10 generations;
+  * test: the same 60 recorded windows from the test recordings in every crowd, 60-s episodes.
+* **Optimiser.** Matrix CMA-ES (v4 arc planner, 11 weights, matrix objective J) with a reduced budget: population 24 × 60 generations, σ0 = 0.1.
+* **Warm start.** The matrix `cmaes_<sim>_s<seed>` weights of the same seed.
+  * There is no matrix policy trained in STREAM v2, so its warm start is the STREAM† v1 matrix policy. Those rows are labelled `matrix_stream_v2` below.
+* **Seeds.** 0, 1 and 2 for every crowd.
+* **Three policy rows per training crowd:**
+  * `atrium`: the best *validated* candidate. The warm start (generation 0) is a candidate, so this can be the warm start itself.
+  * `atriumfinal`: the final CMA-ES mean, with no validation selection.
+  * `matrix`: the warm start, never trained in the atrium.
+  * The v4 defaults are a reference.
+* **Held-out-crowd average.** As in the policy matrix: for a policy trained in crowd X, the per-scene mean over the eval crowds other than X.
+* **Replay-recorded.** The Replay crowd on recorded windows, i.e. the recorded humans.
+* **Statistics.** 95 % bootstrap CIs over recordings. Paired differences use the same scenes and the same eval crowds.
+* **Claim rule.** The same sign in all 3 seeds.
+* **Cost.** Median 45–70 s per generation: Replay and SFM ~45 s, STREAM v2 and ORCA ~65 s. One 60-generation run takes 45–75 min on one GB200. All 12 runs fitted on 2 nodes in ~4.5 h wall-clock, including queue waits.
+
+**J per eval crowd** (means over 3 seeds × 60 scenes; per-seed CIs in `levels`):
+
+| policy (trained in) | STREAM v2 | ORCA | SFM | Replay-rec. | rf | rf + sp10 |
+|---|---|---|---|---|---|---|
+| matrix STREAM† (v1) | 0.694 | 0.758 | 0.759 | 0.714 | 0.672 | 0.657 |
+| matrix ORCA | 0.681 | 0.780 | 0.757 | 0.722 | 0.682 | 0.658 |
+| matrix SFM | 0.675 | 0.750 | 0.739 | 0.669 | 0.654 | 0.643 |
+| matrix Replay | **0.736** | **0.790** | **0.761** | **0.766** | **0.725** | **0.691** |
+| atrium STREAM v2 (validated) | 0.677 | 0.735 | 0.748 | 0.701 | 0.655 | 0.644 |
+| atrium ORCA | 0.677 | 0.759 | 0.734 | 0.722 | 0.666 | 0.650 |
+| atrium SFM | 0.689 | 0.768 | 0.745 | 0.673 | 0.673 | 0.651 |
+| atrium Replay | 0.707 | 0.781 | 0.757 | 0.733 | 0.692 | 0.643 |
+| atriumfinal STREAM v2 | 0.691 | 0.734 | 0.743 | 0.684 | 0.669 | 0.655 |
+| atriumfinal Replay | 0.720 | 0.781 | 0.751 | 0.751 | 0.697 | 0.661 |
+| v4 defaults | 0.576 | 0.681 | 0.674 | 0.527 | 0.500 | 0.512 |
+
+* Success is 92–100 % everywhere.
+* Collisions are 0–3 %, almost all in Replay-recorded (non-reactive humans). They are 0 in the rf crowds.
+
+**Held-out-crowd averages, 3 seeds pooled** (J / success / collision; `heldout`):
+
+| training crowd | matrix (warm start) | atrium (validated) | atriumfinal |
+|---|---|---|---|
+| STREAM v2 | 0.744 / 97.8 % / 0.6 % | 0.728 / 96.3 % / 0.7 % | 0.721 / 96.3 % / 0.9 % |
+| ORCA | 0.720 / 94.8 % / 0.4 % | 0.711 / 95.6 % / 0.2 % | 0.698 / 94.6 % / 0.4 % |
+| SFM | 0.698 / 95.9 % / 0.6 % | 0.710 / 96.7 % / 0.7 % | 0.691 / 95.0 % / 1.3 % |
+| Replay | **0.762** / 99.4 % / 0 % | **0.748** / 98.7 % / 0 % | **0.750** / 99.4 % / 0 % |
+| v4 defaults (all crowds) | 0.615 / 95.0 % / 1.3 % | | |
+
+**Claims** (same sign in all 3 seeds; per-seed CIs in `paired`):
+
+1. **Atrium training at this budget does not improve on the matrix warm starts.**
+   * Pooled held-out ΔJ against the warm start:
+     * validated rows: STREAM v2 −0.016 [−0.046, +0.013], ORCA −0.009, Replay −0.014, SFM +0.012;
+     * atriumfinal rows: STREAM v2 −0.023, ORCA −0.022, Replay −0.012, SFM −0.007.
+   * No J difference has the same sign in all 3 seeds.
+   * For several seeds (STREAM v2 s0 and s2, ORCA s0, SFM s0), no validated candidate beat the warm start, so `atrium` equals `matrix` exactly.
+   * The only all-seed effect: the SFM-trained atriumfinal policy has higher path efficiency on held-out crowds, +0.024 to +0.033 (CIs exclude 0 in all 3 seeds).
+2. **Crowd ranking.**
+   * Replay-trained policies have the highest held-out J and the highest J on Replay-recorded in every crowd.
+   * The STREAM-trained policies are second.
+   * STREAM v2-trained vs Replay-trained on ORCA + SFM is lower in pooled J (atrium −0.028 [−0.051, −0.004]), but not in all 3 seeds.
+   * STREAM v2-trained vs ORCA- or SFM-trained shows no J difference in all seeds.
+   * Matrix rows:
+     * STREAM-trained is faster than ORCA-trained on SFM + Replay (normalized time −0.032 / −0.015 / −0.032; same sign in all 3 seeds).
+     * STREAM-trained has higher path efficiency than SFM-trained on ORCA + Replay (+0.050 / +0.056 / +0.040; all CIs exclude 0).
+3. **In D7's realism-first crowd rf (with or without the preferred-speed adapter)**, the matrix Replay policy beats the matrix STREAM policy:
+   * rf: ΔJ −0.058 / −0.052 / −0.049 (all CIs exclude 0);
+   * rf + sp5: −0.095 / −0.084 / −0.106;
+   * rf + sp10: −0.030 / −0.043 / −0.027 (one CI excludes 0).
+   * No other training crowd is separated from STREAM v2 in all seeds there.
+   * All policies score 0.04–0.10 lower in rf than in STREAM v2, through time and intimate-zone terms; collisions are 0.
+
+**Interpretation.**
+
+* The matrix weights already generalise to the atrium: 96–99 % success with no atrium training. 60 generations × 16 scenes cannot find a better point than the warm start against 24-scene validation noise (~±0.03 J).
+* The atrium does not reverse the matrix result. Policies trained against recorded people (Replay) transfer best, and STREAM-trained policies are a close second, ahead of ORCA- and SFM-trained ones on most comparisons but not by a seed-consistent margin.
+* A decisive atrium training study would need some combination of:
+  * a larger budget or harder atrium scenes (denser windows, longer episodes, robot routes through standing groups);
+  * a larger validation set;
+  * the stall fix in the training crowd (D7's rf + adapter).
+* RF_SP10_TRAIN_PLACEHOLDER
+
 ## 7. Limitations
 
 * **Route-level goals are the track end.** STEPS tracks fragment (tracker ID switches), so some "exits" are mid-room. All models get the same goals, and the recording has the same fragmentation.

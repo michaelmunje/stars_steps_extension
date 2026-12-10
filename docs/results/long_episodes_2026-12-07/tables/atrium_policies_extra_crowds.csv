@@ -155,6 +155,84 @@ rf_sp,v4,,collision,0.016666666666666666,0.0,0.05454545454545454,
 rf_sp,v4,,normalized_time,0.23244444901744524,0.17750129833797562,0.31245941325714954,
 rf_sp,v4,,path_efficiency,0.9308920532464982,0.858501906422371,0.9866414903194172,
 rf_sp,v4,,intimate_violation_rate,0.16860167520741623,0.09952606936753702,0.25146754212147576,
+rf_sp10,atrium,orca,objective,0.6498833445211252,0.5326770605631488,0.746512597854094,
+rf_sp10,atrium,orca,success,0.9388888888888888,0.8727272727272729,0.9855294291629695,
+rf_sp10,atrium,orca,collision,0.0,0.0,0.0,
+rf_sp10,atrium,orca,normalized_time,0.23757407731480068,0.19317058404165552,0.3003301453767467,
+rf_sp10,atrium,orca,path_efficiency,0.869027039905389,0.7970876399847846,0.9303509628117578,
+rf_sp10,atrium,orca,intimate_violation_rate,0.008660603557816806,0.0036111711758619147,0.015381079008843605,
+rf_sp10,atrium,replay,objective,0.6434820198350482,0.5330345345572346,0.7403580022874433,
+rf_sp10,atrium,replay,success,0.9666666666666667,0.9005449229133439,1.0,
+rf_sp10,atrium,replay,collision,0.0,0.0,0.0,
+rf_sp10,atrium,replay,normalized_time,0.21847222712304853,0.18318869879917474,0.27159346429072134,
+rf_sp10,atrium,replay,path_efficiency,0.8809372638662656,0.812059988835209,0.9351698799183116,
+rf_sp10,atrium,replay,intimate_violation_rate,0.001987088782091933,0.0005731305218998232,0.003737537695855268,
+rf_sp10,atrium,sfm,objective,0.6512727601246701,0.544492620378255,0.7515097165949917,
+rf_sp10,atrium,sfm,success,0.9611111111111111,0.9085995150748473,0.9944467213114755,
+rf_sp10,atrium,sfm,collision,0.0,0.0,0.0,
+rf_sp10,atrium,sfm,normalized_time,0.22538889290557965,0.19169589455726693,0.2700579423701726,
+rf_sp10,atrium,sfm,path_efficiency,0.8660862121317123,0.8023045492088091,0.9209190827809156,
+rf_sp10,atrium,sfm,intimate_violation_rate,0.013720117462798944,0.006870467035121158,0.022140268937284976,
+rf_sp10,atrium,stream_v2,objective,0.6436348127408159,0.5325001315094465,0.7442026646974097,
+rf_sp10,atrium,stream_v2,success,0.9444444444444444,0.8965423026191822,0.9838709677419354,
+rf_sp10,atrium,stream_v2,collision,0.0,0.0,0.0,
+rf_sp10,atrium,stream_v2,normalized_time,0.22685185513562622,0.19253645999522495,0.2664702681028752,
+rf_sp10,atrium,stream_v2,path_efficiency,0.8707691186004215,0.8094129364804497,0.9242694667130925,
+rf_sp10,atrium,stream_v2,intimate_violation_rate,0.03091908568619853,0.016088516641291142,0.04835154859805831,
+rf_sp10,atriumfinal,orca,objective,0.6494888552361064,0.5374010620124895,0.7496396112073428,
+rf_sp10,atriumfinal,orca,success,0.9388888888888888,0.8855639833618792,0.9796020408163264,
+rf_sp10,atriumfinal,orca,collision,0.0,0.0,0.0,
+rf_sp10,atriumfinal,orca,normalized_time,0.2541203743053807,0.207113883053062,0.3143349837286975,
+rf_sp10,atriumfinal,orca,path_efficiency,0.8626288597782453,0.7883320946273673,0.9262869577108863,
+rf_sp10,atriumfinal,orca,intimate_violation_rate,0.0017060761158871963,0.0004633560116663707,0.0032749598635265892,
+rf_sp10,atriumfinal,replay,objective,0.6606974033431875,0.5573499640013048,0.751211812787627,
+rf_sp10,atriumfinal,replay,success,0.9833333333333333,0.9454545454545454,1.0,
+rf_sp10,atriumfinal,replay,collision,0.0,0.0,0.0,
+rf_sp10,atriumfinal,replay,normalized_time,0.20973148668805752,0.1800647593566643,0.2527852970500331,
+rf_sp10,atriumfinal,replay,path_efficiency,0.8838500418596797,0.8245930480829697,0.9342138512310743,
+rf_sp10,atriumfinal,replay,intimate_violation_rate,0.000997397238906056,0.00013888889225199792,0.0023052397850935984,
+rf_sp10,atriumfinal,sfm,objective,0.639383530906505,0.5281426320940593,0.7426294431529706,
+rf_sp10,atriumfinal,sfm,success,0.9444444444444444,0.880503144654088,0.9937106918238994,
+rf_sp10,atriumfinal,sfm,collision,0.0,0.0,0.0,
+rf_sp10,atriumfinal,sfm,normalized_time,0.22935185713900458,0.1885470746972021,0.282302291278517,
+rf_sp10,atriumfinal,sfm,path_efficiency,0.8637514467040697,0.7920055938179466,0.9253404360024902,
+rf_sp10,atriumfinal,sfm,intimate_violation_rate,0.009358146527989036,0.004139420611284916,0.014810889375057815,
+rf_sp10,atriumfinal,stream_v2,objective,0.6545017446494764,0.5520407706177766,0.749607118310778,
+rf_sp10,atriumfinal,stream_v2,success,0.9555555555555555,0.9152542372881356,0.9881004594820384,
+rf_sp10,atriumfinal,stream_v2,collision,0.0,0.0,0.0,
+rf_sp10,atriumfinal,stream_v2,normalized_time,0.2228611147238148,0.19025762754556794,0.2613454205698176,
+rf_sp10,atriumfinal,stream_v2,path_efficiency,0.8722165558073256,0.8136565792761978,0.9250722094916071,
+rf_sp10,atriumfinal,stream_v2,intimate_violation_rate,0.018514948788409424,0.009943030099524262,0.02955641377379386,
+rf_sp10,matrix,orca,objective,0.6576078062256178,0.526488838190101,0.7647129923835689,
+rf_sp10,matrix,orca,success,0.9277777777777777,0.8563026819923372,0.984375,
+rf_sp10,matrix,orca,collision,0.0,0.0,0.0,
+rf_sp10,matrix,orca,normalized_time,0.25316667010386784,0.20271710814742844,0.32060685078560247,
+rf_sp10,matrix,orca,path_efficiency,0.8806178556548225,0.799718189635333,0.9464424194212544,
+rf_sp10,matrix,orca,intimate_violation_rate,0.006090141123988557,0.0021874324687948705,0.010561380789667268,
+rf_sp10,matrix,replay,objective,0.6909571852948931,0.6020414217197041,0.7710332603058262,
+rf_sp10,matrix,replay,success,0.9833333333333333,0.9454545454545454,1.0,
+rf_sp10,matrix,replay,collision,0.0,0.0,0.0,
+rf_sp10,matrix,replay,normalized_time,0.19962963379091686,0.17653899071683657,0.23492644202722165,
+rf_sp10,matrix,replay,path_efficiency,0.89850235581398,0.8437267549830512,0.9442364327705135,
+rf_sp10,matrix,replay,intimate_violation_rate,0.0019896447503318366,0.0001314729804886528,0.004806691269914148,
+rf_sp10,matrix,sfm,objective,0.643478049751785,0.5347055315520471,0.7444877649080894,
+rf_sp10,matrix,sfm,success,0.961111111111111,0.9206349206349206,0.9937106918238994,
+rf_sp10,matrix,sfm,collision,0.0,0.0,0.0,
+rf_sp10,matrix,sfm,normalized_time,0.2278240785002708,0.1947739792447912,0.26490533713092373,
+rf_sp10,matrix,sfm,path_efficiency,0.8402938043077787,0.7805189428551962,0.8982452260271133,
+rf_sp10,matrix,sfm,intimate_violation_rate,0.01565696077110866,0.005192242810261191,0.032328459830753865,
+rf_sp10,matrix,stream_v2,objective,0.6574408354444635,0.5506417149777658,0.7599606990607586,
+rf_sp10,matrix,stream_v2,success,0.961111111111111,0.9179468599033818,1.0,
+rf_sp10,matrix,stream_v2,collision,0.0,0.0,0.0,
+rf_sp10,matrix,stream_v2,normalized_time,0.21595370719830193,0.18591723738928784,0.252537159429643,
+rf_sp10,matrix,stream_v2,path_efficiency,0.8819370910525323,0.8253058131571634,0.9339915927841544,
+rf_sp10,matrix,stream_v2,intimate_violation_rate,0.029742971937068628,0.014874063581826963,0.04722354960743239,
+rf_sp10,v4,,objective,0.5121774561703205,0.27645360180625206,0.6857129175680324,
+rf_sp10,v4,,success,0.95,0.8870967741935484,1.0,
+rf_sp10,v4,,collision,0.016666666666666666,0.0,0.05454545454545454,
+rf_sp10,v4,,normalized_time,0.2357777826488018,0.18186742185661392,0.3124310650134628,
+rf_sp10,v4,,path_efficiency,0.9354925036430359,0.8700834260532452,0.98668941609342,
+rf_sp10,v4,,intimate_violation_rate,0.1724423641959826,0.10118548615620684,0.2563403636860576,
 rf_sp5,atrium,orca,objective,0.6204790906773674,0.48568246735461346,0.7289662225751459,
 rf_sp5,atrium,orca,success,0.9388888888888888,0.8727272727272729,0.9855294291629695,
 rf_sp5,atrium,orca,collision,0.0,0.0,0.0,
@@ -665,6 +743,222 @@ rf_sp,paired,matrix_stream_v2 - matrix_replay,collision,0.0,0.0,0.0,pooled
 rf_sp,paired,matrix_stream_v2 - matrix_replay,normalized_time,0.015527776877085377,-0.0008402390648353712,0.035196310185153484,pooled
 rf_sp,paired,matrix_stream_v2 - matrix_replay,path_efficiency,-0.014891834391487967,-0.0318477126263803,0.003682253958396995,pooled
 rf_sp,paired,matrix_stream_v2 - matrix_replay,intimate_violation_rate,0.02578058087577422,0.013001662732799457,0.04243816141134862,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,objective,0.019460053990284592,-0.03591305074582309,0.09174468756096024,0
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,success,0.05,0.0,0.11290322580645161,0
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,collision,0.0,0.0,0.0,0
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,normalized_time,-0.037138890475034714,-0.08675932656027495,-0.0001009030438333399,0
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,path_efficiency,0.01360296507676443,-0.020494455508392274,0.0614869057211083,0
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,intimate_violation_rate,0.024472647005071235,0.012208711353875456,0.038465833964619896,0
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,objective,-0.021379110217094426,-0.06858062983546258,0.020706438546088852,1
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,success,-0.016666666666666666,-0.05454545454545454,0.0,1
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,collision,0.0,0.0,0.0,1
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,normalized_time,-0.006222221752007806,-0.03761021356761026,0.02855229564418232,1
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,path_efficiency,-0.005186656117439261,-0.04543074112126532,0.032810799616854604,1
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,intimate_violation_rate,0.01460075735424955,-0.0036758740304459786,0.036718285860399054,1
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,objective,-0.016826539114117616,-0.07200544736528976,0.043432729456366746,2
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,success,-0.016666666666666666,-0.07408789386401327,0.037037037037037035,2
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,collision,0.0,0.0,0.0,2
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,normalized_time,0.011194445689519252,-0.02899893959674715,0.05003928250731386,2
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,path_efficiency,-0.0031900728742281486,-0.03930465148414594,0.03492768549640187,2
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,intimate_violation_rate,0.027702042025824384,0.007350643788982408,0.059049907805971205,2
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,objective,-0.006248531780309147,-0.03124060404025996,0.023359627266680536,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,success,0.0055555555555555575,-0.014084507042253521,0.03449133642134152,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,normalized_time,-0.010722222179174427,-0.03958611103395623,0.004038219737157149,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,path_efficiency,0.0017420786950323342,-0.013699883173591637,0.020930200763602115,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_orca,intimate_violation_rate,0.02225848212838172,0.010550778276409696,0.03693755327283681,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,objective,0.007694832111398378,-0.035281938418810214,0.051954341693467215,0
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,success,-0.016666666666666666,-0.047638248847926265,0.0,0
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,collision,0.0,0.0,0.0,0
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,normalized_time,0.0022499990959962274,-0.016008910609767432,0.021532865079731824,0
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,path_efficiency,0.029757538934548695,0.011416216145854523,0.04913848511823991,0
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,intimate_violation_rate,0.009217112744227056,-0.005957730357399938,0.02368049921292565,0
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,objective,-0.009736042469739914,-0.07820557427725622,0.07390896752658117,1
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,success,0.0,-0.06557377049180328,0.07272727272727272,1
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,collision,0.0,0.0,0.0,1
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,normalized_time,-0.01236111248532931,-0.06437244622230974,0.028168823240329335,1
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,path_efficiency,-0.006464518606662747,-0.05145999675820987,0.04959356892137343,1
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,intimate_violation_rate,0.02868292103521525,0.012998130838857657,0.04952523475803899,1
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,objective,-0.02087263179322084,-0.07217053693581234,0.026745943144165174,2
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,success,-0.03333333333333333,-0.08065605928509154,0.0,2
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,collision,0.0,0.0,0.0,2
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,normalized_time,0.01450000007947286,-0.002474228942406959,0.04279028991377859,2
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,path_efficiency,-0.009244300921758002,-0.03945356861001154,0.01180059101222262,2
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,intimate_violation_rate,0.01369687089075645,-0.0010662965310422644,0.03781555560986405,2
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,objective,-0.007637947383854123,-0.03573597945982632,0.023470196171127007,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,success,-0.016666666666666666,-0.046875,0.01613564251718664,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,normalized_time,0.0014629622300465878,-0.016736719086367473,0.01706181060159128,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,path_efficiency,0.00468290646870931,-0.011232382583842477,0.02291230429193854,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_sfm,intimate_violation_rate,0.017198968223399582,0.008662906992390302,0.026526686744236264,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,objective,0.0018771248559157174,-0.04311426947303747,0.05057595308739363,0
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,success,-0.016666666666666666,-0.047638248847926265,0.0,0
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,collision,0.0,0.0,0.0,0
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,normalized_time,0.011694441487391793,-0.008046102142021328,0.031210172291249814,0
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,path_efficiency,-0.0024737283587455824,-0.028362529904689595,0.02929097672552874,0
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,intimate_violation_rate,0.0279483761327962,0.013284687399941082,0.04510961616386333,0
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,objective,-0.04069241434335709,-0.1148843576122044,0.03604090509299203,1
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,success,-0.05,-0.12070271682340648,0.017857142857142856,1
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,collision,0.0,0.0,0.0,1
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,normalized_time,0.022944441934426622,-0.02138122446008684,0.06417266837130044,1
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,path_efficiency,-0.033464217185974095,-0.08045628872559307,0.012602624756043693,1
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,intimate_violation_rate,0.031354810390621414,0.014552666834434081,0.05303144782933761,1
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,objective,0.039273668204744656,-0.022498477437355197,0.11889367670039906,2
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,success,0.0,-0.043478260869565216,0.05002118644067785,2
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,collision,0.0,0.0,0.0,2
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,normalized_time,-0.009499999384085328,-0.04372765820408076,0.013035549719010902,2
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,path_efficiency,0.00543350974718731,-0.017186573876195738,0.040550332033111626,2
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,intimate_violation_rate,0.027492804188902174,0.007627488623275142,0.05869324722791324,2
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,objective,0.00015279290576775776,-0.03740896067533974,0.04213675124901025,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,success,-0.022222222222222223,-0.0625,0.020005050505050477,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,normalized_time,0.008379628012577694,-0.01779285101135346,0.030132588805069818,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,path_efficiency,-0.010168145265844138,-0.031446020121606105,0.01670744639567353,pooled
+rf_sp10,paired,atrium_stream_v2 - atrium_replay,intimate_violation_rate,0.028931996904106593,0.01481453878067088,0.046057742532088136,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,objective,0.0355667379995187,-0.017378527359858925,0.09698400025052907,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,success,0.06666666666666667,0.016666666666666666,0.12962962962962962,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,collision,0.0,0.0,0.0,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,normalized_time,-0.07611111079653105,-0.12044882733984502,-0.03772817063803171,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,path_efficiency,0.021729151407877612,-0.011978587986163353,0.06339125182278359,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,intimate_violation_rate,-0.002966837515123185,-0.006648127206837367,-0.0003884727726242311,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,objective,0.0017762516935666403,-0.074442942752003,0.0736121522451058,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,success,0.0,-0.05002118644067797,0.047619047619047616,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,collision,0.0,0.0,0.0,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,normalized_time,-0.030361112952232365,-0.08121597564481108,0.02010804363930824,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,path_efficiency,0.015119179089864121,-0.03854624718319915,0.060777330105192984,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,intimate_violation_rate,0.035184835766752555,0.014178419133888615,0.06429689023729568,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,objective,-0.02230432145297529,-0.07342079791529427,0.025537022735391306,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,success,-0.016666666666666666,-0.047638248847926265,0.0,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,collision,0.0,0.0,0.0,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,normalized_time,0.012694445004065824,-0.00562937010140693,0.03034300776720364,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,path_efficiency,-0.008085242410500858,-0.026844676438581634,0.012896592955068514,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,intimate_violation_rate,0.01820861976593732,0.00996768412791724,0.0281689268071639,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,objective,0.005012889413370031,-0.02233381054012113,0.035510673499021664,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,success,0.016666666666666666,0.0,0.036458333333333336,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,normalized_time,-0.031259259581565856,-0.0551137310183032,-0.01159116022754464,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,path_efficiency,0.009587696029080292,-0.008197707379181011,0.03036587118579236,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_orca,intimate_violation_rate,0.016808872672522228,0.008738640324182118,0.027510593529888123,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,objective,0.02145092859864234,-0.022383082341869465,0.06258755143196834,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,success,0.03333333333333333,0.0,0.07575757575757576,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,collision,0.0,0.0,0.0,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,normalized_time,-0.017083334922790527,-0.03941940877465291,0.0032777971396488583,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,path_efficiency,0.009705468515555066,-0.01235544889890165,0.03337050887649174,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,intimate_violation_rate,-0.014988275415574502,-0.025355794379922136,-0.006031831052798416,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,objective,0.022887418915828062,-0.02567384131781382,0.07980842533605753,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,success,0.0,-0.05084745762711865,0.046875,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,collision,0.0,0.0,0.0,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,normalized_time,-0.006583335250616079,-0.03941380424138777,0.01997023616651338,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,path_efficiency,0.008813542624314642,-0.021493176961767238,0.042680284809647966,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,intimate_violation_rate,0.034478450225045275,0.01390109128659017,0.06355367257952504,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,objective,0.0010162937144438241,-0.04132308257778864,0.03892912570937451,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,success,0.0,0.0,0.0,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,collision,0.0,0.0,0.0,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,normalized_time,0.004194442927837372,-0.0063453041272940785,0.015157609336470809,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,path_efficiency,0.006876316169897713,-0.010748997684982099,0.023904839547848753,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,intimate_violation_rate,0.007980231971790392,0.0023866614624647137,0.015208252291583138,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,objective,0.01511821374297142,-0.016074712750022174,0.047082522952778996,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,success,0.011111111111111112,-0.01234567901234568,0.03825136612021858,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,normalized_time,-0.006490742415189741,-0.024323635025911595,0.00833437908773145,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,path_efficiency,0.008465109103255809,-0.0107295623103246,0.02868276970000137,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_sfm,intimate_violation_rate,0.00915680226042039,0.0037559607811789545,0.017035103914902396,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,objective,0.0004818413406610415,-0.04120443046590986,0.05077506502190184,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,success,-0.016666666666666666,-0.05454545454545454,0.0,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,collision,0.0,0.0,0.0,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,normalized_time,0.00363888715704283,-0.004792972083669156,0.01354572673953394,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,path_efficiency,-0.002420366803805036,-0.018986978958853172,0.011133467921769448,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,intimate_violation_rate,-0.0006005901261232767,-0.0022737470925588347,0.0006183465763959741,0
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,objective,-0.037738116333882014,-0.12533417548200879,0.058503389369716656,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,success,-0.05,-0.12070271682340648,0.017857142857142856,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,collision,0.0,0.0,0.0,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,normalized_time,0.025861109544833488,-0.02000195265514778,0.07102301264688768,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,path_efficiency,-0.03346193681160608,-0.07829581540848675,0.012278253159415449,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,intimate_violation_rate,0.03480268967881177,0.014292034815950252,0.06381708017060543,1
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,objective,0.018669298912088062,-0.04154023461234876,0.08881267233751708,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,success,-0.016666666666666666,-0.047638248847926265,0.0,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,collision,0.0,0.0,0.0,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,normalized_time,0.009888887405395511,-0.005916555744008722,0.024387478582459397,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,path_efficiency,0.0009818454583485911,-0.01656164959797104,0.021717895097804755,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,intimate_violation_rate,0.018350555095821612,0.010095046891750429,0.028255156385213368,2
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,objective,-0.006195658693710953,-0.03594587811758994,0.027867664822145217,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,success,-0.02777777777777778,-0.053144927536231894,-0.005553278688524601,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,normalized_time,0.013129628035757278,-0.0014880068094608046,0.02759602954591092,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,path_efficiency,-0.011633486052354172,-0.026916236319010266,0.0035769280482982756,pooled
+rf_sp10,paired,atriumfinal_stream_v2 - atriumfinal_replay,intimate_violation_rate,0.01751755154950337,0.00930190304224599,0.028216843518034742,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,objective,0.02267872566978136,-0.03401175613523106,0.09564222574247283,0
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,success,0.05,0.0,0.11290322580645161,0
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,collision,0.0,0.0,0.0,0
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,normalized_time,-0.037138890475034714,-0.08675932656027495,-0.0001009030438333399,0
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,path_efficiency,0.01360294918219249,-0.020494473834101187,0.061486872512806205,0
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,intimate_violation_rate,0.024472647005071235,0.012208711353875456,0.038465833964619896,0
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,objective,-0.011050226042668025,-0.08134759975345845,0.0705465115970969,1
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,success,0.05,0.0,0.11290322580645161,1
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,collision,0.0,0.0,0.0,1
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,normalized_time,-0.038944444557030986,-0.08893761013531024,-0.0012636480274899296,1
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,path_efficiency,0.005084689458211255,-0.03432422539536856,0.057727087838417304,1
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,intimate_violation_rate,0.02507337878147761,0.011820364689936386,0.03932267204922483,1
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,objective,-0.012129411970575647,-0.07936877472439931,0.05168722938478454,2
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,success,0.0,-0.050869374634716545,0.04918032786885246,2
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,collision,0.0,0.0,0.0,2
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,normalized_time,-0.03555555368463197,-0.09299560940309322,0.014800845238838355,2
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,path_efficiency,-0.014729932447274522,-0.06021110335562798,0.027999789048328224,2
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,intimate_violation_rate,0.02141246665269136,0.00795583204239268,0.038508153526182975,2
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,objective,-0.0001669707811541077,-0.038504351514672484,0.044190798942375924,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,success,0.03333333333333333,0.0,0.08067305741529707,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,normalized_time,-0.03721296290556589,-0.07817356468220063,-0.009930743957727632,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,path_efficiency,0.0013192353977097486,-0.023554135452717388,0.03594802536322416,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_orca,intimate_violation_rate,0.023652830813080068,0.011549169958847359,0.03800483191811132,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,objective,0.011782003194093706,-0.028778159748880303,0.05432022097602223,0
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,success,-0.016666666666666666,-0.047638248847926265,0.0,0
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,collision,0.0,0.0,0.0,0
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,normalized_time,0.00227777684728305,-0.016008179616312516,0.021534676672207043,0
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,path_efficiency,0.029679075380166373,0.011381399481565954,0.04901980417852216,0
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,intimate_violation_rate,0.008114420793329675,-0.008370980364566039,0.02357618105654875,0
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,objective,0.025038613627354305,-0.03171514685602786,0.09815052245881205,1
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,success,0.03333333333333333,0.0,0.08932629870129848,1
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,collision,0.0,0.0,0.0,1
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,normalized_time,-0.04244444544116656,-0.09035854942544742,-0.004941102761523208,1
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,path_efficiency,0.06473288585742314,0.02923851972202286,0.11319552732234438,1
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,intimate_violation_rate,0.03214013002191981,0.016320402713785095,0.049128127887021165,1
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,objective,0.005067740256587658,-0.04022957249395589,0.035237000858480146,2
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,success,-0.016666666666666666,-0.05660377358490566,0.0,2
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,collision,0.0,0.0,0.0,2
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,normalized_time,0.004555554687976848,-0.010858162124400017,0.030945172370002938,2
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,path_efficiency,0.030517898996671056,-0.005318254369269678,0.054165218225483855,2
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,intimate_violation_rate,0.0020034826826304157,-0.020363914659286952,0.020187651280609197,2
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,objective,0.013962785692678559,-0.013075375728420456,0.04255509584827566,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,success,9.251858538542971e-19,-0.014285714285714285,0.01695645821157214,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,normalized_time,-0.011870371301968887,-0.027522725502692035,0.0007274663066252788,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,path_efficiency,0.041643286744753524,0.02509621310336436,0.060397423258286786,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_sfm,intimate_violation_rate,0.014086011165959967,9.08992929297124e-05,0.028214803271069563,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,objective,-0.03047615463534991,-0.09105419332982294,0.030803733054887143,0
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,success,-0.016666666666666666,-0.047638248847926265,0.0,0
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,collision,0.0,0.0,0.0,0
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,normalized_time,0.013499998301267632,-0.0023741067755154405,0.032196159366540716,0
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,path_efficiency,-0.014603740970293667,-0.037271458750828754,0.009544827602748194,0
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,intimate_violation_rate,0.02746070755335191,0.01315930693165747,0.04431122908593221,0
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,objective,-0.04262484684586524,-0.08909650538639859,-0.0011553926264931608,1
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,success,-0.016666666666666666,-0.047638248847926265,0.0,1
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,collision,0.0,0.0,0.0,1
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,normalized_time,0.011388888955116276,-0.004575368882540397,0.03321945349751473,1
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,path_efficiency,-0.021417808532714844,-0.04268069744095215,0.0021421642186939785,1
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,intimate_violation_rate,0.032714306035389495,0.01602638513245401,0.052186532932925404,1
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,objective,-0.027448048070073124,-0.08482595838079102,0.04790016524415266,2
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,success,-0.03333333333333333,-0.08065605928509154,0.0,2
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,collision,0.0,0.0,0.0,2
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,normalized_time,0.024083332965771368,0.00042868269913234235,0.05570627539614234,2
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,path_efficiency,-0.013674244781335183,-0.04182873725878255,0.006469830711033518,2
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,intimate_violation_rate,0.02308496797146896,0.009446268098377992,0.04024028600461083,2
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,objective,-0.033516349850429436,-0.0750649360144027,0.008733137971204185,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,success,-0.022222222222222223,-0.05555555555555556,0.0,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,collision,0.0,0.0,0.0,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,normalized_time,0.01632407340738509,-0.0002158333346889239,0.03673693822004283,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,path_efficiency,-0.016565264761447904,-0.0336742645242449,0.002734607214474504,pooled
+rf_sp10,paired,matrix_stream_v2 - matrix_replay,intimate_violation_rate,0.027753327186736794,0.013912043941013936,0.04493864428850662,pooled
 rf_sp5,paired,atrium_stream_v2 - atrium_orca,objective,0.0240884408354759,-0.04170206431299451,0.10208411961513797,0
 rf_sp5,paired,atrium_stream_v2 - atrium_orca,success,0.05,0.0,0.11290322580645161,0
 rf_sp5,paired,atrium_stream_v2 - atrium_orca,collision,0.0,0.0,0.0,0
