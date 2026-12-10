@@ -28,7 +28,14 @@ LONGSIM = Path("/scratch/09865/mmunje/stars-longsim")
 HERE = Path(__file__).resolve().parents[2]
 OUT = HERE / "experiments/model_fixes/long"
 os.environ.setdefault("LONG_EP_OUT", str(OUT))
+# This worktree's ``baselines`` package (a superset of D5's, identical at the branch point; it knows the round-6
+# longer-history decoder input) is imported first, so D5's code loads such checkpoints; everything else is D5's.
+sys.path.insert(0, str(HERE / "src"))
+import baselines.history  # noqa: E402,F401
+import baselines.train_stars_ma  # noqa: E402,F401
 sys.path = [str(LONGSIM / "src"), str(LONGSIM / "simplenavsim/scripts")] + [p for p in sys.path if "stars-fixes" not in p]
+for _m in [m for m in sys.modules if m == "simplenavsim" or m.startswith("simplenavsim.")]:
+    del sys.modules[_m]   # this worktree's simplenavsim (pulled in by train_stars_ma) must not shadow D5's
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -55,13 +62,78 @@ def register(stems):
 
         def make_crowd(name, *args, **kw):
             sp = re.match(r"cksp(\d*)_", name)
+            model = base("ck_" + name[sp.end():] if sp else name, *args, **kw)
+            cls = type(model)
+            if getattr(getattr(model, "model", None), "decoder_recipe", {}).get("hist"):
+                cls = _hist_class(cls)
             if sp:
-                model = base("ck_" + name[sp.end():], *args, **kw)
-                model.__class__ = _speed_class(type(model))
+                cls = _speed_class(cls)
                 model._sp_patience = int(sp.group(1) or 0)
-                return model
-            return base(name, *args, **kw)
+            model.__class__ = cls
+            return model
         C.make_crowd, C._mf_wrapped = make_crowd, True
+
+
+def _hist_class(cls):
+    """D5's StreamCrowdModel with the round-6 longer-history features (baselines.history) passed to the graph,
+    carried forward from each pedestrian's executed motion (reset when a pedestrian spawns)."""
+    import torch
+    from baselines import history as HI
+    from baselines.stars_ma_batch import graph_batch_from_padded
+    from baselines.stars_ma_graph import to_scene
+
+    class HistStreamCrowd(cls):
+        def _forecast_goal(self, batch, robot, robot_present):
+            B, P = batch.ped_mask.shape
+            frames = [self.robot_buffer[max(0, len(self.robot_buffer) - 1 - self.stride * (self.history - 1 - i))]
+                      for i in range(self.history)] if self.robot_buffer else [robot.pos] * self.history
+            extra_pos = torch.stack(frames, dim=1)
+            extra_valid = (robot_present & torch.tensor(self.include_robot, device=robot_present.device))[:, None] \
+                .expand(B, self.history).clone()
+            xy, valid = self._history(extra_pos, extra_valid)
+            N = xy.shape[1]
+            # history state [B, N, HIST_DIM]: updated from the last 0.4 s of motion of every active pedestrian
+            cur, act = xy[:, :, -1].float(), valid[..., -1]
+            if getattr(self, "_h", None) is None or self._h.shape[:2] != (B, N):
+                self._h, self._h_prev, self._h_act = torch.zeros((B, N, HI.HIST_DIM), device=cur.device), cur.clone(), act.clone()
+            else:
+                speed = torch.linalg.norm(cur - self._h_prev.to(cur.device), dim=-1) / HI.DT
+                both = act & self._h_act.to(act.device)
+                self._h = torch.where(both[..., None], HI.update(self._h, speed), torch.zeros_like(self._h))
+                self._h_prev, self._h_act = cur.clone(), act.clone()
+            goal = torch.cat([self.goal, batch.robot_goal[:, None]], 1)
+            goal = torch.cat([goal, torch.ones_like(goal[..., :1])], -1)
+            node_mask = valid[..., -1] & (valid.sum(-1) >= 2)
+            out = xy[:, :, -1].clone()
+            if not bool(node_mask.any()):
+                return out[:, :P]
+            dev = self.device
+            order = torch.argsort((~node_mask).to(torch.int8), dim=1, stable=True).to(dev)
+            take = lambda v: torch.gather(v.to(dev), 1, order.view(B, N, *([1] * (v.dim() - 2))).expand_as(v))
+            packed = torch.gather(node_mask.to(dev), 1, order)
+            refs = None
+            if self.map_input:
+                mid = batch.map_id if batch.map_id is not None else torch.full((B,), -1, dtype=torch.long)
+                refs = torch.zeros((B, N, 4), dtype=torch.float64, device=dev)
+                refs[..., 0] = mid.to(dev, torch.float64)[:, None]
+                refs = take(refs)
+            graph = graph_batch_from_padded(take(xy.float()), take(valid), packed, dt=self.dt_model, knn=self.knn,
+                                            radius=self.radius, prediction_steps=self.model.prediction_steps,
+                                            goal=take(goal.float()) if self.goal_input else None, map_ref=refs,
+                                            hist=take(self._h.float()))
+            with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16,
+                                                 enabled=self.amp and dev.type == "cuda"):
+                encoded = self.model.encode(graph)
+                mu, logvar = self.model.decoder.prior_params(encoded["context"])
+                e = take(self.eps.float())[graph.node_mask]
+                z = (mu + torch.exp(0.5 * logvar) * e.to(mu.dtype))[None]
+                local = self.model.decode(graph, encoded, z)[0].float()
+            full = graph.to_padded(to_scene(local, graph.origin, graph.heading))
+            unpacked = torch.zeros_like(full).scatter_(1, order[..., None, None].expand_as(full), full)
+            out = torch.where(node_mask.to(dev)[..., None], unpacked[:, :, 0], out.to(dev))
+            return out[:, :P].to(batch.ped_ref.device)
+
+    return HistStreamCrowd
 
 
 def _speed_class(cls):

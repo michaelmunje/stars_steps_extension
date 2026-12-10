@@ -62,6 +62,8 @@ DECODER_RECIPE = {
     "diffusion_scale": 0.1,   # metres; constant-velocity residual steps / this have ~unit scale on STEPS
     "diffusion_social_layers": 0,  # > 0: joint (scene-level) diffusion, social layers inside the denoiser
     "goal": False,            # True: the decoder context also holds each agent's goal (goal_features)
+    "hist": False,            # True: the decoder context also holds longer-history features (baselines.history;
+                              # results/model_fixes_2026-12-07 round 6), carried forward in closed loop
     "map": False,             # True: the decoder context also holds walkmap.ray_features (walkability rays)
     "map_kind": "rays",       # with map: "rays" (walkmap.ray_features) or "patch" (egocentric occupancy patch through
                               # walkmap.PatchEncoder, a CNN owned by the decoder; results/floorplan_2026-12-04)
@@ -77,6 +79,13 @@ DECODER_RECIPE = {
 REFINE_SCALE = 5.0  # metres per unit of the relative-future edge features
 GOAL_DIM = 4
 GOAL_SCALE = 10.0  # metres per unit of the goal features
+
+
+def hist_features(data) -> torch.Tensor:
+    """``[N, HIST_DIM]`` longer-history input (``data.hist``; zeros when missing)."""
+    from baselines.history import HIST_DIM
+    hist = getattr(data, "hist", None)
+    return data.origin.new_zeros(data.origin.shape[0], HIST_DIM) if hist is None else hist.to(data.origin.dtype)
 
 
 def goal_features(data) -> torch.Tensor:
@@ -266,6 +275,9 @@ class TrajectoryDecoder(nn.Module):
         patch = bool(recipe.get("map")) and recipe.get("map_kind", "rays") == "patch"
         context = representation_dim + NODE_FEATURE_DIM + (GOAL_DIM if recipe["goal"] else 0) + \
             ((PATCH_DIM if patch else MAP_DIM) if recipe.get("map") else 0)
+        if recipe.get("hist"):
+            from baselines.history import HIST_DIM
+            context += HIST_DIM
         if patch:
             self.map_encoder = PatchEncoder(PATCH_DIM)
         # Multi-hypothesis head: the "latent" is the one-hot mode index (no prior/posterior), and a mode head
@@ -581,6 +593,8 @@ class StarsMultiAgentForecaster(nn.Module):
         elif self.decoder_recipe.get("map"):
             rays = ray_features(getattr(self, "map_bank", None), data.origin, data.heading, getattr(data, "map_ref", None))
             context = torch.cat([context, rays.to(context.dtype)], dim=-1)
+        if self.decoder_recipe.get("hist"):
+            context = torch.cat([context, hist_features(data).to(context.dtype)], dim=-1)
         return {"context": context, "edge_emb": out["edge_emb"]}
 
     def sample_latent(self, context: torch.Tensor, samples: int, *, mean: bool = False) -> torch.Tensor | None:
@@ -735,6 +749,7 @@ def closed_loop_rollout(model: StarsMultiAgentForecaster, batch, steps: int, *, 
         return torch.randn((N, Z), device=window.device)
 
     eps = noise()
+    hist = batch.hist if model.decoder_recipe.get("hist") else None
     for k in range(steps):
         if k:
             eps = rho * eps + (1 - rho * rho) ** 0.5 * noise()
@@ -763,9 +778,15 @@ def closed_loop_rollout(model: StarsMultiAgentForecaster, batch, steps: int, *, 
         if k + 1 < steps:
             if bptt and (k + 1) % bptt == 0:
                 window, step = window.detach(), step.detach()
+            if hist is not None:   # longer-history features carried forward (baselines.history.update)
+                from baselines.history import update
+                speed = torch.linalg.norm(step[:, 0].detach().float() - window[:, -1].detach().float(), dim=-1) / model.dt
+                hist = update(hist, speed)
             window = torch.cat([window[:, 1:], step.to(window.dtype)], dim=1)
             valid = torch.cat([valid[:, 1:], valid[:, -1:]], dim=1)
             current = batch.rebuild(window, valid)
+            if hist is not None:
+                current.hist = hist
     return torch.cat(out, dim=1)
 
 

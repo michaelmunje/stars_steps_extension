@@ -257,6 +257,10 @@ def _parser() -> argparse.ArgumentParser:
                           "r = --rft-overlap-radius capped at the pair's closest true approach, observed walking "
                           "groups excluded; per supervised agent-step")
     rft.add_argument("--rft-overlap-radius", type=float, default=0.3)
+    rft.add_argument("--hist-features", action="store_true",
+                     help="Add the longer-history node features (baselines.history: time since last moved, preferred "
+                          "walking speed, walked) to the decoder context; zero-initialised when the init checkpoint "
+                          "has none (results/model_fixes_2026-12-07 round 6)")
     rft.add_argument("--sparse-start-oversample", type=float, default=0.0,
                      help="> 0: training windows that are sparse (<= 2 nodes, or a node with no other node within "
                           "10 m at the last observed step) or hold a 'starter' (see --rft-start-oversample) are drawn "
@@ -396,7 +400,8 @@ def load_stores(entries: list[dict], split: str, args, forecasting, *, windows: 
             args.run.log(f"{entry['name']}/{split}: capped to {int(cap)} windows")
         options = dict(windows=windows, forecasting=config_as_dict(forecasting), cache_dir=args.cache_dir,
                        workers=args.cache_workers, log=lambda message: args.run.log(message),
-                       goals=bool(getattr(args, "goals", False)))
+                       goals=bool(getattr(args, "goals", False)),
+                       **({"history": True} if getattr(args, "history", False) else {}))
         if args.main:
             store = cached_store(source, entry["name"], split, args.obs, args.pred, **options)
         barrier(args)
@@ -981,6 +986,20 @@ def train(args) -> None:
             init = {**init, "state_dict": expand_state_for_map(init["state_dict"], old_context)}
             args.decoder_recipe["map"] = True
             args.init_payload = init
+        if getattr(args, "hist_features", False) and not args.decoder_recipe.get("hist"):
+            # zero-initialised history inputs appended to the context: the expanded model = the init checkpoint
+            from baselines.history import HIST_DIM
+            latent = int(args.decoder_recipe.get("latent_dim", 0)) or int(args.decoder_recipe.get("modes", 0))
+            old_context = init["state_dict"]["decoder.input.weight"].shape[1] - latent
+            state = dict(init["state_dict"])
+            for key in ("decoder.input.weight", "decoder.prior.0.weight", "decoder.posterior.0.weight",
+                        "decoder.mode_head.0.weight"):
+                if key in state:
+                    w = state[key]
+                    state[key] = torch.cat([w[:, :old_context], w.new_zeros(w.shape[0], HIST_DIM), w[:, old_context:]], 1)
+            init = {**init, "state_dict": state}
+            args.decoder_recipe["hist"] = True
+            args.init_payload = init
     if args.phase == "ssl" and args.init_checkpoint:
         init = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
         if init.get("model") != "stars_ma" or init.get("phase") != "ssl" or init["graph"] != _graph(args):
@@ -990,6 +1009,7 @@ def train(args) -> None:
     if args.rft_steps > args.pred or args.rft_eval_steps > args.pred:
         raise ValueError(f"--rft-steps/--rft-eval-steps must be <= the prediction steps ({args.pred})")
     args.goals = args.goal
+    args.history = bool(args.decoder_recipe.get("hist")) if args.phase == "forecast" else False
     base_recipe = SSL_RECIPE if args.phase == "ssl" else FORECAST_RECIPE
     args.recipe = {**base_recipe, **({"max_epochs": args.epochs} if args.epochs else {})}
     args.recipe["learning_rate"] = _scaled_lr(base_recipe["learning_rate"], args)

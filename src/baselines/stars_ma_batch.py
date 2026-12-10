@@ -53,6 +53,8 @@ class WindowStore:
     # Optional walkability-map reference per *window* (walkmap.py): map id, cx, cy, rot (graph frame -> map frame).
     # Not cached with the store; attached after loading (train_stars_ma --walk-maps).
     map_ref: torch.Tensor | None = None  # [W, 4] float64
+    # Optional longer-history node features (baselines.history, ``build_store(history=True)``): [M, HIST_DIM].
+    hist: torch.Tensor | None = None
 
     def __len__(self) -> int:
         return int(self.ptr.numel() - 1)
@@ -68,7 +70,8 @@ class WindowStore:
     def to(self, device) -> "WindowStore":
         return WindowStore(*(getattr(self, name).to(device) for name in _TENSORS), names=list(self.names),
                            goal=None if self.goal is None else self.goal.to(device),
-                           map_ref=None if self.map_ref is None else self.map_ref.to(device))
+                           map_ref=None if self.map_ref is None else self.map_ref.to(device),
+                           hist=None if self.hist is None else self.hist.to(device))
 
     def select(self, windows: torch.Tensor) -> "WindowStore":
         """A store of only ``windows`` (in that order)."""
@@ -80,17 +83,21 @@ class WindowStore:
         return WindowStore(self.obs_xy[nodes], self.obs_valid[nodes], self.future[nodes], self.future_valid[nodes],
                            ptr, self.dataset[windows], self.sample_index[windows], list(self.names),
                            goal=None if self.goal is None else self.goal[nodes],
-                           map_ref=None if self.map_ref is None else self.map_ref[windows])
+                           map_ref=None if self.map_ref is None else self.map_ref[windows],
+                           hist=None if self.hist is None else self.hist[nodes])
 
     def state(self) -> dict:
         state = {**{name: getattr(self, name).cpu() for name in _TENSORS}, "names": list(self.names)}
         if self.goal is not None:
             state["goal"] = self.goal.cpu()
+        if self.hist is not None:
+            state["hist"] = self.hist.cpu()
         return state
 
     @classmethod
     def from_state(cls, state: dict) -> "WindowStore":
-        return cls(*(state[name] for name in _TENSORS), names=list(state["names"]), goal=state.get("goal"))
+        return cls(*(state[name] for name in _TENSORS), names=list(state["names"]), goal=state.get("goal"),
+                   hist=state.get("hist"))
 
 
 _TENSORS = ("obs_xy", "obs_valid", "future", "future_valid", "ptr", "dataset", "sample_index")
@@ -112,12 +119,16 @@ def concat_stores(stores: list[WindowStore]) -> WindowStore:
     goals = [store.goal is not None for store in stores]
     if any(goals) and not all(goals):
         raise ValueError("Cannot concatenate stores with and without goals")
+    hists = [store.hist is not None for store in stores]
+    if any(hists) and not all(hists):
+        raise ValueError("Cannot concatenate stores with and without history features")
     maps = [store.map_ref is not None for store in stores]
     if any(maps) and not all(maps):
         raise ValueError("Cannot concatenate stores with and without map references")
     return WindowStore(cat("obs_xy"), cat("obs_valid"), cat("future"), cat("future_valid"), torch.cat(ptr),
                        torch.cat(datasets), cat("sample_index"), names, goal=cat("goal") if all(goals) else None,
-                       map_ref=cat("map_ref") if all(maps) and stores else None)
+                       map_ref=cat("map_ref") if all(maps) and stores else None,
+                       hist=cat("hist") if all(hists) and stores else None)
 
 
 def _ranges(starts: torch.Tensor, sizes: torch.Tensor) -> torch.Tensor:
@@ -132,7 +143,8 @@ def _ranges(starts: torch.Tensor, sizes: torch.Tensor) -> torch.Tensor:
 # ----------------------------------------------------------------------------- extraction and cache
 
 
-def extract_window(scene, observation_steps: int, prediction_steps: int, track_ends: dict | None = None):
+def extract_window(scene, observation_steps: int, prediction_steps: int, track_ends: dict | None = None,
+                   tracks: dict | None = None):
     """One sample's forecast nodes (target first) as numpy arrays, or None if the target is not a node.
 
     With ``track_ends`` (``{track id: (last step, x, y)}`` of the scene's recording, world frame) a
@@ -150,9 +162,29 @@ def extract_window(scene, observation_steps: int, prediction_steps: int, track_e
     xy = np.where(valid[..., None], np.nan_to_num(xy), 0.0).astype(np.float32)
     window = (xy[:obs, agents].transpose(1, 0, 2), observed[:, agents].T,
               xy[obs:, agents].transpose(1, 0, 2), valid[obs:, agents].T)
-    if track_ends is None:
-        return window
-    return (*window, scene_goals(scene, agents, track_ends))
+    if track_ends is not None:
+        window = (*window, scene_goals(scene, agents, track_ends))
+    if tracks is not None:   # longer-history features (baselines.history) from the recording's tracks
+        from baselines import history
+        ids = [scene.primary_track_id, *scene.neighbor_track_ids]
+        hist = np.zeros((len(agents), history.HIST_DIM), np.float32)
+        for row, agent in enumerate(agents):
+            track = tracks.get(ids[agent].rsplit(":", 1)[1])
+            if track is not None:
+                hist[row] = history.from_track(track[0], track[1], scene.observation_end_step)
+        window = (*window, hist)
+    return window
+
+
+def recording_tracks(source, recording: str) -> dict:
+    """``{track id: (steps [T] sorted, xy [T, 2])}`` of one of ``source``'s recordings (world frame)."""
+    track_ids, steps, xs, ys = source._window_cache._columns(source.recordings[recording])
+    track_ids, steps = np.asarray(track_ids), np.asarray(steps)
+    xy = np.stack([np.asarray(xs), np.asarray(ys)], -1)
+    order = np.lexsort((steps, track_ids))
+    track_ids, steps, xy = track_ids[order], steps[order], xy[order]
+    cut = np.flatnonzero(np.r_[True, track_ids[1:] != track_ids[:-1], True])
+    return {str(track_ids[a]): (steps[a:b], xy[a:b]) for a, b in zip(cut[:-1], cut[1:])}
 
 
 def scene_goals(scene, agents: np.ndarray, track_ends: dict) -> np.ndarray:
@@ -184,9 +216,10 @@ def recording_track_ends(source, recording: str) -> dict:
 
 
 class _Extract(torch.utils.data.Dataset):
-    def __init__(self, source, indices, obs, pred, goals=False):
+    def __init__(self, source, indices, obs, pred, goals=False, history=False):
         self.source, self.indices, self.obs, self.pred = source, indices, obs, pred
         self.goals, self.ends = goals, {}
+        self.history, self.tracks = history, {}
 
     def __len__(self):
         return len(self.indices)
@@ -199,11 +232,17 @@ class _Extract(torch.utils.data.Dataset):
             if scene.recording not in self.ends:
                 self.ends[scene.recording] = recording_track_ends(self.source, scene.recording)
             ends = self.ends[scene.recording]
-        return index, extract_window(scene, self.obs, self.pred, ends)
+        tracks = None
+        if self.history:
+            if scene.recording not in self.tracks:
+                self.tracks = {scene.recording: recording_tracks(self.source, scene.recording)}   # one at a time
+            tracks = self.tracks[scene.recording]
+        return index, extract_window(scene, self.obs, self.pred, ends, tracks)
 
 
 def build_store(source, name: str, observation_steps: int, prediction_steps: int, *, windows: str = "unique",
-                workers: int = 0, limit: int | None = None, progress=None, goals: bool = False) -> WindowStore:
+                workers: int = 0, limit: int | None = None, progress=None, goals: bool = False,
+                history: bool = False) -> WindowStore:
     """Extract a split's windows from a ``SceneDataset`` (``windows`` as in ``StarsMultiAgentDataset``).
 
     ``goals`` also stores every node's oracle goal (``WindowStore.goal``).
@@ -215,10 +254,11 @@ def build_store(source, name: str, observation_steps: int, prediction_steps: int
     indices = unique_window_indices(source) if windows == "unique" else list(range(len(source)))
     if limit is not None:
         indices = indices[:limit]
-    loader = torch.utils.data.DataLoader(_Extract(source, indices, observation_steps, prediction_steps, goals),
+    loader = torch.utils.data.DataLoader(_Extract(source, indices, observation_steps, prediction_steps, goals, history),
                                          batch_size=64, num_workers=workers, collate_fn=list,
                                          prefetch_factor=4 if workers else None)
-    parts = {key: [] for key in ("obs_xy", "obs_valid", "future", "future_valid", "goal")[:5 if goals else 4]}
+    parts = {key: [] for key in ("obs_xy", "obs_valid", "future", "future_valid") + (("goal",) if goals else ())
+             + (("hist",) if history else ())}
     sizes, sample_index = [], []
     for chunk in (progress(loader) if progress else loader):
         for index, window in chunk:
@@ -236,11 +276,12 @@ def build_store(source, name: str, observation_steps: int, prediction_steps: int
     return WindowStore(cat("obs_xy", np.float32), cat("obs_valid", bool), cat("future", np.float32),
                        cat("future_valid", bool), ptr, torch.zeros(len(sizes), dtype=torch.long),
                        torch.tensor(sample_index, dtype=torch.long), [name],
-                       goal=cat("goal", np.float32) if goals else None)
+                       goal=cat("goal", np.float32) if goals else None,
+                       hist=cat("hist", np.float32) if history else None)
 
 
 def cache_key(source, name: str, split: str, observation_steps: int, prediction_steps: int, windows: str,
-              forecasting: dict, goals: bool = False) -> str:
+              forecasting: dict, goals: bool = False, history: bool = False) -> str:
     """Hash of everything a cached store depends on: source index, split, window and preset config."""
     from data import _index_path
 
@@ -255,19 +296,22 @@ def cache_key(source, name: str, split: str, observation_steps: int, prediction_
                "obs": observation_steps, "pred": prediction_steps, "forecasting": forecasting, "rows": len(source)}
     if goals:  # only then, so stores cached before goals existed keep their keys
         payload["goals"] = True
+    if history:
+        payload["history"] = True
     return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 def cached_store(source, name: str, split: str, observation_steps: int, prediction_steps: int, *, windows: str,
-                 forecasting: dict, cache_dir: Path, workers: int = 0, log=print, goals: bool = False) -> WindowStore:
+                 forecasting: dict, cache_dir: Path, workers: int = 0, log=print, goals: bool = False,
+                 history: bool = False) -> WindowStore:
     """Load a split's store from ``cache_dir`` or build and save it (atomically)."""
-    key = cache_key(source, name, split, observation_steps, prediction_steps, windows, forecasting, goals)
+    key = cache_key(source, name, split, observation_steps, prediction_steps, windows, forecasting, goals, history)
     path = Path(cache_dir) / f"{name}-{split}-{windows}-{key}.pt"
     if path.exists():
         return WindowStore.from_state(torch.load(path, map_location="cpu", weights_only=False))
     log(f"building window cache {path.name} ({len(source)} samples, {workers} workers)")
     store = build_store(source, name, observation_steps, prediction_steps, windows=windows, workers=workers,
-                        goals=goals)
+                        goals=goals, history=history)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     torch.save(store.state(), temporary)
@@ -339,6 +383,7 @@ class GraphBatch:
     dt: float = 0.4
     goal: torch.Tensor | None = None  # [Nt, 3] scene-frame goal x, y and valid (None: no goals)
     map_ref: torch.Tensor | None = None  # [Nt, 4] walkability map id, cx, cy, rot (walkmap.py; None: no map)
+    hist: torch.Tensor | None = None     # [Nt, HIST_DIM] longer-history features (baselines.history; None: none)
     # STARS-fidelity options (ablation ladder; defaults = the multi-agent graph): see ``batched_graph``
     resample: int | None = None
     heading_backfill: bool = True
@@ -370,7 +415,8 @@ class GraphBatch:
         return GraphBatch(**graph, future=self.future, future_valid=self.future_valid, is_target=self.is_target,
                           batch=self.batch, ptr=self.ptr, node_mask=self.node_mask, dataset=self.dataset,
                           windows=self.windows, knn=self.knn, radius=self.radius, dt=self.dt, goal=self.goal,
-                          map_ref=self.map_ref, resample=self.resample, heading_backfill=self.heading_backfill, target_slot=self.target_slot)
+                          map_ref=self.map_ref, resample=self.resample, heading_backfill=self.heading_backfill, target_slot=self.target_slot,
+                          hist=self.hist)
 
 
 def batched_graph(xy: torch.Tensor, valid: torch.Tensor, node_mask: torch.Tensor, *, dt: float,
@@ -496,7 +542,8 @@ def build_batch(store: WindowStore, windows: torch.Tensor, *, dt: float, knn: in
                       node_mask=node_mask, dataset=store.dataset[windows], windows=windows, knn=knn, radius=radius,
                       dt=dt, goal=None if store.goal is None else store.goal[nodes, :3], resample=resample,
                       map_ref=None if store.map_ref is None else torch.repeat_interleave(store.map_ref[windows], sizes, 0),
-                      heading_backfill=heading_backfill, target_slot=target_slot)
+                      heading_backfill=heading_backfill, target_slot=target_slot,
+                      hist=None if store.hist is None else store.hist[nodes])
 
 
 GRAPH_OPTIONS = ("resample", "heading_backfill", "target_slot")
@@ -554,7 +601,8 @@ def per_target_store(store: WindowStore, *, targets: str, max_graph_nodes: int |
 
 def graph_batch_from_padded(xy: torch.Tensor, valid: torch.Tensor, node_mask: torch.Tensor, *, dt: float,
                             knn: int | None, radius: float | None, prediction_steps: int = 12,
-                            goal: torch.Tensor | None = None, map_ref: torch.Tensor | None = None) -> GraphBatch:
+                            goal: torch.Tensor | None = None, map_ref: torch.Tensor | None = None,
+                            hist: torch.Tensor | None = None) -> GraphBatch:
     """A ``GraphBatch`` from padded observed windows ``xy [B, N, T, 2]`` / ``valid [B, N, T]``.
 
     Used for inference outside the datasets (e.g. pedestrians in a simulator); futures are empty.
@@ -574,7 +622,8 @@ def graph_batch_from_padded(xy: torch.Tensor, valid: torch.Tensor, node_mask: to
                       ptr=ptr, node_mask=node_mask, dataset=torch.zeros(B, dtype=torch.long, device=xy.device),
                       windows=torch.arange(B, device=xy.device), knn=knn, radius=radius, dt=dt,
                       goal=None if goal is None else goal[node_mask].to(xy.dtype),
-                      map_ref=None if map_ref is None else map_ref[node_mask])
+                      map_ref=None if map_ref is None else map_ref[node_mask],
+                      hist=None if hist is None else hist[node_mask].to(xy.dtype))
 
 
 def _scatter_padded(values: torch.Tensor, node_mask: torch.Tensor, fill) -> torch.Tensor:

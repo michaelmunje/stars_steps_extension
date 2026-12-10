@@ -24,6 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import paper_bench as PB  # noqa: E402  (this worktree's: knows stream_ck_*)
+import scorecard  # noqa: E402,F401  (padded batches carry the longer-history features, round 6)
 
 D1 = Path("/scratch/09865/mmunje/stars-controlled")
 _spec = importlib.util.spec_from_file_location("controlled_agent", D1 / "simplenavsim/scripts/controlled_agent.py")

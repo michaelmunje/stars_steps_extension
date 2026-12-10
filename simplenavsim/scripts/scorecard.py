@@ -85,6 +85,33 @@ def window_set(name: str, max_windows=None):
 
 PB.window_set = window_set
 
+# Longer-history features (round 6): every padded batch also carries x["hist"] [B, N, HIST_DIM] computed from up to
+# 20 s of each agent's recorded track before t0 (the same rule as the training stores, baselines.history). Only
+# checkpoints with decoder_recipe["hist"] read it.
+_pad, _recs = PB.S.pad, {}
+
+
+def _recording(w):
+    if w.recording not in _recs:
+        _recs[w.recording] = PB.load_steps_recording(w.recording) if w.dataset == "steps" else PB.D.load_recording(w.recording)
+    return _recs[w.recording]
+
+
+def pad_with_history(windows):
+    from baselines import history as HI
+    x = _pad(windows)
+    hist = np.zeros((*x["agents"].shape, HI.HIST_DIM), np.float32)
+    for b, w in enumerate(windows):
+        rec = _recording(w)
+        for i, a in enumerate(w.agent_ids):
+            steps, xy = rec.tracks[int(a)]
+            hist[b, i] = HI.from_track(steps, xy, w.t0)
+    x["hist"] = hist
+    return x
+
+
+PB.S.pad = pad_with_history
+
 
 def method(run: str, k: int) -> str:
     """``<stem>`` -> stream_ck_<stem>_s<k>; ``sp:<stem>`` -> the same + preferred-speed adapter (stream_cksp_)."""

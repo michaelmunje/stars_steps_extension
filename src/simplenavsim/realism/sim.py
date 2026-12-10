@@ -285,6 +285,13 @@ class Stars:
         eps = torch.randn((B, N, latent), generator=gen)
         rho, out = self.intent_correlation, []
         state = self.executor.start(x) if self.executor is not None else None
+        hist = None
+        if self.model.decoder_recipe.get("hist"):   # longer-history features (baselines.history), carried forward
+            from baselines import history as HI
+            h0 = x.get("hist")
+            if h0 is None:
+                h0 = HI.from_window(x["obs"], np.asarray(x["obs_valid"], bool) & np.asarray(x["agents"], bool)[..., None])
+            hist = torch.as_tensor(np.asarray(h0), dtype=torch.float32, device=dev)
         for k in range(steps):
             if k:
                 eps = rho * eps + (1 - rho * rho) ** 0.5 * torch.randn((B, N, latent), generator=gen)
@@ -307,7 +314,8 @@ class Stars:
                     mid = torch.as_tensor(np.asarray(x.get("map_id", np.full(B, -1))), dtype=torch.float64, device=dev)
                     refs = take(torch.cat([mid[:, None, None].expand(B, N, 1), torch.zeros((B, N, 3), dtype=torch.float64, device=dev)], -1))
                 graph = graph_batch_from_padded(take(xy), take(valid), packed, dt=DT, knn=self.knn, radius=self.radius,
-                                                prediction_steps=self.model.prediction_steps, goal=goals, map_ref=refs)
+                                                prediction_steps=self.model.prediction_steps, goal=goals, map_ref=refs,
+                                                hist=None if hist is None else take(hist))
                 e = take(eps.to(dev))[graph.node_mask]
                 # Mixtures / multi-hypothesis heads: each agent's member / mode is the inverse CDF of its current
                 # member / mode distribution at u = Phi(eps_0), so the choice has the CVAE's AR(1) intent correlation.
@@ -354,6 +362,8 @@ class Stars:
             if hook is not None:
                 nxt = hook(k, nxt)
             out.append(nxt)
+            if hist is not None:
+                hist = HI.update(hist, (torch.linalg.norm(nxt.float() - cur.float(), dim=-1) / DT).nan_to_num(0.0))
             xy = torch.cat([xy[:, :, 1:], nxt[:, :, None]], 2)
             valid = torch.cat([valid[:, :, 1:], valid[:, :, -1:]], 2)
         return torch.stack(out, 2).double().cpu().numpy()
