@@ -694,7 +694,7 @@ The penalty pushes PeRoI further past real: those pedestrians pass closer to the
 | ETH/UCY ped overlap / close % | 4.4 / 16.1 | 3.1 / 12.1 (lower) | – |
 | ETH/UCY / STEPS frozen % | 1.5 / 2.1 | 2.4 / 3.6 (+1 to +2 pp) | 0 |
 | STEPS ADE 4.8 s | 0.106 | 0.104 (−0.001 to −0.003) | – |
-| Long: stalled % (+ sp10) | 34.7 (24.0) | 38.3 (+3 to +4 pp) (sp10: 28.5, no claim) | 23.0 |
+| Long: stalled % (+ sp10) | 34.7 (24.0) | 38.2 (+3 to +4 pp) (sp10: 28.7, no claim) | 23.0 |
 | Long: NN W1 (+ sp10) | – | lower (better) in both | – |
 | PeRoI near overlap / min distance | 2.1% / 1.44 | 0.7% / 1.47 (no claim vs rfmix) | 5.1% / 1.38 |
 
