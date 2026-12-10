@@ -1,1 +1,1 @@
-running: THÖR follow-up 5 — rfmix + pedestrian-robot overlap hinge (w 10/30, 3 seeds) vs rfmix; queued in runs/thor
+running: THÖR follow-up 5 — robot-overlap hinge: diluted ro10/30 (seeds 1-2, finishing) + robot-window-normalised ro300n/ro1000n (3 seeds) vs rfmix

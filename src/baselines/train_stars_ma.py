@@ -259,6 +259,9 @@ def _parser() -> argparse.ArgumentParser:
     rft.add_argument("--rft-overlap-radius", type=float, default=0.3)
     rft.add_argument("--rft-robot-overlap-weight", type=float, default=0.0,
                      help="> 0: pedestrian-robot overlap hinge on the executed rollout (robot = replayed node; thor-magni)")
+    rft.add_argument("--rft-robot-overlap-norm", choices=["all", "robot"], default="all",
+                     help="robot overlap hinge normaliser: all supervised pedestrian-steps (diluted in mixed batches) or "
+                          "only those in windows with a robot")
     rft.add_argument("--rft-robot-overlap-radius", type=float, default=0.75,
                      help="pedestrian (0.25 m) + robot (0.5 m) radius, capped at the pair's closest true approach")
     rft.add_argument("--rft-speed-dist-weight", type=float, default=0.0,
@@ -543,11 +546,13 @@ def speed_distribution_gap(simulated: torch.Tensor, batch, steps: int) -> torch.
         return (torch.sort(a).values - torch.sort(b).values).abs().mean()
 
 
-def robot_overlap_hinge(simulated: torch.Tensor, batch, steps: int, radius: float) -> torch.Tensor:
+def robot_overlap_hinge(simulated: torch.Tensor, batch, steps: int, radius: float, robot_windows: bool = False) -> torch.Tensor:
     """Pedestrian-robot overlap hinge (results/thor_magni_2026-12-09, follow-up 5): ``relu(r_i - d_i(t))`` between
     every supervised pedestrian node's executed position and the replayed robot node of its window (``batch.replay``),
     ``r_i`` = ``radius`` capped at the pair's closest true approach over the rollout. The robot is never supervised.
-    Normalised per supervised pedestrian-step. 0 when the batch has no robot nodes."""
+    Normalised per supervised pedestrian-step of the whole batch, or (``robot_windows``) per supervised
+    pedestrian-step of the windows that hold a robot (not diluted by robot-free windows of a mixed batch).
+    0 when the batch has no robot nodes."""
     replay = getattr(batch, "replay", None)
     if replay is None or not bool(replay.any()):
         return simulated.new_zeros(()).float()
@@ -567,7 +572,7 @@ def robot_overlap_hinge(simulated: torch.Tensor, batch, steps: int, radius: floa
         sim = simulated.float()
         distance = torch.linalg.norm(sim[ped] - sim[rob] + 1e-9, dim=-1)
         violation = torch.relu(allowed.clamp(max=radius) - distance) * v
-        return violation.sum() / fv[~replay].sum().clamp(min=1)
+        return violation.sum() / (v.sum() if robot_windows else fv[~replay].sum()).clamp(min=1)
 
 
 def collision_loss(local: torch.Tensor, batch, radius: float) -> torch.Tensor:
@@ -671,7 +676,8 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
             losses["overlap"] = overlap_hinge(simulated, batch, steps, args.rft_overlap_radius)
             losses["rft"] = losses["rft"] + args.rft_overlap_weight * losses["overlap"]
         if getattr(args, "rft_robot_overlap_weight", 0.0) > 0:
-            losses["robot_overlap"] = robot_overlap_hinge(simulated, batch, steps, args.rft_robot_overlap_radius)
+            losses["robot_overlap"] = robot_overlap_hinge(simulated, batch, steps, args.rft_robot_overlap_radius,
+                                                          getattr(args, "rft_robot_overlap_norm", "all") == "robot")
             losses["rft"] = losses["rft"] + args.rft_robot_overlap_weight * losses["robot_overlap"]
     if args.rollout_exec_steps:
         # Closed loop: each agent keeps the intent z inferred from its future for the whole rollout.
