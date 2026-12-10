@@ -19,4 +19,6 @@ Goal: test the central hypothesis directly — STREAM, trained on human trajecto
 
 | D3b | Policy matrix with improved simulators (rf+sp10, rfmix-ro30+sp10, always_social) as training rows and eval columns | `stars-policy2` / `policy-v2` | running (2026-12-10) |
 
+| D5c | Hard atrium policies (dense windows, routes through groups, 90 s; Replay / STREAM v2 / rf+sp10 / rfmix+sp10) | `stars-longsim` / `long-episodes` | done: hard-mix training helps STREAM-trained policies (ΔJ +0.03–0.05, all seeds) but not Replay; STREAM-family beat Replay on success (+1.6–2.5 pp) and collide less with recorded people, J tied. Branch pushed |
+
 Each agent writes `results/<topic>_2026-12-07/README.md` in its worktree and keeps a one-line status in `STATUS` there.
