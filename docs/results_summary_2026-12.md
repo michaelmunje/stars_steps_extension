@@ -55,7 +55,7 @@ All three must run with `decoder.always_social = True`. This fixes a bug where t
 - Easy scenes saturate at 98–99 % success.
 - On hard and recorded scenes, STREAM-trained policies are best or tied-best on held-out crowds and tie Replay-trained policies.
 - Hard atrium (D5c): hard-mix training helps STREAM-trained policies (J +0.03 to +0.05) but not Replay-trained ones. Against Replay-trained policies, STREAM-trained ones succeed more often (+1.6 to +2.5 pp), collide less with recorded people, and tie on J.
-- D3b, the matrix with improved simulators: running.
+- D3b (improved simulators as training crowds): no transfer gain; STREAM-rf-trained ties Replay-trained, STREAM-rfmix-ro30-trained is worse (slower, more collisions). Better crowd realism did not translate into better policies in this matrix.
 
 ## Open items
 - **Long episodes:** nearest-neighbour spacing and the roughly 13 % over-speed of rf + sp10 remain.
