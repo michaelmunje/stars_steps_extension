@@ -275,13 +275,127 @@ def robot_start_goal(rng: np.random.Generator, ref: np.ndarray, valid: np.ndarra
     raise RuntimeError("no free robot start / goal")
 
 
+# ----------------------------------------------------------------------------- hard scenes
+
+HARD_QUANTILE = 0.75        # dense: windows / training rates in the top quarter
+HARD_LEG = (3.5, 7.0)       # robot start / goal distance from the crossing point (m)
+
+
+@lru_cache(maxsize=8)
+def dense_windows(split: str, duration: float, step: float = 10.0, quantile: float = HARD_QUANTILE):
+    """``(recording, t0)`` windows of ``split`` (t0 every ``step`` s on the 2.5 Hz grid) whose mean number of people
+    present is in the top ``1 - quantile`` of all such windows."""
+    cands, score = [], []
+    for rec in recordings(split):
+        lo, hi = rec.span
+        t = np.arange(lo, hi + 1e-6, 0.4)
+        present = np.zeros(len(t))
+        for tr in rec.tracks.values():
+            present += (t >= tr.t[0]) & (t <= tr.t[-1])
+        n = int(round(duration / 0.4))
+        for t0 in np.arange(lo, hi - duration + 1e-6, step):
+            i = int(round((t0 - lo) / 0.4))
+            cands.append((rec.id, float(lo + i * 0.4)))
+            score.append(present[i:i + n].mean())
+    score = np.asarray(score)
+    cut = np.quantile(score, quantile)
+    return tuple(c for c, sc in zip(cands, score) if sc >= cut)
+
+
+def crossing_points(ref: np.ndarray, valid: np.ndarray, dt: float, horizon: float = 30.0):
+    """Places the robot should cross: centroids of standing groups (>= 2 people standing within 1.5 m of each
+    other, stationary over the first ``horizon`` s) and the busiest junction (2 m cell with the most walking
+    samples from >= 2 directions). Returns (groups [G, 2], junction [2] or None)."""
+    k = min(ref.shape[1], int(round(horizon / dt)))
+    groups = []
+    if len(ref):
+        r, v = ref[:, :k], valid[:, :k]
+        here = v[:, 0] & v[:, -1]
+        disp = np.linalg.norm(r[:, -1] - r[:, 0], axis=-1)
+        stand = np.flatnonzero(here & (disp < 0.5))
+        pts = r[stand, 0]
+        used = np.zeros(len(stand), bool)
+        for i in range(len(stand)):
+            if used[i]:
+                continue
+            near = np.flatnonzero(np.linalg.norm(pts - pts[i], axis=-1) < 1.5)
+            if len(near) >= 2:
+                used[near] = True
+                groups.append(pts[near].mean(0))
+    junction = None
+    if len(ref):
+        step = np.diff(ref, axis=1)
+        ok = valid[:, 1:] & valid[:, :-1] & (np.linalg.norm(step, axis=-1) / dt > 0.5)
+        if ok.any():
+            p = ref[:, 1:][ok]
+            ang = np.arctan2(step[ok][:, 1], step[ok][:, 0])
+            cell = np.floor(p / 2.0).astype(int)
+            keys, inv, cnt = np.unique(cell, axis=0, return_inverse=True, return_counts=True)
+            inv = inv.ravel()
+            best = None
+            for c in np.argsort(-cnt)[:10]:
+                a = ang[inv == c]
+                spread = np.hypot(np.cos(a).mean(), np.sin(a).mean())   # < 0.7: several directions
+                if spread < 0.7:
+                    best = c
+                    break
+            best = int(np.argmax(cnt)) if best is None else int(best)
+            junction = (keys[best] + 0.5) * 2.0
+    return np.asarray(groups).reshape(-1, 2), junction
+
+
+def hard_route(rng: np.random.Generator, ref: np.ndarray, valid: np.ndarray, dt: float, attempts: int = 3000):
+    """Robot start / goal on a straight line through a standing group (probability 0.6 when there is one) or the
+    busiest junction; both ends free (>= 0.8 m from plan obstacles, inside the robot box), >= 1 m from people at
+    t = 0, the goal >= 1 m from anyone standing. Falls back to ``robot_start_goal``."""
+    clear, grid = clearance_map("model")
+    x0, x1, y0, y1 = ROBOT_BOX
+    groups, junction = crossing_points(ref, valid, dt)
+    targets = [("group", g) for g in groups] if len(groups) else []
+    here = ref[valid[:, 0], 0] if len(ref) else np.zeros((0, 2))
+    standing = ref[:, 0][valid[:, 0] & (np.linalg.norm(ref[:, -1] - ref[:, 0], axis=-1) < 0.5)] if len(ref) else here
+    for _ in range(attempts):
+        if targets and (junction is None or rng.random() < 0.6):
+            kind, p = targets[int(rng.integers(len(targets)))]
+        elif junction is not None:
+            kind, p = "junction", junction
+        else:
+            break
+        u = rng.normal(size=2)
+        u /= np.linalg.norm(u)
+        a, b = p - rng.uniform(*HARD_LEG) * u, p + rng.uniform(*HARD_LEG) * u
+        ends = np.stack([a, b])
+        if not ((ends[:, 0] >= x0) & (ends[:, 0] <= x1) & (ends[:, 1] >= y0) & (ends[:, 1] <= y1)).all():
+            continue
+        if (lookup(grid, clear, ends) < 0.8).any():
+            continue
+        if len(here) and (np.linalg.norm(here[:, None] - ends[None], axis=-1) < 1.0).any():
+            continue
+        if len(standing) and (np.linalg.norm(standing - b, axis=-1) < 1.0).any():
+            continue
+        heading = math.atan2(b[1] - a[1], b[0] - a[0])
+        return np.array([*a, heading], np.float32), b.astype(np.float32), kind
+    start, goal = robot_start_goal(rng, ref, valid)
+    return start, goal, "random"
+
+
 def atrium_scenario(rng: np.random.Generator, *, name: str, seed: int, dt: float = 0.1, duration: float = 300.0,
                     split: str = "test", mode: str | None = None, recording: str | None = None,
-                    t0: float | None = None, rate: float | None = None, neighbours: int = 10) -> Scenario:
+                    t0: float | None = None, rate: float | None = None, neighbours: int = 10,
+                    hard: bool = False) -> Scenario:
     """One atrium scene (see the module docstring). ``mode`` defaults to synthetic for train, recorded otherwise.
-    Recorded mode draws a random window of ``split`` unless ``recording`` / ``t0`` are given."""
+    Recorded mode draws a random window of ``split`` unless ``recording`` / ``t0`` are given.
+
+    ``hard``: a dense window (top quarter of mean people present; synthetic: an arrival rate from the top quarter of
+    the training recordings) and a robot route through a standing group or the busiest junction (``hard_route``)."""
     mode = mode or ("synthetic" if split == "train" else "recorded")
-    meta = {"map_id": 0, "pedestrian_walls": True, "mode": mode, "frame": "steps"}
+    meta = {"map_id": 0, "pedestrian_walls": True, "mode": mode, "frame": "steps", "hard": bool(hard)}
+    if hard and mode == "recorded" and recording is None:
+        wins = dense_windows(split, float(duration))
+        recording, t0 = wins[int(rng.integers(len(wins)))]
+    if hard and mode == "synthetic" and rate is None:
+        rates = track_bank("train").rates
+        rate = float(rng.choice(rates[rates >= np.quantile(rates, HARD_QUANTILE)]))
     if mode == "recorded":
         if recording is None:
             recs = [r for r in recordings(split) if r.span[1] - r.span[0] >= duration]
@@ -299,7 +413,10 @@ def atrium_scenario(rng: np.random.Generator, *, name: str, seed: int, dt: float
     steps = int(round(duration / dt)) + 1
     ref = np.stack(refs).astype(np.float32) if refs else np.zeros((0, steps, 2), np.float32)
     valid = np.stack(valids) if valids else np.zeros((0, steps), bool)
-    start, goal = robot_start_goal(rng, ref, valid)
-    return Scenario(name, "atrium", seed, dt, duration, start, goal, ref, valid,
+    if hard:
+        start, goal, meta["route"] = hard_route(rng, ref, valid, dt)
+    else:
+        start, goal = robot_start_goal(rng, ref, valid)
+    return Scenario(name, "atrium_hard" if hard else "atrium", seed, dt, duration, start, goal, ref, valid,
                     np.full(len(ref), PED_RADIUS, np.float32), preferred_speeds(ref, valid, dt),
                     np.zeros((0, 3), np.float32), wall_segments(), meta)

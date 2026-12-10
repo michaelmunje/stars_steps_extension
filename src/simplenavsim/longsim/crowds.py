@@ -37,7 +37,8 @@ from simplenavsim.core.state import PedestrianState
 RUNS = "experiments/stars_ma/runs/{run}/checkpoints/best.pt"
 STREAM_RUNS = {"stream": "ep_rft_tsg_s{k}", "stream_map": "fp_rft_map_s{k}", "stream_nomap": "fp_rft_nomap_s{k}",
                "stream_nogoal": "ep_rft_ts_s{k}", "stream_v2": "ep_rft_tsg_v2_s{k}",
-               "stream_rf": "mf_rf_last_s{k}"}   # D7 realism-first (overlap + speed + energy score)
+               "stream_rf": "mf_rf_last_s{k}",           # D7 realism-first (overlap + speed + energy score)
+               "stream_rfmix": "thor_rfmix_f100_s{k}"}   # D9: STREAM-rf + THOR-MAGNI mix fine-tune (robot-aware)
 WARMUP_STEPS = 32           # 3.2 s at dt = 0.1
 MAX_OVERRUN, STATIONARY_OVERRUN, ARRIVAL = 10.0, 0.0, 0.3
 SPAWN_CLEAR, HANDOVER = 1.0, 1.0

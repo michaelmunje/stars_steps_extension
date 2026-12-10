@@ -1,1 +1,1 @@
-D5b DONE: atrium CMA-ES 4 crowds x 3 seeds + rf+sp10 row; evals incl. rf / rf+adapter columns; README 6.6 — 2026-12-10 01:24
+D5c: hard atrium mix (dense windows, routes through standing groups/junctions, 90 s), val 72; CMA-ES rf+sp10 s1-2 + hard-mix rows (Replay, STREAM v2, rf+sp10, rfmix+sp10) x 3 seeds queued — 2026-12-10 01:29

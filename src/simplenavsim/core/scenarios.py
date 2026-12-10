@@ -180,10 +180,12 @@ def make_scenario(kind: str, seed: int, *, dt: float = DEFAULT_DT, duration: flo
             speeds.append(speed)
         segments = [[-6.0, half, length + 6.0, half], [-6.0, -half, length + 6.0, -half]]
         return _finish(name, kind, seed, dt, duration, start, goal, walkers, speeds, segments=segments)
-    if kind == "atrium":
-        # GDC atrium in the STEPS frame with floor-plan walls and entry / exit spawning (simplenavsim.longsim.atrium)
+    if kind in ("atrium", "atrium_hard"):
+        # GDC atrium in the STEPS frame with floor-plan walls and entry / exit spawning (simplenavsim.longsim.atrium);
+        # atrium_hard: dense windows / rates and robot routes through standing groups or the busiest junction
         from simplenavsim.longsim.atrium import atrium_scenario
-        return atrium_scenario(rng, name=name, seed=seed, dt=dt, duration=duration, split=split)
+        return atrium_scenario(rng, name=name, seed=seed, dt=dt, duration=duration, split=split,
+                               hard=kind == "atrium_hard")
     if kind == "recorded":
         if pool is None:
             raise ValueError("recorded scenarios need a RecordingPool (simplenavsim.datasets.trajectory_loader)")
@@ -192,7 +194,7 @@ def make_scenario(kind: str, seed: int, *, dt: float = DEFAULT_DT, duration: flo
 
 
 KINDS = ("empty", "crossing", "head_on", "overtaking", "following", "group_toward", "narrow_passage",
-         "stationary_group", "dense_flow", "recorded", "atrium")
+         "stationary_group", "dense_flow", "recorded", "atrium", "atrium_hard")
 
 
 def scenario_set(split: str, kinds, per_kind: int, *, start: int = 0, dt: float = DEFAULT_DT,
