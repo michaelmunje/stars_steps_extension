@@ -257,6 +257,10 @@ def _parser() -> argparse.ArgumentParser:
     rft.add_argument("--rft-overlap-weight", type=float, default=0.0,
                      help="> 0: pairwise overlap hinge on the executed rollout (branch model-fixes; STREAM † v2 uses 10)")
     rft.add_argument("--rft-overlap-radius", type=float, default=0.3)
+    rft.add_argument("--rft-speed-dist-weight", type=float, default=0.0,
+                     help="> 0: 1-D Wasserstein-1 between executed and true per-step speeds (branch model-fixes; STREAM-rf 0.3)")
+    rft.add_argument("--rft-energy", type=float, default=-1.0,
+                     help=">= 0: two rollouts per batch, energy score with this spread weight (branch model-fixes; STREAM-rf 0.5)")
     rft.add_argument("--kl-warmup-epochs", type=int, help="KL weight warm-up epochs (default: the recipe's 10)")
     forecast.add_argument("--collision-radius", type=float, default=0.4,
                           help="Collision hinge distance in metres (pairs closer in the ground truth are allowed "
@@ -520,6 +524,21 @@ def overlap_hinge(simulated: torch.Tensor, batch, steps: int, radius: float) -> 
         return violation.sum() / fv.sum().clamp(min=1)
 
 
+def speed_distribution_gap(simulated: torch.Tensor, batch, steps: int) -> torch.Tensor:
+    """1-D Wasserstein-1 (m/s) between executed and true per-step speeds over the batch's supervised agent-steps
+    (both sorted; the same agent-steps, so equal sample counts). results/model_fixes_2026-12-07, W2."""
+    with torch.autocast(device_type=simulated.device.type, enabled=False):
+        last = batch.obs_xy[:, -1:].float()
+        fv = batch.future_valid[:, :steps]
+        ok = fv & torch.cat([torch.ones_like(fv[:, :1]), fv[:, :-1]], dim=1)
+        speed = lambda path: torch.linalg.norm(torch.diff(torch.cat([last, path], 1), dim=1) + 1e-9, dim=-1) / CANONICAL_DT
+        a = speed(simulated.float())[ok]
+        b = speed(torch.nan_to_num(batch.future[:, :steps].float()))[ok]
+        if not a.numel():
+            return simulated.new_zeros(()).float()
+        return (torch.sort(a).values - torch.sort(b).values).abs().mean()
+
+
 def collision_loss(local: torch.Tensor, batch, radius: float) -> torch.Tensor:
     """Pairwise hinge ``relu(r_ij - d_ij(t))`` over the graph's edges and both agents' valid future
     steps, for local-frame predictions ``[N, P, 2]``; ``r_ij`` is ``radius`` or, if smaller, the
@@ -597,6 +616,17 @@ def forecast_loss(model, batch, args, kl_weight: float) -> dict[str, torch.Tenso
         simulated = closed_loop_rollout(model, batch, steps, latent=args.rft_latent, rho=args.rft_rho,
                                         bptt=args.rft_bptt)
         losses["rft"] = _masked_distance(simulated, batch.future[:, :steps], valid[:, :steps])
+        if getattr(args, "rft_energy", -1.0) >= 0:   # energy score over two independent rollouts (branch model-fixes)
+            second = closed_loop_rollout(model, batch, steps, latent=args.rft_latent, rho=args.rft_rho,
+                                         bptt=args.rft_bptt)
+            v = valid[:, :steps]
+            spread = (torch.linalg.norm(simulated.float() - second.float() + 1e-9, dim=-1) * v).sum() / v.sum().clamp(min=1)
+            losses["rft"] = 0.5 * (losses["rft"] + _masked_distance(second, batch.future[:, :steps], v)) \
+                - args.rft_energy * 0.5 * spread
+            losses["spread"] = spread.detach()
+        if getattr(args, "rft_speed_dist_weight", 0.0) > 0:
+            losses["speed_dist"] = speed_distribution_gap(simulated, batch, steps)
+            losses["rft"] = losses["rft"] + args.rft_speed_dist_weight * losses["speed_dist"]
         if getattr(args, "rft_speed_weight", 0.0) > 0:
             # Progress matching: | |p_k - p_0| - |g_k - p_0| | (distance travelled from the start, simulated vs
             # true) so the rollout loss cannot be lowered by hedging (slowing down under uncertainty). Unlike

@@ -411,3 +411,62 @@ the scorecard and PeRoI.
   robot-blind** (ft blind − v2 blind: −0.10 to −0.12). This gain is not robot-related. It is general adaptation (THÖR
   taught faster, goal-directed walking, which suits PeRoI's 1.45 m/s pedestrians).
 - **Moving PeRoI robot** (33 agents): no claim for any control.
+
+## Follow-up 3: mix fine-tuning as the forgetting remedy (`thor_mix_f100_s{1,2,3}`)
+
+**Setup.**
+- Recipe: ft's (from STREAM † v2, RFT + overlap hinge, 20 × 50 steps of ≤ 512 nodes).
+- Data: THÖR moving-robot windows (100%) + STREAM † v2's pretraining data (STEPS, PTDPES, MADRAS, Grand Central),
+  weighted for an equal expected share (`configs/stars_ma/thor/mix_f100.yaml`).
+- Validation: both validation sets.
+- All 3 runs completed; the selected epochs were 15–17.
+
+**THÖR moving_test, 8 s, 2+ windows** (824 agents; 332 within 2 m):
+
+| | ADE | Near: ADE | Near: min distance (real 1.408) | Near: clearance err | Near: overlap (real 0.6%) |
+|---|---|---|---|---|---|
+| STREAM † v2 | 0.863 | 0.847 | 1.376 | 0.425 | 14.4% |
+| ft 100% | 0.699 | 0.725 | 1.416 | 0.334 | 7.2% |
+| **mix 100%** | **0.695** | **0.698** | 1.324 | 0.370 | 12.4% |
+| mix 100% robot-blind | 0.704 | 0.718 | 1.224 | 0.430 | 22.5% |
+| mix 100% time-shifted | 0.720 | 0.738 | 1.219 | 0.433 | 22.0% |
+
+Claims (all 3 seeds):
+- **mix seen − blind, near the robot:** min distance +0.09 to +0.11 m, clearance err −0.06, overlap −9 to −11 points.
+  The same holds with the moving robot near.
+- **mix seen − time-shifted:** min distance +0.09 to +0.12 m, overlap −7 to −11 points, and ADE −0.02 to −0.03 overall
+  (near: −0.04 to −0.05).
+- **Time-shifted − blind:** no claim on clearance or overlap. **So the robot-specific response is kept.**
+- **mix − v2:** ADE −0.16 to −0.18 overall and −0.14 to −0.15 near the robot; clearance err −0.04 to −0.07.
+- **mix − ft:** ADE no claim. The response is about half of ft's: near min distance −0.07 to −0.13 and overlap +4 to
+  +7 points vs ft.
+
+**Forgetting** (`scorecard/forgetting*.md`; mix vs v2, claim in all 3 seeds unless noted):
+
+| | v2 | ft 100% | mix 100% |
+|---|---|---|---|
+| ETH/UCY ADE 4.8 s / 8 s / 12 s | 0.414 / 0.708 / 1.032 | 0.725 / 1.444 / 2.370 | 0.444 / 0.795 / 1.236 (+0.06 to +0.13 at 8 s) |
+| ETH/UCY speed ratio / frozen % / goal % | 0.92 / 10.6 / 83.7 | 1.55 / 0.0 / 97.6 | 1.10 / 4.6 / 90.2 |
+| ETH/UCY overlap / close % | 4.2 / 15.2 | 5.5 / 16.8 | 4.4 / 15.2 (no claim) |
+| ETH/UCY cohesion − real (pp) | +9.0 | −12.8 | +0.7 |
+| STEPS ADE 4.8 s / 8 s / 12 s | 0.097 / 0.124 / 0.145 | 0.386 / 0.744 / 1.146 | 0.099 / 0.127 / 0.150 (+0.002 to +0.005) |
+| STEPS speed ratio / overlap / close % | 0.41 / 0.0 / 0.2 | 2.77 / 2.7 / 7.5 | 0.44 / 0.1 / 0.2 (no claim) |
+
+Mixing removes almost all of the forgetting:
+- **STEPS** is unchanged in practice (+0.002 to +0.005 m ADE).
+- **ETH/UCY** keeps a residual cost of 8 s ADE +0.06 to +0.13 m (+9 to 19%). Mix walks faster than real (speed ratio
+  1.10) where v2 was slower (0.92); it freezes less and keeps walking groups closer to real.
+
+**PeRoI transfer (mix):**
+- Seen − blind and seen − mirror near the robot: min distance +0.05 to +0.07 m, overlap −6 to −8 points (3.6% vs
+  11%; real 5.1%) — all 3 seeds.
+- Unlike ft, lateral error does not get worse (no claim).
+- ADE vs v2: no claim.
+
+**Verdict.** Mix fine-tuning keeps a real, robot-specific response (half of ft's), matches ft's THÖR accuracy, and
+avoids almost all of the forgetting. A small ETH/UCY cost remains.
+
+Next (queued): the same mix fine-tune from STREAM-rf (`mf_rf_last`, weights-v4, the recommended simulator), with rf's
+recipe terms (speed-distribution 0.3, energy 0.5, 1,024 nodes) → `thor_rfmix_f100`. It gets the same evaluations, plus
+zero-shot STREAM-rf on the same sets and D5's long-episode check (`mf_long.py`, recorded STEPS episodes) for v2, mix,
+rf and rfmix.
