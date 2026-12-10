@@ -23,6 +23,10 @@ All models run at 0.4 s steps, read 8-step (3.2 s) histories, and predict 12 ste
 
 `mf_rf_last_s{1,2,3}` in [weights-v4](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v4): STREAM† + overlap hinge (10) + speed-distribution term (0.3) + energy score (0.5), 6 RFT epochs. Recommended **for crowd simulation and policy training**, run with the delayed preferred-speed adapter (`PreferredSpeedExecutor(patience=10)`, `src/simplenavsim/realism/speed_adapter.py` on branch `model-fixes`). Versus STREAM†: realistic walking speed (1.05×/1.10× vs 0.92×/0.42×), freezing 2% vs 6–10%, 2.6× rollout diversity, long-episode stalls 26% vs 44% (real 23%), stall bouts 14.5 s vs 82 s (real 14.4 s); cost +5% ETH/UCY / +15% STEPS 8 s ADE. For forecasting benchmarks use v2.
 
+## STREAM-rfmix: robot-aware simulator (weights-v5)
+
+`thor_rfmix_f100_s{1,2,3}` in [weights-v5](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v5): STREAM-rf fine-tuned on THÖR-MAGNI moving-robot windows mixed 1:1 with its human pretraining data (keeps rf's losses). Use **with the sp10 adapter for crowd simulation with a robot**. Its response to a moving robot depends on the robot's true position (vs blind and time-shifted controls) but is still weaker than people's (near-robot overlap 13% vs real 0.6%). Little forgetting on STEPS; +11% ETH/UCY 8 s ADE. Code and results: branch `thor-magni`.
+
 ## Run (closed loop)
 
 Environment: `uv sync` (or `pip install -e .`), then run from the repo root with `PYTHONPATH=src`.
