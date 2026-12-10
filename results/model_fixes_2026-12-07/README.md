@@ -299,3 +299,40 @@ model and only stalls are cut — on v2 (N = 5) and rf (N = 5, 10), same checks 
 **Recommendation (pending the delayed-adapter results):** for long, open simulations (D5-style episodes, policy
 training in crowds), use `rf` + the (delayed) adapter; for forecasting benchmarks and short-horizon ADE, use v2 without
 the adapter.
+
+## 10. Delayed adapter (round 5) and the recommended simulator
+
+All 9 requests exit 0, no Traceback / KeyError. Tables: `scorecard/round5.*`, `long/long_round5.*`,
+`controlled/probe_round5.*`, `scorecard/final_recommended.*`. `sp<N>:` = the adapter fires only after N consecutive slow
+0.4 s steps (5 = 2 s, 10 = 4 s); `sp:` = immediate.
+
+| | ETH/UCY ADE 8 s | STEPS ADE 8 s | STEPS overlap / close (%) | long: stalled (real 23 %) | long: frozen (8.9 %) | long: stall bout (14.4 s) | long: speed (0.249) | lone frozen ETH/UCY / STEPS |
+|---|---|---|---|---|---|---|---|---|
+| v2 | 0.708 | 0.124 | 0.05 / 0.21 | 43.0 | 14.6 | 79 | 0.176 | 37 / 32 % |
+| v2 + `sp` | 0.742 | 0.185 | 0.43 / 1.45 | 29.3 | 9.6 | 78 | 0.213 | 2.6 / 5.8 % |
+| v2 + `sp5` | 0.719 | 0.165 | 0.46 / 1.38 | 31.0 | 10.2 | 69 | 0.207 | 2.5 / 6.1 % |
+| rf | 0.741 | 0.135 | 0.07 / 0.33 | 35.6 | 10.3 | 22 | 0.261 | 23 / 23 % |
+| rf + `sp` | 0.775 | 0.173 | 0.29 / 0.99 | 21.4 | 7.1 | 14.6 | 0.292 | 2.3 / 6.4 % |
+| rf + `sp5` | 0.752 | 0.152 | 0.15 / 0.68 | 23.6 | 7.7 | 15.4 | 0.286 | 2.2 / 6.5 % |
+| **rf + `sp10`** | **0.743** | **0.142** | 0.13 / 0.52 | **25.6** | **8.1** | **14.5** | 0.281 | **3.4 / 7.4 %** |
+
+Claims (3 seeds): every adapter variant cuts long-episode stalled share and frozen walkers vs no adapter (Y−) and raises
+mean speed (Y+). The delay removes most of the short-horizon cost: rf + `sp10` vs rf + `sp`: ETH/UCY ADE −0.032, STEPS
+ADE −0.031, STEPS overlaps and close passes, NN W1 (long) all better (Y−), at +4 pp stalled share and +1 pp frozen
+(Y+). rf + `sp10` vs rf: ETH/UCY ADE +0.002 (+0.3 %, Y+), STEPS ADE +0.007 (+5 %, Y+), STEPS close passes 0.33 → 0.52 %
+(Y+); long stalled −5 to −18 pp, frozen −0.8 to −3.8 pp (Y−); D1 reaction +0.7 to +1.6 pp for veer / fast (Y+). On v2,
+`sp5` still costs STEPS ADE +33 % (the delay matters less for v2, whose STEPS agents are far slower).
+
+### Recommendation
+* **Forecasting / benchmarks (short horizon, ADE): v2** (`ep_rft_tsg_v2_s*`) = STREAM † + overlap hinge: same ADE,
+  half the overlaps, stronger reactions. No adapter.
+* **Crowd simulation (long, open episodes; policy training in crowds): `rf` + delayed adapter (`sp10`)**
+  (`experiments/stars_ma/runs/mf_rf_last_s*`, `PreferredSpeedExecutor(patience=10)`). Against STREAM †: ETH/UCY ADE
+  8 s 0.743 vs 0.708 (+5 %), STEPS 0.142 vs 0.123 (+15 %); in exchange speed ratio 1.05 / 1.10 (vs 0.92 / 0.42),
+  freezing 2.3 / 1.9 % (vs 10.1 / 6.3), overlaps 4.9 vs 8.0 %, closed-loop spread / error 0.29 vs 0.11, energy score
+  better, and in 4.8-min episodes stalled walkers 25.6 % (real 23, STREAM † 43.9), frozen 8.1 % (real 8.9, 14.7),
+  stall bouts 14.5 s (real 14.4, 81.6). Remaining gaps: it walks ~13 % too fast in long episodes (0.281 vs 0.249 m/s),
+  NN-distance W1 is worse than STREAM † in long episodes, and lone agents still move at ~0.6 × their recorded speed
+  (better than 0.54, still behind SFM / ORCA on lone-agent ADE).
+* B2 (longer-history "time since moved" input) is not needed for the stall gap; it remains the principled route to
+  fix lone-agent speed without a test-time rule, if wanted.
