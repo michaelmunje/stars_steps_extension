@@ -750,3 +750,61 @@ In the corrected (fx) runs:
   - D2's multi-window findings (no zero-shot robot response on PeRoI; the fine-tuned robot node acts as a landmark)
     are unaffected;
   - PeRoI-ft's seen − blind gain on lone pedestrians (−0.18 to −0.25) matches its multi-window landmark gain.
+
+## Follow-up 6: does ro30 over-yield to SimpleNavSim's 0.3 m robot? (`simrobot/`, `thor_simrobot.py`)
+
+**Question.** D3b found that policies trained in ro30 + sp10 transfer worse. A possible confound: ro30's penalty
+assumed a 0.5 m robot, while SimpleNavSim's robot is 0.3 m. So ro30 pedestrians may keep too much distance from the sim
+robot.
+
+**Setup.** D5's robot scenes (imported unchanged via `mf_long`):
+- 70 episodes of 60 s on the recorded STEPS atrium windows;
+- SimpleNavSim robot of radius 0.3 m;
+- D5's pedestrian-entry rule near the robot (`robot_aware`) on.
+
+Crowd models: STREAM † (`ep_rft_tsg`), STREAM-rf, rfmix and ro30, each with and without sp10, 3 training seeds.
+References: replay (non-reacting), SFM and ORCA.
+
+Two robot drivers:
+1. **The v4 CMA-ES planner** (`cmaes_stream_s0`).
+2. **A blind robot** that ignores pedestrians and drives straight to its goal at 0.8 m/s (and 0.4 m/s, seed 1). Any
+   clearance must come from the pedestrians yielding. SimpleNavSim ends an episode at the first contact.
+
+### Results (pooled over seeds)
+
+| Robot / crowd | Min centre distance per encounter (< 2 m) | Contact < 0.55 m | Episodes ending in a pedestrian contact |
+|---|---|---|---|
+| planner: STREAM † / rf / rfmix / ro30 (± sp10) | 1.46–1.47 | 0% | 0% |
+| blind 0.8 m/s: replay (no reaction) | 1.19 | 17% | 39% |
+| blind 0.8 m/s: STREAM † | 1.19 | 16% | 37% |
+| blind 0.8 m/s: STREAM-rf | 1.18 | 16% | 36% |
+| blind 0.8 m/s: rfmix | 1.19 | 16% | 37% |
+| blind 0.8 m/s: **ro30** | 1.18 | 16% | 36% |
+| blind 0.8 m/s: SFM † / ORCA † | 1.23 / 1.11 | 7% / 2% | 17% / 4% |
+| blind 0.4 m/s (seed 1): replay / STREAM † / rfmix / ro30 / SFM | 1.20 / 1.16 / 1.18 / 1.18 / 1.25 | 19 / 17 / 15 / 15 / 2% | 50 / 44 / 40 / 39 / 7% |
+
+- **Warm-up is not the cause.** In the attribution runs (seed 1), no STREAM contact involved a pedestrian still on its
+  recorded warm-up; for replay, 8 of 27 did. The median age of a hit pedestrian is 4–7.5 s.
+- **Speed near the robot vs elsewhere:**
+  - All STREAM variants: 1.1–1.5 for STREAM variants; their pedestrians do not slow down near it.
+  - SFM / ORCA: 4–7.
+  - ro30 is the lowest STREAM variant (1.24 vs rfmix 1.43), but the CIs overlap.
+
+### Answer
+
+**No over-yielding.** In SimpleNavSim, ro30 pedestrians give the 0.3 m robot the same clearance as rfmix, STREAM-rf
+and STREAM †. Per encounter the min distance is identical (1.18–1.19 m), as is the contact rate.
+- With a robot that does not avoid them, all STREAM-family crowds yield hardly at all: contact-ended episodes are
+  36–37% vs 39% for a non-reacting replay crowd, and 17% for SFM.
+- ro30 yields at most slightly more than rfmix: 36 vs 37% at 0.8 m/s; 39 vs 40% at 0.4 m/s with one seed.
+- So the 0.5 m penalty radius cannot explain D3b's worse transfer, and **a radius-matched `ro30r03` is not warranted**.
+  It was not queued; the arm is defined in `runs/thor/ft.sh` as `rfmixro30r03`.
+
+**In this closed loop with a moving robot, STREAM's robot response is much weaker than on the replay benches.** Other
+differences between ro30 and rfmix are more likely causes of D3b's result: long-episode stalls +3 to +4 pp and
+freezing +1 to +2 pp.
+
+**Caveats.**
+- The blind-robot test measures yielding to a robot that drives *into* people at 0.4–0.8 m/s. On THÖR the robot was
+  slower and people approached it.
+- 70 episodes per model and seed.
