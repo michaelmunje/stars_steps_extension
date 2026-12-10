@@ -438,3 +438,32 @@ third of the stall fix (stalled 25 → 31 %, frozen 8.1 → 9.2 %, claim), becau
 alternative when close-range realism (overlaps, close passes, NN distances) matters more than the stall share. The
 remaining ~10 % long-episode overspeed comes from rf's speed term, not from the adapter; reducing it would need a
 lower speed-term weight in training (not done).
+
+## 14. Round 9: non-reactive agents in RFT (yielding to an agent that does not yield)
+
+`--rft-nonreactive 0.25` (off by default): in every training rollout a quarter of the agents with a fully recorded future
+replay it instead of the model's step (`closed_loop_rollout(forced=...)`); they are left out of the rollout losses but
+count in the overlap hinge. From rf (`rfnr`, rf's losses) and v2 (`v2nr`), 6 epochs, last epoch; matched controls
+= the round-6 controls `rfc` / `v2c`. Evaluation with `always_social`. New tests: D1 probe condition `charge`
+(controlled agent walks straight at its nearest neighbour at 0.8 m/s) and D9's blind-robot test (`mf_simrobot.py`,
+copy of thor_simrobot.py; 0.8 m/s robot ignoring pedestrians, D5 atrium scenes). All 18 logs exit 0. Tables:
+`scorecard/round9.*`, `controlled/probe_round9.*`, `long/long_round9.*`, `simrobot/`.
+
+| (non-reactive − control) | D1 reaction stop / veer / fast / charge | D1 lateral dev. | D1 contact | blind robot: episode contact | encounter contact < 0.55 m / < 1 m | yield ratio (median) |
+|---|---|---|---|---|---|---|
+| rfnr − rfc | +4 to +6 / +3 to +7 / +6 to +10 / +6 (n.s.) pp (Y+ except charge) | +0.05 to +0.09 m (Y+, all four) | n.s. (all four) | 37–40 % vs 39–40 % (n.s.) | 15–17 % vs 16–17 % (n.s.) / n.s. | 0.90–1.04 vs 0.87–0.97 (n.s.) |
+| v2nr − v2c | +4 to +9 / +4 to +11 / +9 to +13 / +4 to +10 pp (Y+, all four) | +0.05 to +0.13 m (Y+) | n.s. (veer clearance gain +0.006–0.010 m, Y+) | 37–41 % vs 39–41 % (n.s.) | n.s. | n.s. |
+
+Costs (vs control): ADE n.s. on ETH/UCY and STEPS (rfnr 0.745 vs 0.743, v2nr 0.709 vs 0.707 at 8 s); overlaps n.s.;
+rfnr ETH/UCY freezing 4.2 vs 2.3 % (Y+, worse) and speed ratio 1.03 vs 1.05 (Y−); long episodes (with sp10): rfnr mean
+speed 0.304 vs 0.283 (more overspeed, n.s.), frozen 8.2 vs 9.5 %, median dwell shorter (claim, toward the recorded
+8 s); lone sets n.s.
+
+**Verdict: not adopted.** Training against non-yielding agents makes the crowd *react* more often and swerve more
+(D1 probe, every perturbation, claim) at no ADE cost, but the reactions are too small to matter: contact rates in the
+probe and against the blind robot are unchanged (blind robot: still ~38 % of episodes end in contact vs 17 % SFM / 4 %
+ORCA in D9's run). So D9 need not redo rfmix-ro30 from it. Reading: the learned avoidance amplitude (≈ 0.2–0.4 m lateral
+deviation) is what human data contains; avoiding a 0.8 m/s blind robot needs a larger, earlier evasive manoeuvre than
+any recorded pedestrian makes. Closing that gap likely needs either training data with non-yielding agents (robot
+datasets, e.g. PeRoI / THÖR robot runs, D2 / D9) or a test-time safety layer (the soft ORCA filter, which already
+exists in `paper_bench` as `stream_goal`).

@@ -1,0 +1,2 @@
+model,episodes,robot_radius,seconds,success,collision,timeout,path_efficiency,ped_collision,end_time_s,ped_collisions_n,warmup_collisions_n,collision_ped_age_median_s,policy
+ckfx_mf_v2c_last_s1,70,0.3,12.001632452011108,0.6000000238418579,0.4000000059604645,0.0,0.5970214009284973,0.37142857909202576,9.148571968078613,26,0,4.3500000000000005,blind
