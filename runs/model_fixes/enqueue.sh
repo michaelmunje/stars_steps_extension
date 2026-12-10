@@ -4,7 +4,7 @@
 cd /scratch/09865/mmunje/stars-fixes
 G=runs/model_fixes; Q=$G/queue; M=$G/markers; R=experiments/stars_ma/runs
 req() {   # req NAME "command" [needs...]
-  local name=$1 cmd=$2; shift 2
+  local name=$1 cmd=$2 n; shift 2
   ls $Q/$name.* >/dev/null 2>&1 && return
   { for n in "$@"; do echo "# needs: $n"; done; echo "set -e"; echo "$cmd"; } > $Q/$name.req
 }

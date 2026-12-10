@@ -336,3 +336,33 @@ ADE −0.031, STEPS overlaps and close passes, NN W1 (long) all better (Y−), a
   (better than 0.54, still behind SFM / ORCA on lone-agent ADE).
 * B2 (longer-history "time since moved" input) is not needed for the stall gap; it remains the principled route to
   fix lone-agent speed without a test-time rule, if wanted.
+
+## 11. Round 6 (B2): longer-history node features (2026-12-11)
+
+`baselines/history.py`: per agent, from up to 20 s of its own prior track — seconds since it last moved (> 0.3 m/s,
+clipped 20 s), preferred walking speed (mean of its moving steps), walked yes / no — stored as a new window-cache column
+(`WindowStore.hist`), read by the decoder (`decoder_recipe["hist"]`, zero-initialised via `--hist-features`) and
+carried forward in RFT rollouts, `sim.Stars` (benchmark windows: initialised from the recorded track before t0) and the
+D5 long-episode wrapper. Fine-tunes (6 epochs, last epoch, 3 seeds): `rfh` from rf with rf's losses vs `rfc` (same
+without the features), `v2h` from v2 vs `v2c`; each also with the delayed adapter `sp10`. All 48 evaluation logs exit
+0, no Traceback. (Queue note: the `sp10` eval requests first had malformed `# needs:` paths — `req()`'s loop variable
+`n` overwrote the caller's `n`; fixed with `local n` in `enqueue.sh`; the coordinator had repaired them by hand and they
+ran cleanly.) Tables: `scorecard/round6.*`, `long/long_round6.*`, `controlled/probe_round6.*`.
+
+| (features − control) | ETH/UCY ADE 8 s | overlap ETH/UCY | lone speed ratio ETH/UCY / STEPS | lone frozen ETH/UCY | long: NN W1 | long: stalled / frozen / stall bout | D1 |
+|---|---|---|---|---|---|---|---|
+| rfh − rfc | 0.739 / 0.743 n.s. | 4.2 / 3.8 n.s. | 0.561 / 0.559 n.s.; 0.51 / 0.52 n.s. | 11.2 / 4.7 % (descr.) | 0.405 / 0.428 n.s. | 37.9 / 39.1 n.s.; 11.6 / 12.2 n.s.; **18.5 / 25.9 s (Y−)** | n.s. |
+| rfh − rfc, both + sp10 | 0.741 / 0.745 n.s. | n.s. | 0.60 / 0.60 n.s. | 2.3 / 1.8 | 0.457 / 0.478 n.s. | 27.7 / 29.2 n.s.; 8.9 / 9.5; 13.1 / 19.3 s n.s. | n.s. |
+| v2h − v2c | 0.706 / 0.707 n.s. | n.s. | **0.48 / 0.51 (Y−, worse)**; n.s. | 45 / 40 % | n.s. | n.s. | n.s. |
+| v2h − v2c, both + sp10 | n.s. | n.s. | **0.53 / 0.56 (Y−, worse)**; 0.49 / 0.52 (Y−) | | n.s. | n.s. | n.s. |
+
+Also ETH/UCY freezing: rfh 3.4 vs 2.3 % (Y+, worse), with sp10 2.7 vs 1.8 % (Y+). ADE n.s. everywhere (no cost).
+
+**Verdict: not adopted.** The longer history does not fix either target: lone-agent speed is unchanged with rf and
+slightly *worse* with v2 (claim), and long-episode NN W1 is unchanged. Its only effect is shorter long-episode stall
+bouts for rf (25.9 → 18.5 s, real 14.4; claim), which the delayed adapter already achieves (13–15 s), and it slightly
+raises short-window freezing. **`rf` + `sp10` stays the simulator recommendation; `rfh` should not replace it, and D9
+need not redo the THÖR mix.** Reading: the lone-agent slowdown is not a missing-memory problem (the model now knows the
+agent's preferred speed and still slows down); it looks like a learnt behaviour of the goal-conditioned decoder when no
+neighbours are present (D2: any extra node fixes it), i.e. a data / conditioning issue rather than history length.
+Side result: the extra 6 rf epochs alone (`rfc` vs `rf`) lower ETH/UCY overlaps 4.7 → 3.8 % (claim).
