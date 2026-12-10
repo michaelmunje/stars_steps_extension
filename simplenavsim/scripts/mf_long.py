@@ -285,7 +285,7 @@ def cmd_compare(args):
             if g.empty or metric not in g:
                 continue
             est, lo, hi = L.cluster_boot(g.assign(v=g[metric] * sc), "v")
-            rows.append({"kind": "level", "a": re.sub(r"^ck((?:fx)?(?:sp\d*[msc]*)?)_", r"\1:", stem).removeprefix(":"), "b": "", "seed": "pooled", "metric": metric,
+            rows.append({"kind": "level", "a": re.sub(r"^ck((?:fx)?(?:sp\d*[msc]*)?(?:ra\d+)?)_", r"\1:", stem).removeprefix(":"), "b": "", "seed": "pooled", "metric": metric,
                          "value": est, "ci_low": lo, "ci_high": hi})
     for pair in [p for p in args.pairs.split(",") if p]:
         a, b = split_pair(pair)
@@ -319,7 +319,7 @@ def split_pair(pair: str):
     t, out = pair.split(":"), []
     while t:
         x = t.pop(0)
-        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"(fx)?(sp\d*[msc]*)?", x) and x else x)
+        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"(fx)?(sp\d*[msc]*)?(ra\d+)?", x) and x else x)
     a, b = out
     return a, b
 

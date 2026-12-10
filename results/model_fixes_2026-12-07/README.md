@@ -467,3 +467,26 @@ deviation) is what human data contains; avoiding a 0.8 m/s blind robot needs a l
 any recorded pedestrian makes. Closing that gap likely needs either training data with non-yielding agents (robot
 datasets, e.g. PeRoI / THÖR robot runs, D2 / D9) or a test-time safety layer (the soft ORCA filter, which already
 exists in `paper_bench` as `stream_goal`).
+
+## 15. Round 10: optional robot-only ORCA safety layer (simulator option, not part of STREAM)
+
+`mf_long.py` prefix `ra<cm>` (off by default): a model-driven pedestrian whose next 0.4 s position comes within the
+trigger distance (centre to centre) of the robot's constant-velocity position is re-planned by ORCA with the robot as
+its only neighbour (pedestrian radius 0.15 m, robot time horizon 2 s, 4 sub-steps); pedestrian-pedestrian interaction
+untouched; no robot ⇒ no effect. Tested on rf + sp10 + always_social with D9's blind-robot test (0.8 m/s, 70 episodes
+per seed), triggers 0.55 m (the soft filter's 0.4 m converted for the 0.3 m robot) and 1.0 m. Logs exit 0.
+
+| blind robot (3 seeds) | episodes ending in contact | encounters < 0.55 m / < 1 m | mean min. distance | yield ratio (median) |
+|---|---|---|---|---|
+| no layer | 39.0 % | 15.8 / 34.1 % | 1.182 m | 0.98 |
+| ra55 | 39.5 % | 16.0 / 34.1 % | 1.178 m | 1.03 |
+| ra100 | 39.5 % | 15.9 / 34.2 % | 1.178 m | 1.05 |
+
+No effect (paired per seed: contact differences 0 to +0.6 pp, CIs ±8 pp; robot collisions 24–27 per 70 episodes in
+every arm, all with model-driven pedestrians, median age 4.6–4.8 s). Robot-free long episodes with ra100 match fxsp10
+(stalled 25.7 vs 25.4 %, speed 0.281 vs 0.281, NN W1 0.481 vs 0.479; all n.s.); the human-only scorecard and the D1 probe
+run through `sim.Stars`, which the layer does not touch (unchanged by construction). **Verdict:** a pedestrian-robot ORCA
+layer at these trigger distances does not prevent the blind robot's contacts — with a 0.8 m/s robot that does not
+yield and ~1 s of warning, the 0.4 s re-planning plus ORCA's speed cap (1.3 × the pedestrian's own speed, ≥ 0.5 m/s)
+leave too little room; the collisions happen as the robot runs into pedestrians from its own motion. Not recommended
+as a default; no default changed.
