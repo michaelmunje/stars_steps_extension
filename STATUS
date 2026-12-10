@@ -1,1 +1,1 @@
-D5 follow-up DONE: robot-aware atrium entry (0 warm-up collisions, crowd stats unchanged), robot smoke re-run, CMA-ES atrium pilot runs end to end (~70-85 s/gen) — 2026-12-07 04:56
+D5b atrium policies: CMA-ES (warm start, pop 24 x 60 gens) for STREAM v2 / ORCA / SFM / Replay x seeds 0-2 queued — 2026-12-09 19:00
