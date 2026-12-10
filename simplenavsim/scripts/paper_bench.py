@@ -87,6 +87,7 @@ VARIANT.update({k: v.get("ckpt", "ep_rft_tsg_s{k}") for k, v in REVISION.items()
 # Model fixes (results/model_fixes_2026-12-07, scorecard.py): "stream_ck_<run stem>_s<k>" = checkpoint
 # RUNS/<run stem>_s<k>/checkpoints/best.pt, closed loop without the soft ORCA filter (as stream_goal_nofilter).
 CK = "stream_ck_"
+CKSP = "stream_cksp_"   # the same with the test-time preferred-speed adapter (round 4 B1)
 SVRFT_DIR = REPO / "experiments/socialvae_rft"
 SVRFT = {"socialvae_rft": "x4_s{k}", "socialvae_rft_x1": "x1_s{k}", "socialvae_rft0": "x4_e0"}
 LABEL = {"ground_truth": "Real (replay)", "cv": "Constant velocity", "sfm": "SFM †", "orca": "ORCA †",
@@ -203,6 +204,10 @@ def make_sim(method: str, set_name: str, device: str):
                 fns[dataset] = S.Stars(ckpt, device=device).with_oversample(1)
             return fns[dataset](x, n, seed=seed)
         return per_fold_stream
+    if m and m.group(1).startswith(CKSP):   # + test-time preferred-speed adapter (realism.speed_adapter)
+        from simplenavsim.realism.speed_adapter import PreferredSpeedExecutor
+        return S.Stars(RUNS / f"{m.group(1).removeprefix(CKSP)}_s{m.group(2)}" / "checkpoints/best.pt",
+                       device=device).with_oversample(1).with_executor(PreferredSpeedExecutor())
     if m and m.group(1).startswith(CK):   # any checkpoint, no filter (scorecard.py): stream_ck_<run>_s<k>
         return S.Stars(RUNS / f"{m.group(1).removeprefix(CK)}_s{m.group(2)}" / "checkpoints/best.pt", device=device).with_oversample(1)
     if m and m.group(1) in VARIANT:

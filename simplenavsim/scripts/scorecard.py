@@ -87,7 +87,8 @@ PB.window_set = window_set
 
 
 def method(run: str, k: int) -> str:
-    return f"{PB.CK}{run}_s{k}"
+    """``<stem>`` -> stream_ck_<stem>_s<k>; ``sp:<stem>`` -> the same + preferred-speed adapter (stream_cksp_)."""
+    return f"{PB.CKSP}{run[3:]}_s{k}" if run.startswith("sp:") else f"{PB.CK}{run}_s{k}"
 
 
 # ----------------------------------------------------------------------------- simulate
@@ -203,7 +204,7 @@ def cmd_score(args) -> None:
             np.savez_compressed(gpath, hs=np.stack(hs), hn=np.stack(hn), meta=meta.to_records(index=False))
         names = sorted({re.fullmatch(r"(.+)_r\d+", p.stem).group(1) for p in tdir.glob("*_r*.npz") if re.fullmatch(r"(.+)_r\d+", p.stem)} - {"ground_truth"})
         if args.only:
-            names = [n for n in names if any(re.fullmatch(f"{PB.CK}{r}_s\\d", n) for r in args.only.split(","))]
+            names = [n for n in names if any(re.fullmatch(f"{re.escape(method(r, 0))[:-1]}\\d", n) for r in args.only.split(","))]
         for name in names:
             files = sorted(tdir.glob(f"{name}_r*.npz"))
             out = score_path(set_name, name)

@@ -42,10 +42,54 @@ SEEDS = (1, 2, 3)
 
 
 def register(stems):
+    """``<stem>`` -> model ck_<stem>_s<k>; ``sp:<stem>`` -> cksp_<stem>_s<k> = the same + the test-time
+    preferred-speed adapter (``realism.speed_adapter``, applied to every 0.4 s re-forecast target)."""
     C.RUNS = RUNS_ABS
     for stem in stems:
-        C.STREAM_RUNS[f"ck_{stem}"] = stem + "_s{k}"
-    L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck_",)
+        C.STREAM_RUNS[f"ck_{stem.removeprefix('sp:')}"] = stem.removeprefix("sp:") + "_s{k}"
+    L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck_", "cksp_")
+    if not getattr(C, "_mf_wrapped", False):
+        base = C.make_crowd
+
+        def make_crowd(name, *args, **kw):
+            if name.startswith("cksp_"):
+                model = base("ck_" + name.removeprefix("cksp_"), *args, **kw)
+                model.__class__ = _speed_class(type(model))
+                return model
+            return base(name, *args, **kw)
+        C.make_crowd, C._mf_wrapped = make_crowd, True
+
+
+def _speed_class(cls):
+    import torch
+    import importlib.util   # this worktree's adapter (D5's src comes first on sys.path)
+    spec = importlib.util.spec_from_file_location("mf_speed_adapter", HERE / "src/simplenavsim/realism/speed_adapter.py")
+    SA = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(SA)
+
+    class SpeedStreamCrowd(cls):
+        def _forecast(self, batch, robot, robot_present):
+            target = super()._forecast(batch, robot, robot_present)
+            if not self.buffer:
+                return target
+            cur = self.buffer[-1][0].to(target.device).double()
+            if getattr(self, "_sp_prev", None) is None or self._sp_prev.shape != cur.shape:
+                self._sp_sum = torch.zeros(cur.shape[:2], dtype=torch.float64)
+                self._sp_n = torch.zeros(cur.shape[:2], dtype=torch.float64)
+            else:   # walking speed over the last re-forecast interval (reference steps during warm-up count too)
+                ok = self.buffer[-1][1].cpu() & self._sp_act
+                sp = torch.linalg.norm((cur - self._sp_prev).cpu(), dim=-1) / SA.DT
+                w = ok & (sp > SA.WALK) & (sp < 3.0)
+                self._sp_sum += torch.where(w, sp, torch.zeros_like(sp))
+                self._sp_n += w.double()
+            self._sp_prev, self._sp_act = cur.clone(), self.buffer[-1][1].cpu().clone()
+            pref = (self._sp_sum / self._sp_n.clamp(min=1)).where(self._sp_n > 0, torch.zeros_like(self._sp_sum))
+            driven = (self._model_driven > 0) & ~self.stationary
+            new, _ = SA.adapt(cur, target.double(), self.goal.double().to(target.device), pref.to(target.device),
+                              driven.to(target.device))
+            return new.to(target.dtype)
+
+    return SpeedStreamCrowd
 
 
 def link_d5():
@@ -64,7 +108,7 @@ def cmd_sim(args):
     link_d5()
     stems = args.runs.split(",")
     register(stems)
-    models = [f"ck_{s}_s{k}" for s in stems for k in args.train_seeds.split(",")]
+    models = [(f"cksp_{s[3:]}" if s.startswith("sp:") else f"ck_{s}") + f"_s{k}" for s in stems for k in args.train_seeds.split(",")]
     L.cmd_sim(argparse.Namespace(mode="recorded", models=",".join(models), seeds=args.seeds, device="auto"))
 
 
@@ -92,21 +136,22 @@ def cmd_compare(args):
     RESULTS.mkdir(parents=True, exist_ok=True)
     rows = []
     # levels
-    for stem in sorted({m.rsplit("_s", 1)[0] for m in per["episodes"].model if m.startswith("ck_")} | {"real"}):
+    for stem in sorted({m.rsplit("_s", 1)[0] for m in per["episodes"].model if m.startswith(("ck_", "cksp_"))} | {"real"}):
         for metric, (tab, sc) in METRICS.items():
             f = per[tab]
             g = f[f.model == "real"] if stem == "real" else f[f.model.str.match(f"{stem}_s\\d$")]
             if g.empty or metric not in g:
                 continue
             est, lo, hi = L.cluster_boot(g.assign(v=g[metric] * sc), "v")
-            rows.append({"kind": "level", "a": stem.removeprefix("ck_"), "b": "", "seed": "pooled", "metric": metric,
+            rows.append({"kind": "level", "a": stem.removeprefix("ck_").replace("cksp_", "sp:"), "b": "", "seed": "pooled", "metric": metric,
                          "value": est, "ci_low": lo, "ci_high": hi})
     for pair in [p for p in args.pairs.split(",") if p]:
         a, b = pair.split(":")
         for k in SEEDS:
             for metric, (tab, sc) in METRICS.items():
                 f = per[tab]
-                fa, fb = f[f.model == f"ck_{a}_s{k}"], f[f.model == f"ck_{b}_s{k}"]
+                name = lambda r: (f"cksp_{r[3:]}" if r.startswith("sp:") else f"ck_{r}") + f"_s{k}"
+                fa, fb = f[f.model == name(a)], f[f.model == name(b)]
                 if fa.empty or fb.empty:
                     continue
                 est, lo, hi = L.paired_boot(fa.assign(v=fa[metric] * sc), fb.assign(v=fb[metric] * sc), "v")

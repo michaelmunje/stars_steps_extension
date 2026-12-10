@@ -58,7 +58,8 @@ def link_d1():
 
 def cmd_sim(args):
     link_d1()
-    methods = [f"{PB.CK}{r}_s{k}" for r in args.runs.split(",") for k in args.train_seeds.split(",")]
+    methods = [(f"{PB.CKSP}{r[3:]}" if r.startswith("sp:") else f"{PB.CK}{r}") + f"_s{k}"
+               for r in args.runs.split(",") for k in args.train_seeds.split(",")]
     CA.cmd_sim(argparse.Namespace(set="ethucy", methods=",".join(methods), conds=CONDS, seeds=args.rollouts,
                                   seed_list="", device=args.device))
 
@@ -86,7 +87,7 @@ def cmd_compare(args):
     probe = pd.read_csv(OUT / "ethucy/metrics/probe.csv.gz")
     probe = probe[probe.exposure < 1.0].copy()
     probe["gain"] = probe.clearance - probe.exposure
-    probe["run"] = probe.method.str.removeprefix(PB.CK)
+    probe["run"] = probe.method.map(lambda m: "sp:" + m.removeprefix(PB.CKSP) if m.startswith(PB.CKSP) else m.removeprefix(PB.CK))
     blocks = pd.read_csv(OUT / "ethucy/metrics/blocks.csv")[["dataset", "block"]].drop_duplicates().sort_values(["dataset", "block"])
     blocks["bidx"] = range(len(blocks))
     probe = probe.merge(blocks, on=["dataset", "block"])
