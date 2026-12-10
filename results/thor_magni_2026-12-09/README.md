@@ -680,3 +680,73 @@ The penalty pushes PeRoI further past real: those pedestrians pass closer to the
 - costs: ETH/UCY ADE +0.01–0.04 and long-episode stalls +3 pp.
 
 **Its third seed is queued.** It is adopted only if all 3 seeds agree.
+
+### ro30 seed 3: verdict (3 seeds, vs rfmix)
+
+| | rfmix | **ro30** | Real |
+|---|---|---|---|
+| THÖR ADE 8 s | 0.730 | 0.729 (no claim) | – |
+| THÖR near: min distance | 1.312 | **1.411** (+0.09 to +0.11) | 1.408 |
+| THÖR near: clearance err | 0.369 | 0.336 (−0.03 to −0.04) | 0 |
+| THÖR near: overlap | 13.4% | **5.7%** (−7 to −8 points) | 0.6% |
+| THÖR near: ADE / lateral err | 0.724 / 0.561 | 0.735 / 0.568 (no claim) | – |
+| ETH/UCY ADE 4.8 / 8 s | 0.458 / 0.822 | 0.470 (+0.01) / 0.844 (no claim) | – |
+| ETH/UCY ped overlap / close % | 4.4 / 16.1 | 3.1 / 12.1 (lower) | – |
+| ETH/UCY / STEPS frozen % | 1.5 / 2.1 | 2.4 / 3.6 (+1 to +2 pp) | 0 |
+| STEPS ADE 4.8 s | 0.106 | 0.104 (−0.001 to −0.003) | – |
+| Long: stalled % (+ sp10) | 34.7 (24.0) | 38.3 (+3 to +4 pp) (sp10: 28.5, no claim) | 23.0 |
+| Long: NN W1 (+ sp10) | – | lower (better) in both | – |
+| PeRoI near overlap / min distance | 2.1% / 1.44 | 0.7% / 1.47 (no claim vs rfmix) | 5.1% / 1.38 |
+
+Values in brackets are the paired differences ro30 − rfmix. All listed claims hold in all 3 seeds; "no claim" means
+the 3 seeds do not agree.
+
+- **Controls:** seen − blind and seen − time-shifted are claims on min distance (+0.18 to +0.20 m), clearance err and
+  overlap (−15 to −17 points). Against the time-shifted robot, ADE is also lower (−0.04).
+
+**Verdict: adopt ro30 (`thor_rfmixro30_f100`, diluted normalisation, weight 30) as the robot-aware simulator in
+place of rfmix, used with sp10.**
+- It halves near-robot overlap on THÖR (13% → 6%; real 0.6%) and matches the real near-robot min distance.
+- THÖR ADE and lateral error are unchanged, and ETH/UCY 8 s ADE has no claim.
+- Costs: ETH/UCY ADE at 4.8 s +0.01 m (+2%); freezing +1 to +2 pp; long-episode stalls +3 to +4 pp without sp10
+  (no claim with sp10).
+
+## Correction: the lone-pedestrian slowdown (D2 and this study) is a decoder artefact
+
+**Cause** (branch model-fixes round 7, commit 3c1cf5b). `TrajectoryDecoder.decode` skipped the social layer and its
+LayerNorm when a *whole batch* had no edges. This study ports the switch `decoder.always_social` (off by default) to
+`stars_ma_model.py`; `peroi_bench` runs it via the method prefix `fx_`. Outputs are in `peroi_transfer/{robot_test,
+norobot_test}`.
+
+### Which evaluations were affected
+
+- An edge check over all batches finds **no edge-less batch in any THÖR set**: every THÖR window has 2+ people and
+  they stay within the 10 m graph radius. All THÖR results stand.
+- On PeRoI, only batches of lone windows **without a robot node** are edge-less: robot-blind `robot_test`, 4 batches;
+  `norobot_test`, 2 batches.
+- With `fx`:
+  - multi windows are bit-identical (all |Δ| < 0.001);
+  - robot-seen lone windows are identical (the robot node supplies an edge).
+
+### Corrected PeRoI lone pedestrians, 8 s ADE (pooled over 3 seeds; claim = all 3 seeds)
+
+| Model | norobot lone (110) | robot_test lone, seen (156) | robot_test lone, blind | Lone, blind − seen with fx |
+|---|---|---|---|---|
+| SFM † | 1.00 | 1.01 | – | – |
+| STREAM † | **1.92 → 0.84** | 0.86 | 2.45 → 0.88 | no claim |
+| STREAM † v2 | 1.92 → 0.82 | 0.85 | 2.45 → 0.86 | no claim |
+| STREAM-rf | 1.88 → 0.87 | 0.89 | 2.36 → 0.90 | no claim |
+| PeRoI ft 100% (D2) | 2.21 → 0.76 | 0.53 | **2.99 → 0.73** | seen better (−0.18 to −0.25) |
+| THÖR ft 100% | 2.02 → 0.74 | 0.77 | 2.63 → 0.78 | no claim |
+| mix / rfmix | 1.92 → 0.82 / 1.89 → 0.87 | 0.85 / 0.87 | 2.43 → 0.86 / 2.37 → 0.89 | no claim |
+
+In the corrected (fx) runs:
+- Every STREAM model beats SFM on lone pedestrians, on norobot and robot_test, in all 3 seeds. The one exception is
+  STREAM-rf, which has no claim.
+- **D2's lone-pedestrian claims are artefacts:** "STREAM † lone 1.92 vs SFM 1.00", "seen vs blind helps only lone
+  pedestrians", "any extra node, even a mirrored one, fixes it", and "fine-tuning makes lone worse (2.45 → 3.0)" all go.
+  Their conclusions do not change:
+  - with fx, seen − blind on lone pedestrians has no claim for the zero-shot models, the same as on multi;
+  - D2's multi-window findings (no zero-shot robot response on PeRoI; the fine-tuned robot node acts as a landmark)
+    are unaffected;
+  - PeRoI-ft's seen − blind gain on lone pedestrians (−0.18 to −0.25) matches its multi-window landmark gain.
