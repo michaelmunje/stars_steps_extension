@@ -1,1 +1,1 @@
-complete: THÖR-MAGNI D9 — zero-shot STREAM responds to the moving robot (all 3 seeds, vs blind/mirror/time-shift) but under-avoids (14% overlap); ft on 32 min adds a robot-specific response (+0.23 m clearance, 7% overlap, ADE -19%); scratch learns none (results/thor_magni_2026-12-09)
+complete: THÖR-MAGNI D9 + follow-ups — robot response (controls) zero-shot & fine-tuned; ft forgets, mix fixes it; rfmix (rf + THÖR mix) = candidate robot-aware simulator (results/thor_magni_2026-12-09)

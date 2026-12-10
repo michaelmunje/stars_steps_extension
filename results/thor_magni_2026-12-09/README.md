@@ -470,3 +470,115 @@ Next (queued): the same mix fine-tune from STREAM-rf (`mf_rf_last`, weights-v4, 
 recipe terms (speed-distribution 0.3, energy 0.5, 1,024 nodes) → `thor_rfmix_f100`. It gets the same evaluations, plus
 zero-shot STREAM-rf on the same sets and D5's long-episode check (`mf_long.py`, recorded STEPS episodes) for v2, mix,
 rf and rfmix.
+
+## Follow-up 4: mix fine-tune from STREAM-rf (`thor_rfmix_f100_s{1,2,3}`) — candidate robot-aware simulator
+
+**Setup.**
+- Init: STREAM-rf (`mf_rf_last`, weights-v4).
+- Data: the mix data and recipe of follow-up 3.
+- rf's own training terms are kept: speed-distribution 0.3, energy score 0.5, 1,024 nodes. These two terms were ported
+  from model-fixes into `train_stars_ma.py`; both are off by default.
+- All 3 runs completed; the selected epochs were 17–20.
+- Evaluations: as follow-up 3, plus zero-shot STREAM-rf on every set, plus D5's long-episode check (`mf_long.py`, 35
+  recorded STEPS episodes of 4.8 min, 3 rollouts).
+- The long-episode check is run with and without D7's delayed preferred-speed adapter `sp10`
+  (`realism/speed_adapter.py`, copied from model-fixes).
+
+### THÖR moving_test (8 s, 2+ windows, 824 agents / 332 within 2 m)
+
+| | ADE | Near: min distance (real 1.408) | Near: clearance err | Near: overlap (real 0.6%) |
+|---|---|---|---|---|
+| STREAM-rf zero-shot | 0.878 | 1.376 | 0.437 | 14.8% |
+| rf blind / time-shifted | 0.875 / 0.897 | 1.300 / 1.310 | 0.479 / 0.482 | 21.8% / 21.4% |
+| **rfmix** | **0.730** | 1.312 | **0.369** | 13.4% |
+| rfmix blind / time-shifted | 0.736 / 0.753 | 1.210 / 1.218 | 0.436 / 0.442 | 22.9% / 22.9% |
+| mix (from v2) | 0.695 | 1.324 | 0.370 | 12.4% |
+
+Claims (all 3 seeds):
+
+| Comparison | ADE | Min distance near the robot | Clearance err | Overlap |
+|---|---|---|---|---|
+| rfmix seen − blind | no claim | +0.09 to +0.11 m (also with the moving robot near) | −0.06 to −0.07 | −8 to −11 points |
+| rfmix seen − time-shifted | −0.02 to −0.03 | +0.09 to +0.10 m | −0.07 to −0.08 | −10 points |
+| rfmix time-shifted − blind | no claim | no claim | no claim | no claim |
+| zero-shot rf seen − blind / time-shifted | – | +0.06 to +0.09 m | lower | −6 to −8 points |
+| rfmix − rf | −0.14 to −0.15 | −0.06 to −0.07 m | −0.06 to −0.07 | no claim |
+| rfmix − mix | no claim | no claim | no claim | no claim |
+
+- The time-shifted − blind result means the response depends on the robot's real position.
+- On rfmix − rf: the response to the robot is stronger relative to its own blind control, but fine-tuning also moved the
+  whole crowd closer to the robot paths, so the absolute near-robot overlap is not lower than zero-shot rf.
+
+### Forgetting (`scorecard/forgetting*.md`; rfmix vs rf)
+
+| | STREAM-rf | rfmix |
+|---|---|---|
+| ETH/UCY ADE 4.8 / 8 / 12 s | 0.433 / 0.741 / 1.085 | 0.458 / 0.822 / 1.273 |
+| ETH/UCY speed ratio | 1.03 | 1.17 |
+| ETH/UCY goal % / frozen % | 85.6 / 3.0 | 91.4 / 1.5 (frozen: no claim) |
+| ETH/UCY overlap < 0.2 m % / close < 0.4 m % | 4.7 / 15.4 | 4.4 / 16.1 (no claim) |
+| ETH/UCY cohesion − real (pp) | +8.6 | +3.1 |
+| STEPS ADE 4.8 / 8 / 12 s | 0.105 / 0.135 / 0.160 | 0.106 / 0.137 / 0.162 (no claim) |
+| STEPS speed ratio / frozen % | 1.04 / 2.6 | 1.19 / 2.1 (no claim) |
+
+Claims on ETH/UCY, rfmix vs rf:
+
+| Metric | rfmix − rf |
+|---|---|
+| ADE 4.8 s | +0.016 to +0.043 m |
+| ADE 8 s | +0.06 to +0.12 m (+8 to 16%) |
+| ADE 12 s | +0.15 to +0.26 m |
+| Speed ratio | +0.09 to +0.17 |
+| Speed W1 | +0.01 to +0.04 |
+| Spread / error | +0.04 to +0.07 |
+| Cohesion gap | −3 to −8 pp (closer to real) |
+| Goal reached | +4 to +7 pp |
+
+**STEPS:** no claim on any metric.
+
+### Long episodes (D5's check, recorded STEPS; `long/long_mix.md`)
+
+| | Stalled % | Mean speed | Frozen % | Stall bout (s) | Dwell median (s) | Pairs < 0.3 m |
+|---|---|---|---|---|---|---|
+| Real | 23.0 | 0.249 | 8.9 | 14.4 | 8.2 | 1.22 |
+| STREAM † v2 | 42.8 | 0.176 | 14.5 | 79.4 | 71.5 | 3.04 |
+| mix (v2) | 42.1 | 0.191 | 13.9 | 77.4 | 72.6 | 2.74 |
+| STREAM-rf | 35.3 | 0.263 | 10.2 | 21.9 | 61.7 | 2.79 |
+| **rfmix** | 34.7 | 0.280 | 9.9 | 16.0 | 57.8 | 2.20 |
+| STREAM-rf + sp10 | 25.4 | 0.281 | 7.9 | 14.8 | 47.1 | 2.82 |
+| **rfmix + sp10** | 24.0 | 0.301 | 7.4 | 10.7 | 41.5 | 2.19 |
+
+- **rfmix vs rf:** no claim on any long-episode metric. **rfmix vs v2** has claims on stalled −7 to −10 pp, speed
+  +0.08 to +0.11 m/s, frozen −3 to −6 pp and stall bout −55 to −70 s, but also NN W1 +0.10 to +0.13 (worse).
+- **mix (from v2) vs v2:** no claim on any metric. Mixing does not change long-episode behaviour.
+- **rfmix + sp10 vs rfmix:** stalled −6 to −19 pp, frozen −1 to −5 pp, dwell −7 to −30 s, and speed +0.01 to +0.04
+  m/s, but NN W1 +0.06 to +0.11 (worse), all claims. This is the same pattern as rf + sp10 in D7.
+- **rfmix + sp10 vs rf + sp10:** only NN W1 has a claim (+0.07 to +0.10, worse).
+
+### PeRoI transfer (8 s, 2+ windows; near 117 agents)
+
+- **rfmix seen − blind and seen − mirror, near the robot:** min distance +0.06 to +0.08 m, overlap −7 to −9 points
+  (2.1% vs 10%; real 5.1%). Clearance and lateral error: no claim.
+- **Zero-shot rf, seen − blind:** min distance +0.03 to +0.04 m, overlap −4 to −6 points.
+- **rfmix vs rf:** no claim on ADE or near-robot metrics.
+
+### Verdict
+
+**rfmix is the candidate robot-aware simulator model.**
+
+1. It keeps a robot-specific response. Seen vs blind and seen vs time-shifted both hold in all seeds, and the
+   time-shifted robot is worth nothing.
+2. It keeps rf-level realism. Long episodes show no claim vs rf with or without sp10, and STEPS shows no claim on any
+   scorecard metric.
+3. Forgetting is small: STEPS none; ETH/UCY 8 s ADE +0.06 to +0.12 m, with somewhat faster walking (speed ratio 1.17
+   vs 1.03).
+4. It is much more accurate on THÖR's robot scenes (ADE −0.15 m vs rf) and transfers a correct-direction response to
+   PeRoI.
+
+**Caveats.**
+- Its near-robot overlap on THÖR (13%) is still far above real (0.6%). The robot response is real but weaker than
+  people's.
+- Long-episode NN W1 is worse than v2's.
+- The ETH/UCY cost should be weighed against the robot response when choosing between rf and rfmix.
+
+For crowd simulation with a robot: use **rfmix + sp10**.
