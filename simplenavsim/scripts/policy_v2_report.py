@@ -24,6 +24,7 @@ evaluated on the same scenes is resampled paired). Noise ceiling: split-half agr
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import sys
 from pathlib import Path
@@ -34,11 +35,16 @@ from scipy.stats import kendalltau, spearmanr
 from simplenavsim.policy_matrix import common as C
 from simplenavsim.policy_matrix.report import load_sean_metrics, sean_for
 
-OUT_DIR = C.ROOT / "docs/results/policy_v2_2026-12-07"
+# PV2_ROUND=v2b (D3b, 2026-12-10): two more crowds (STREAM-rf+sp10, STREAM-rfmix-ro30+sp10, both always_social),
+# CMA-ES hard-mix rows trained in them, output docs/results/policy_v2b_2026-12-10. All STREAM crowds are one family.
+ROUND = os.environ.get("PV2_ROUND", "v2")
+OUT_DIR = C.ROOT / ("docs/results/policy_v2_2026-12-07" if ROUND == "v2" else "docs/results/policy_v2b_2026-12-10")
 CACHE = C.V2_OUT / "metrics_cache.pkl"
-SIMS = ("replay", "social_force", "orca", "socialvae", "stream", "stream_nogoal")
+OLD_SIMS = ("replay", "social_force", "orca", "socialvae", "stream", "stream_nogoal")
+SIMS = OLD_SIMS + (() if ROUND == "v2" else ("stream_rf", "stream_ro30"))
 NAMES = {"replay": "Replay", "social_force": "SFM", "orca": "ORCA", "socialvae": "SocialVAE", "stream": "STREAM†",
-         "stream_nogoal": "STREAM goal-free"}
+         "stream_nogoal": "STREAM goal-free", "stream_rf": "STREAM-rf+sp10", "stream_ro30": "STREAM-ro30+sp10"}
+TRAIN_OF = {"cmaes": OLD_SIMS, "ppo": OLD_SIMS, "cmaeshard": SIMS}
 FAMILY = {s: ("stream" if s.startswith("stream") else s) for s in SIMS}
 SETS = ("base", "hard", "rec")
 REFS = ("default", "v4", "random_s0", "random_s1", "random_s2")
@@ -59,7 +65,7 @@ SHOW = [("success", "Success %", 100, 1, "all"), ("collision", "Collision %", 10
 
 def learners():
     out = ["cmaes", "ppo"]
-    if all((C.OUT / "train" / f"cmaeshard_{s}_s{k}" / "DONE").exists() for s in SIMS for k in C.SEEDS):
+    if all((C.OUT / "train" / f"cmaeshard_{s}_s{k}" / "DONE").exists() for s in TRAIN_OF["cmaeshard"] for k in C.SEEDS):
         out.append("cmaeshard")
     return out
 
@@ -71,7 +77,7 @@ def rows():
            "random": ("Random weights (CMA-ES starts)", [f"random_s{s}" for s in C.SEEDS], None)}
     lname = {"cmaes": "CMA-ES", "ppo": "PPO-subgoal", "cmaeshard": "CMA-ES (hard training)"}
     for l in learners():
-        for s in SIMS:
+        for s in TRAIN_OF[l]:
             out[f"{l}_{s}"] = (f"{lname[l]}, {NAMES[s]}", [f"{l}_{s}_s{k}" for k in C.SEEDS], s)
     return out
 
@@ -270,11 +276,17 @@ PAIR_KEYS = [("success", "Success Δ pt", 100, 1, "all"), ("collision", "Collisi
              ("sean_path_efficiency", "Path eff. Δ", 1, 3, "completed"), ("objective", "J Δ", 1, 3, "all")]
 
 
+def ref_rows():
+    out = [(l, f"{l}_stream") for l in learners()]
+    if ROUND != "v2" and "cmaeshard" in learners():
+        out += [("cmaeshard", "cmaeshard_stream_rf"), ("cmaeshard", "cmaeshard_stream_ro30")]
+    return out
+
+
 def paired_tables(data, summary):
     lines = []
     R = rows()
-    for learner in learners():
-        ref = f"{learner}_stream"
+    for learner, ref in ref_rows():
         if not complete(data, R[ref][1]):
             continue
         for sub, mask in subsets(data).items():
@@ -282,7 +294,7 @@ def paired_tables(data, summary):
                       "Crowds held out for both rows; per scene the mean over 3 seeds, then over those crowds; "
                       "95% bootstrap CI over scenes. Bold = CI excludes 0.", "",
                       "| vs (crowds) | " + " | ".join(l for _, l, *_ in PAIR_KEYS) + " |", "|" + " --- |" * (len(PAIR_KEYS) + 1)]
-            others = [f"{learner}_{s}" for s in SIMS if s != "stream"] + ["v4"]
+            others = [f"{learner}_{s}" for s in SIMS if f"{learner}_{s}" != ref and f"{learner}_{s}" in R] + ["v4"]
             for o in others:
                 if not complete(data, R[o][1]):
                     continue
@@ -300,14 +312,13 @@ def paired_tables(data, summary):
             lines.append("")
     # the reference evaluation: Replay on the recorded scenes only (non-reactive, closest to real crowds)
     rec = subsets(data)["recorded"]
-    for learner in learners():
-        ref = f"{learner}_stream"
+    for learner, ref in ref_rows():
         if not complete(data, R[ref][1]):
             continue
         lines += [f"### {R[ref][0]} minus other rows, evaluated in Replay on the 130 recorded scenes", "",
                   "Replay is the training crowd of the Replay rows (not held out for them). Bold = CI excludes 0.", "",
                   "| vs | " + " | ".join(l for _, l, *_ in PAIR_KEYS) + " |", "|" + " --- |" * (len(PAIR_KEYS) + 1)]
-        for o in [f"{l}_{s}" for l in learners() for s in SIMS if f"{l}_{s}" != ref] + ["v4"]:
+        for o in [f"{l}_{s}" for l in learners() for s in SIMS if f"{l}_{s}" != ref and f"{l}_{s}" in R] + ["v4"]:
             if not complete(data, R[o][1]):
                 continue
             cells = []
@@ -331,6 +342,8 @@ def paired_tables(data, summary):
                   "| Trained in (held-out crowds) | " + " | ".join(l for _, l, *_ in PAIR_KEYS) + " |",
                   "|" + " --- |" * (len(PAIR_KEYS) + 1)]
         for s in SIMS:
+            if f"{la}_{s}" not in R or f"{lb}_{s}" not in R:
+                continue
             a_l, b_l = R[f"{la}_{s}"][1], R[f"{lb}_{s}"][1]
             if not (complete(data, a_l) and complete(data, b_l)):
                 continue
@@ -374,8 +387,10 @@ def ranking(data, summary, reps=2000):
                         "18 PPO-subgoal policies": [l for l in trained if l.startswith("ppo_")]}
     if "cmaeshard" in learners():
         hard = [l for r, (_, ls, tr) in R.items() if r.startswith("cmaeshard") for l in ls]
-        sets_of_policies["36 CMA-ES policies (base- and hard-trained)"] = \
-            [l for l in trained if l.startswith("cmaes_")] + hard
+        both = [l for l in trained if l.startswith("cmaes_")] + hard
+        sets_of_policies[f"{len(both)} CMA-ES policies (base- and hard-trained)"] = both
+        if ROUND != "v2":
+            sets_of_policies[f"{len(hard)} hard-trained CMA-ES policies"] = hard
     sub = subsets(data)
     rec = sub["recorded"]
     proc = ~rec & sub["base+hard"]

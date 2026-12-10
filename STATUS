@@ -1,1 +1,1 @@
-D3b policy-v2: improved-STREAM crowds (rf+sp10, rfmix-ro30+sp10, always_social) wired in; queue = 6 CMA-ES hard-mix runs + new-column evals of all policies — 2026-12-10 04:24
+D3b COMPLETE: improved-STREAM rows (rf+sp10, rfmix-ro30+sp10) do not transfer better than STREAM†-trained; always_social bug did not affect earlier runs; docs/results/policy_v2b_2026-12-10 — 2026-12-10 10:44
