@@ -54,21 +54,26 @@ def register(stems):
     preferred-speed adapter (``realism.speed_adapter``, applied to every 0.4 s re-forecast target)."""
     C.RUNS = RUNS_ABS
     for stem in stems:
-        base_stem = re.sub(r"^sp\d*:", "", stem)
+        base_stem = re.sub(r"^(fx)?(sp\d*[msc]*)?:", "", stem)
         C.STREAM_RUNS[f"ck_{base_stem}"] = base_stem + "_s{k}"
-    L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck_", "cksp")
+    L.STOCHASTIC = tuple(L.STOCHASTIC) + ("ck",)
     if not getattr(C, "_mf_wrapped", False):
         base = C.make_crowd
 
         def make_crowd(name, *args, **kw):
-            sp = re.match(r"cksp(\d*)_", name)
+            sp = re.match(r"ck(fx)?(sp(\d*)([msc]*))?_", name)
             model = base("ck_" + name[sp.end():] if sp else name, *args, **kw)
             cls = type(model)
             if getattr(getattr(model, "model", None), "decoder_recipe", {}).get("hist"):
                 cls = _hist_class(cls)
-            if sp:
+            if sp and sp.group(1):   # round 7: decoder social layer also for edge-less batches
+                model.model.decoder.always_social = True
+            if sp and sp.group(2):   # preferred-speed adapter; letters: m median, s x0.9, c no rescaling near others
                 cls = _speed_class(cls)
-                model._sp_patience = int(sp.group(1) or 0)
+                model._sp_patience = int(sp.group(3) or 0)
+                model._sp_stat = "median" if "m" in sp.group(4) else "mean"
+                model._sp_scale = 0.9 if "s" in sp.group(4) else 1.0
+                model._sp_near = "c" in sp.group(4)
             model.__class__ = cls
             return model
         C.make_crowd, C._mf_wrapped = make_crowd, True
@@ -150,21 +155,25 @@ def _speed_class(cls):
                 return target
             cur = self.buffer[-1][0].to(target.device).double()
             if getattr(self, "_sp_prev", None) is None or self._sp_prev.shape != cur.shape:
-                self._sp_sum = torch.zeros(cur.shape[:2], dtype=torch.float64)
-                self._sp_n = torch.zeros(cur.shape[:2], dtype=torch.float64)
+                self._sp_samples = []
             else:   # walking speed over the last re-forecast interval (reference steps during warm-up count too)
                 ok = self.buffer[-1][1].cpu() & self._sp_act
                 sp = torch.linalg.norm((cur - self._sp_prev).cpu(), dim=-1) / SA.DT
                 w = ok & (sp > SA.WALK) & (sp < 3.0)
-                self._sp_sum += torch.where(w, sp, torch.zeros_like(sp))
-                self._sp_n += w.double()
+                self._sp_samples.append(torch.where(w, sp, torch.full_like(sp, float("nan"))))
             self._sp_prev, self._sp_act = cur.clone(), self.buffer[-1][1].cpu().clone()
-            pref = (self._sp_sum / self._sp_n.clamp(min=1)).where(self._sp_n > 0, torch.zeros_like(self._sp_sum))
+            if self._sp_samples:
+                x = torch.stack(self._sp_samples, -1)
+                v = torch.nanmedian(x, -1).values if getattr(self, "_sp_stat", "mean") == "median" else torch.nanmean(x, -1)
+                pref = torch.nan_to_num(v, nan=0.0) * getattr(self, "_sp_scale", 1.0)
+            else:
+                pref = torch.zeros(cur.shape[:2], dtype=torch.float64)
             driven = (self._model_driven > 0) & ~self.stationary
             if getattr(self, "_sp_slow", None) is None or self._sp_slow.shape != cur.shape[:2]:
                 self._sp_slow = torch.zeros(cur.shape[:2], dtype=torch.long)
+            near = SA.near_others(cur, self.buffer[-1][1].to(cur.device)) if getattr(self, "_sp_near", False) else None
             new, _ = SA.adapt(cur, target.double(), self.goal.double().to(target.device), pref.to(target.device),
-                              driven.to(target.device), slow=self._sp_slow, patience=self._sp_patience)
+                              driven.to(target.device), slow=self._sp_slow, patience=self._sp_patience, near=near)
             return new.to(target.dtype)
 
     return SpeedStreamCrowd
@@ -172,8 +181,8 @@ def _speed_class(cls):
 
 def model_name(run: str, k) -> str:
     """``<stem>`` -> ck_<stem>_s<k>; ``sp[N]:<stem>`` -> cksp[N]_<stem>_s<k> (adapter, patience N)."""
-    m = re.match(r"sp(\d*):", run)
-    return (f"cksp{m.group(1)}_{run[m.end():]}" if m else f"ck_{run}") + f"_s{k}"
+    m = re.match(r"(fx)?(sp\d*[msc]*)?:", run)
+    return (f"ck{m.group(1) or ''}{m.group(2) or ''}_{run[m.end():]}" if m and m.end() > 1 else f"ck_{run}") + f"_s{k}"
 
 
 def link_d5():
@@ -227,7 +236,7 @@ def cmd_compare(args):
             if g.empty or metric not in g:
                 continue
             est, lo, hi = L.cluster_boot(g.assign(v=g[metric] * sc), "v")
-            rows.append({"kind": "level", "a": re.sub(r"^cksp(\d*)_", r"sp\1:", stem.removeprefix("ck_")), "b": "", "seed": "pooled", "metric": metric,
+            rows.append({"kind": "level", "a": re.sub(r"^ck((?:fx)?(?:sp\d*[msc]*)?)_", r"\1:", stem).removeprefix(":"), "b": "", "seed": "pooled", "metric": metric,
                          "value": est, "ci_low": lo, "ci_high": hi})
     for pair in [p for p in args.pairs.split(",") if p]:
         a, b = split_pair(pair)
@@ -261,7 +270,7 @@ def split_pair(pair: str):
     t, out = pair.split(":"), []
     while t:
         x = t.pop(0)
-        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"sp\d*", x) else x)
+        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"(fx)?(sp\d*[msc]*)?", x) and x else x)
     a, b = out
     return a, b
 

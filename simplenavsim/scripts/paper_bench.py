@@ -204,7 +204,7 @@ def make_sim(method: str, set_name: str, device: str):
                 fns[dataset] = S.Stars(ckpt, device=device).with_oversample(1)
             return fns[dataset](x, n, seed=seed)
         return per_fold_stream
-    sp = re.match(r"stream_ck(fx)?(sp(\d*))?_", m.group(1)) if m else None
+    sp = re.match(r"stream_ck(fx)?(sp(\d*)([msc]*))?_", m.group(1)) if m else None
     if sp and (sp.group(1) or sp.group(2)):
         # fx: decoder social layer also for edge-less batches (round 7); sp<N>: test-time preferred-speed adapter
         # (realism.speed_adapter), firing after N consecutive slow steps
@@ -213,7 +213,9 @@ def make_sim(method: str, set_name: str, device: str):
             model.model.decoder.always_social = True
         if sp.group(2):
             from simplenavsim.realism.speed_adapter import PreferredSpeedExecutor
-            model = model.with_executor(PreferredSpeedExecutor(int(sp.group(3) or 0)))
+            v = sp.group(4)   # round 8 variants: m median target, s target x0.9, c no rescaling near others
+            model = model.with_executor(PreferredSpeedExecutor(int(sp.group(3) or 0), stat="median" if "m" in v else "mean",
+                                                               scale=0.9 if "s" in v else 1.0, near_cap="c" in v))
         return model
     if m and m.group(1).startswith(CK):   # any checkpoint, no filter (scorecard.py): stream_ck_<run>_s<k>
         return S.Stars(RUNS / f"{m.group(1).removeprefix(CK)}_s{m.group(2)}" / "checkpoints/best.pt", device=device).with_oversample(1)

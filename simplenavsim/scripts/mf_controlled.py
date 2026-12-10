@@ -44,8 +44,8 @@ SEEDS = (1, 2, 3)
 
 
 def method_name(run: str, k) -> str:
-    m = re.match(r"sp(\d*):", run)
-    return (f"stream_cksp{m.group(1)}_{run[m.end():]}" if m else f"{PB.CK}{run}") + f"_s{k}"
+    import scorecard as SC
+    return SC.method(run, k)
 
 
 def link_d1():
@@ -93,8 +93,7 @@ def cmd_compare(args):
     probe = pd.read_csv(OUT / "ethucy/metrics/probe.csv.gz")
     probe = probe[probe.exposure < 1.0].copy()
     probe["gain"] = probe.clearance - probe.exposure
-    probe["run"] = probe.method.map(lambda m: re.sub(r"^stream_cksp(\d*)_", r"sp\1:", m) if m.startswith("stream_cksp")
-                                    else m.removeprefix(PB.CK))
+    probe["run"] = probe.method.map(lambda m: re.sub(r"^stream_ck((?:fx)?(?:sp\d*[msc]*)?)_", r"\1:", m).removeprefix(":"))
     blocks = pd.read_csv(OUT / "ethucy/metrics/blocks.csv")[["dataset", "block"]].drop_duplicates().sort_values(["dataset", "block"])
     blocks["bidx"] = range(len(blocks))
     probe = probe.merge(blocks, on=["dataset", "block"])
@@ -148,7 +147,7 @@ def split_pair(pair: str):
     t, out = pair.split(":"), []
     while t:
         x = t.pop(0)
-        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"sp\d*", x) else x)
+        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"(fx)?(sp\d*[msc]*)?", x) and x else x)
     a, b = out
     return a, b
 
