@@ -27,6 +27,8 @@ All models run at 0.4 s steps, read 8-step (3.2 s) histories, and predict 12 ste
 
 `thor_rfmix_f100_s{1,2,3}` in [weights-v5](https://github.com/michaelmunje/stars_steps_extension/releases/tag/weights-v5): STREAM-rf fine-tuned on THÖR-MAGNI moving-robot windows mixed 1:1 with its human pretraining data (keeps rf's losses). Use **with the sp10 adapter for crowd simulation with a robot**. Its response to a moving robot depends on the robot's true position (vs blind and time-shifted controls) but is still weaker than people's (near-robot overlap 13% vs real 0.6%). Little forgetting on STEPS; +11% ETH/UCY 8 s ADE. Code and results: branch `thor-magni`.
 
+> **Important (bug fix, 2026-12-10):** the decoder skips its social layer when a whole batch has no neighbour edges (e.g. a single pedestrian simulated alone), a path never seen in training, which makes lone agents slow down (~0.55× speed). For simulation set `model.model.decoder.always_social = True` on `sim.Stars` (or `forecaster.decoder.always_social = True`); the switch is on branch `model-fixes` (`src/baselines/stars_ma_model.py`). It changes nothing when any edge exists (ETH/UCY/STEPS benchmarks identical to 3 decimals) and makes lone agents realistic (0.88–0.91× speed, lowest lone ADE vs CV/SFM/ORCA).
+
 ## Run (closed loop)
 
 Environment: `uv sync` (or `pip install -e .`), then run from the repo root with `PYTHONPATH=src`.
