@@ -115,8 +115,8 @@ PB.S.pad = pad_with_history
 
 def method(run: str, k: int) -> str:
     """``<stem>`` -> stream_ck_<stem>_s<k>; ``sp:<stem>`` -> the same + preferred-speed adapter (stream_cksp_)."""
-    m = re.match(r"sp(\d*):", run)   # sp<N>: adapter firing after N consecutive slow steps
-    return f"stream_cksp{m.group(1)}_{run[m.end():]}_s{k}" if m else f"{PB.CK}{run}_s{k}"
+    m = re.match(r"(fx)?(sp\d*)?:", run)   # fx: always-social decoder fix; sp<N>: adapter after N slow steps
+    return f"stream_ck{m.group(1) or ''}{m.group(2) or ''}_{run[m.end():]}_s{k}" if m and m.end() > 1 else f"{PB.CK}{run}_s{k}"
 
 
 # ----------------------------------------------------------------------------- simulate
@@ -477,7 +477,7 @@ def split_pair(pair: str):
     t, out = pair.split(":"), []
     while t:
         x = t.pop(0)
-        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"sp\d*", x) else x)
+        out.append(f"{x}:{t.pop(0)}" if re.fullmatch(r"(fx)?(sp\d*)?", x) and x else x)
     a, b = out
     return a, b
 

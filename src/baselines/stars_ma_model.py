@@ -368,7 +368,11 @@ class TrajectoryDecoder(nn.Module):
                 raise ValueError("The CVAE decoder needs a latent sample z")
             context = torch.cat([context, z], dim=-1)
         hidden = F.gelu(self.input(context))
-        if self.social is not None and edge_index.numel():
+        # A batch without any edge used to skip the social layer *and its LayerNorm* for every node, a function the
+        # decoder never sees in training (training batches always have edges; isolated nodes there go through the
+        # layer with an empty message). ``always_social`` (results/model_fixes_2026-12-07 round 7; off by default
+        # for reproducibility) runs it anyway, so an isolated node is decoded the same whatever the batch holds.
+        if self.social is not None and (edge_index.numel() or getattr(self, "always_social", False)):
             hidden = self.social_norm(hidden + self.social(hidden, edge_index, edge_attr=edge_emb))
         local = self.rollout_steps(hidden, last_velocity, dt)
         if self.refine and edge_index.numel():
